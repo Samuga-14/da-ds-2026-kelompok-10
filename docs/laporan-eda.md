@@ -1,126 +1,134 @@
-# Laporan EDA Survei Kos Toba (`Survey_Kos_Fix.csv` — 569 Baris)
+# Laporan EDA Survei Kos Toba
 
-## 1. Identitas dan Cakupan Dataset
+## 1. Identitas dan Cakupan
 
-- **Dataset mentah utama:** `data/raw/Survey_Kos_Fix.csv` (**569 baris**, **35 kolom** — memenuhi syarat $\ge 500$ baris data primer)
-- **Dataset staging bersih:** `data/staging/survey_clean_v1.csv` (**569 baris**, **74 kolom** kanonik, klasifikasi jarak, & flag kualitas, **0 sel kosong**)
-- **Warehouse survei skema bintang:** `data/tobakost_survey_warehouse.db` (**556 baris** pada `fact_sewa_kos`)
-- **Subset siap pemodelan (`model_ready = 1`):** **485 baris**
-- **Notebook eksperimen:** `notebooks/01_profiling_survey.ipynb` dan `notebooks/02_eda_survey.ipynb`
-- **Revisi laporan:** 27 November 2026
+- Dataset mentah: `data/raw/data_fix.csv`
+- Dataset staging: `data/staging/survey_clean_v1.csv`
+- Warehouse survei: `data/tobakost_survey_warehouse.db`
+- Notebook: `notebooks/02_eda_survey.ipynb`
+- Revisi laporan: 20 November 2026
+- Dataset mentah: 328 baris dan 44 kolom
+- Dataset staging: 328 baris dan 58 kolom kanonik/flag
+- Baris lolos analisis dasar: 312
+- Baris `model_ready`: 260
 
-Harga sewa tahunan dinormalisasi menjadi setara bulanan (`harga_bulanan_norm = harga_sewa / 12`), sedangkan harga bulanan dipertahankan. Seluruh analisis eksploratif menggunakan subset valid `accepted_for_analysis = 1` (**556 baris** yang telah lolos validasi domain ketat: kamar kos aktif, luas kamar $4\text{–}36\text{ m}^2$, dan harga bulanan $\text{Rp}150.000\text{–}\text{Rp}5.000.000$), sementara seluruh 569 baris tetap tersimpan utuh beserta kolom `rejection_reason` di staging.
+Harga tahunan dinormalisasi menjadi setara bulanan dengan pembagian 12.
+Harga yang sudah bulanan dipertahankan. Analisis grafik menggunakan subset
+`accepted_for_analysis = 1`; semua 328 baris tetap tersedia pada staging beserta
+kolom flag.
 
----
+## 2. Distribusi Harga Bulanan Normalisasi
 
-## 2. Distribusi Harga Bulanan Normalisasi (`harga_bulanan_norm`)
+Pada 312 baris lolos analisis, median harga setara bulanan adalah Rp687.500,
+kuartil pertama Rp550.000, dan kuartil ketiga Rp833.333. Distribusi cenderung
+condong ke kanan karena terdapat sejumlah unit bertarif tinggi. Oleh karena itu,
+median lebih representatif daripada rata-rata untuk tarif umum.
 
-Pada **556 baris** unit kos yang lolos validasi dasar dan domain logis:
-- **Median:** **Rp675.000 / bulan**
-- **Rata-rata (Mean):** **Rp689.075 / bulan**
-- **Kuartil Pertama (Q1):** **Rp550.000 / bulan**
-- **Kuartil Ketiga (Q3):** **Rp800.000 / bulan** (Rentang IQR = Rp250.000; batas kewajaran IQR: **Rp175.000 – Rp1.175.000**)
-- **Minimum – Maksimum (Valid):** **Rp166.667 – Rp1.550.000 / bulan**
+## 3. Harga Berdasarkan Kecamatan dan Kategori Penghuni
 
-Distribusi tarif terkonsentrasi kuat pada rentang Rp550.000 sampai Rp800.000 per bulan dengan ekor kanan (*right-skewed*) pada unit kos berfasilitas eksekutif (AC, water heater, kamar mandi dalam). Oleh karena itu, **median** digunakan sebagai ukuran pemusatan utama pada visualisasi perbandingan wilayah dan fasilitas.
+Median harga berbeda antar kecamatan. Balige dan Laguboti berada pada median
+yang relatif tinggi dibanding beberapa kecamatan lain, sedangkan Sigumpar menjadi
+median terendah pada subset yang dianalisis. Selisih dapat dipengaruhi jumlah
+sampel, karakter fasilitas, dan komposisi unit.
 
----
+Perbandingan kategori penghuni bersifat deskriptif. Perbedaan kategori tidak
+digunakan untuk menyimpulkan sebab-akibat karena lokasi dan fasilitas lain tidak
+dikendalikan dalam grafik ini.
 
-## 3. Harga Berdasarkan Kecamatan (16 Kecamatan) dan Kategori Penghuni
+## 4. Luas Kamar dan Lantai
 
-| Kecamatan | Jumlah Unit (`n`) | Median Tarif (`Rp/Bulan`) | Rata-rata Tarif (`Rp/Bulan`) |
-|---|---:|---:|---:|
-| **Balige** | 228 | Rp725.000 | Rp752.251 |
-| **Laguboti** | 138 | Rp725.000 | Rp742.512 |
-| **Ajibata** | 25 | Rp725.000 | Rp752.167 |
-| **Porsea** | 32 | Rp612.500 | Rp637.370 |
-| **Pintu Pohan Meranti** | 4 | Rp600.000 | Rp618.750 |
-| **Tampahan** | 9 | Rp600.000 | Rp614.352 |
-| **Parmaksian** | 9 | Rp600.000 | Rp604.630 |
-| **Siantar Narumonda** | 11 | Rp600.000 | Rp584.091 |
-| **Silaen** | 19 | Rp550.000 | Rp560.965 |
-| **Bonatua Lunasi** | 5 | Rp550.000 | Rp550.000 |
-| **Uluan** | 7 | Rp550.000 | Rp528.571 |
-| **Lumban Julu** | 11 | Rp550.000 | Rp527.273 |
-| **Nassau** | 7 | Rp550.000 | Rp514.286 |
-| **Sigumpar** | 9 | Rp500.000 | Rp501.389 |
-| **Borbor** | 26 | Rp425.000 | Rp458.333 |
-| **Habinsaran** | 16 | Rp400.000 | Rp446.094 |
+Sebaran luas kamar mayoritas berada pada rentang unit kecil hingga menengah.
+Median luas perlu dibaca bersama grafik distribusi agar tidak menyembunyikan
+kemiringan atau nilai ekstrem.
 
-Perbandingan berdasarkan **Kategori Penghuni**:
-- **Campur (`n = 262`):** Median **Rp700.000** (Rata-rata Rp735.283)
-- **Putri (`n = 155`):** Median **Rp700.000** (Rata-rata Rp698.430)
-- **Putra (`n = 139`):** Median **Rp575.000** (Rata-rata Rp591.547)
+Sebanyak 227 dari 312 baris pada subset analisis berada di lantai 1 dan median
+tarifnya Rp650.000. Lantai 2 mempunyai 82 baris dengan median Rp800.000.
+Lantai 3 dan lantai 9 hanya masing-masing berisi satu baris sehingga tidak cukup
+untuk generalisasi. Nilai lantai 9 perlu ditinjau sebagai kandidat anomali data,
+bukan langsung dibuang.
 
----
+## 5. Hubungan Fasilitas dengan Harga
 
-## 4. Distribusi Luas Kamar (`luas_kamar_m2`) dan Kategori Lantai (`kategori_lantai`)
+Analisis Issue #26 membandingkan tarif setara bulanan berdasarkan AC, Wi-Fi,
+tipe kamar mandi, keamanan kos, dan lahan parkir pada subset 312 baris
+`accepted_for_analysis = 1`. Ringkasan menggunakan median sebagai ukuran pusat
+utama dan rata-rata sebagai pelengkap. Kandidat outlier dihitung dengan aturan IQR
+per kelompok, tanpa menghapus baris.
 
-Setelah mengevaluasi ekspresi perkalian dimensi (`4x4`, `3,5x5`, `4*3`), mengonversi input panjang 1 sisi ($1,5 \le s \le 4,0\text{ m}$ menjadi $s^2$), serta menyaring anomali luas bangunan/rumah utuh (`> 36` $\text{m}^2$):
-- **Median luas kamar:** **12,0 $\text{m}^2$** (rata-rata **11,73 $\text{m}^2$**, Q1 = **9,0 $\text{m}^2$**, Q3 = **13,0 $\text{m}^2$**).
+| Fasilitas | Kelompok | Ukuran | Median Rp/bulan | Rata-rata Rp/bulan | Outlier IQR |
+|---|---|---:|---:|---:|---:|
+| AC | Ada AC | 25 | 1.250.000 | 1.273.166 | 0 |
+| AC | Tanpa AC | 287 | 650.000 | 673.943 | 3 |
+| Wi-Fi | Ada Wi-Fi | 242 | 750.000 | 770.200 | 14 |
+| Wi-Fi | Tanpa Wi-Fi | 70 | 550.000 | 555.179 | 2 |
+| Kamar mandi | Dalam | 256 | 725.000 | 770.785 | 14 |
+| Kamar mandi | Luar | 56 | 500.000 | 498.750 | 6 |
+| Keamanan | Penjaga & CCTV | 70 | 850.000 | 943.869 | 1 |
+| Keamanan | CCTV saja | 170 | 650.000 | 694.000 | 10 |
+| Keamanan | Tidak ada | 72 | 550.000 | 572.222 | 1 |
+| Parkir | Mobil & Motor | 143 | 825.000 | 866.568 | 10 |
+| Parkir | Motor saja | 131 | 600.000 | 624.129 | 5 |
+| Parkir | Tidak ada | 38 | 500.000 | 515.022 | 2 |
 
-Distribusi berdasarkan **Kategori Lantai (`kategori_lantai`)**:
-- **Lantai `1` (`n = 386`, termasuk normalisasi `'bawah tanah'`):** Median **Rp625.000** (Rata-rata Rp649.100)
-- **Lantai `2` (`n = 168`):** Median **Rp750.000** (Rata-rata Rp781.587)
-- **Lantai `3` (`n = 1`):** Median **Rp666.667**
-- **Lantai `4 - 5` (`n = 1`, hasil pengelompokan lantai `> 5`):** Median **Rp600.000**
+Jawaban sumber AC terdiri dari 25 "Ada" dan 303 "Tidak Ada"; setelah normalisasi,
+flag `ac` cocok dengan semua jawaban sumber. Pada subset analisis terdapat 25 unit
+dengan AC dan 287 tanpa AC. Perbedaan median tarif bersifat deskriptif, dan kelompok
+dengan AC relatif kecil.
 
----
+Unit dengan AC memiliki median Rp600.000 lebih tinggi daripada unit tanpa AC, tetapi
+perbedaan ini belum mengendalikan luas, lokasi, dan fasilitas lain. Unit dengan Wi-Fi
+memiliki median Rp200.000 lebih tinggi daripada unit tanpa Wi-Fi;
+kamar mandi dalam median Rp225.000 lebih tinggi daripada kamar mandi luar.
+Untuk keamanan, median Penjaga & CCTV Rp200.000 di atas CCTV saja dan Rp300.000
+di atas tanpa keamanan. Untuk parkir, median Mobil & Motor Rp225.000 di atas
+Motor saja dan Rp325.000 di atas tanpa parkir. Perbedaan ini deskriptif:
+lokasi, luas kamar, lantai, tipe penghuni, dan kombinasi fasilitas belum
+dikendalikan. Ukuran kelompok juga tidak seimbang. Temuan tidak membuktikan
+sebab-akibat atau nilai tambahan tarif yang dapat dipastikan.
 
-## 5. Hubungan Fasilitas Kamar, Kamar Mandi, dan Keamanan dengan Harga
+## 6. Hubungan Jarak Fasilitas dengan Harga
 
-| Kelompok | Spesifikasi Fasilitas | Jumlah Unit (`n`) | Median Tarif (`Rp/Bulan`) | Selisih Median |
-|---|---|---:|---:|---:|
-| **Pendingin (AC)** | Ada AC | 31 | **Rp1.208.333** | **+Rp541.666** |
-| | Tanpa AC | 525 | **Rp666.667** | — |
-| **Internet Wi-Fi** | Ada Wi-Fi | 391 | **Rp725.000** | **+Rp200.000** |
-| | Tanpa Wi-Fi | 165 | **Rp525.000** | — |
-| **Kamar Mandi** | Kamar Mandi Dalam (`dalam`) | 487 | **Rp700.000** | **+Rp200.000** |
-| | Kamar Mandi Luar (`luar`) | 69 | **Rp500.000** | — |
-| **Keamanan Kos** | Penjaga & CCTV | 72 | **Rp850.000** | **+Rp275.000** |
-| | Penjaga/Satpam | 73 | **Rp775.000** | **+Rp200.000** |
-| | CCTV (gabungan `CCTV` & `CCTV Saja`) | 179 | **Rp650.000** | **+Rp75.000** |
-| | Tidak Ada | 232 | **Rp575.000** | — |
+Setiap kolom jarak dihitung korelasinya dengan tarif menggunakan korelasi Spearman.
+Metode ini dipilih agar tidak mengasumsikan hubungan linear. Koefisien mendekati nol
+menunjukkan jarak tidak memiliki hubungan monoton yang kuat pada sampel. Koefisien
+negatif dapat berarti unit yang lebih dekat cenderung mempunyai tarif lebih tinggi,
+tetapi perlu ditinjau bersama lokasi dan fasilitas.
 
----
+## 7. Missing, Outlier, dan Status Data
 
-## 6. Hubungan Jarak Fasilitas (Satuan Meter `_m`) & Klasifikasi Jarak dengan Harga
+Missing utama pada staging adalah:
 
-Seluruh variabel jarak diseragamkan ke dalam satuan **meter (`m`)**, dengan nilai `0` m pada fasilitas publik eksternal (seperti 13 baris `jarak_laundry_m = 0` di Borbor) telah diimputasi menggunakan median kecamatan, lalu diuji dengan korelasi peringkat **Spearman ($\rho$)**:
+| Kolom | Jumlah kosong |
+|---|---:|
+| `tahun_mulai_menyewa` | 328 |
+| `biaya_sewa_sudah_mencakup` | 6 |
+| `ada_biaya_tambahan` | 2 |
+| `jumlah_lantai` | 1 |
+| `jarak_kampus_sekolah_tempatkerja_m` | 1 |
+| `fasilitas_cuci_jemur` | 1 |
 
-| Variabel Jarak (Meter) | Koefisien Spearman ($\rho$) | Interpretasi Arah Hubungan |
-|---|---:|---|
-| `jarak_jalan_raya_m` | **$-0,2385$** | Korelasi negatif signifikan: semakin dekat ke jalan raya utama, harga semakin tinggi |
-| `jarak_tempat_ibadah_m` | **$-0,0396$** | Negatif sangat lemah |
-| `jarak_kampus_sekolah_tempatkerja_m` | **$-0,0183$** | Negatif lemah: unit lebih dekat ke kampus/kantor cenderung lebih mahal |
-| `jarak_laundry_m` | **$-0,0183$** | Negatif lemah |
-| `jarak_pusat_kota_m` | **$+0,1292$** | Positif lemah (dipengaruhi klaster kos mahasiswa di Sitoluama, Laguboti yang berjarak ~3 km dari pusat kecamatan) |
-| `jarak_pasar_minimarket_m` | **$+0,1564$** | Positif lemah (efek klaster kos mahasiswa Sitoluama) |
-| `jarak_fasilitas_kesehatan_m` | **$+0,1833$** | Positif lemah (efek klaster kos mahasiswa Sitoluama) |
+Missing tidak diimputasi secara sembarang. Kolom sumber `tahun_mulai_menyewa`
+kosong pada seluruh staging karena informasi tersebut tidak tersedia pada ekspor saat ini.
 
----
+Metode IQR menemukan 25 kandidat outlier dari 328 baris. Kandidat outlier ditandai,
+bukan dihapus. Pengujian dan pembenaran harus memeriksa periode sewa, luas, lantai,
+lokasi, dan fasilitas sebelum baris dinyatakan salah.
 
-## 7. Kualitas Data 4 Dimensi, Pembersihan Logis, Outlier IQR, dan Status Data
+Status data pada staging:
 
-| Status / Indikator Kualitas | Jumlah Baris / Sel | Keterangan |
-|---|---:|---|
-| **Sel kosong pada Raw (`Survey_Kos_Fix.csv`)** | 50 sel | `biaya_tambahan` (37), `biaya_sewa_sudah_mencakup` (6), `status_penyewa` (4), `ada_biaya_tambahan` (2), `fasilitas_cuci_jemur` (1) |
-| **Imputasi Jarak Eksternal `0` m** | 13 baris | `jarak_laundry_m = 0` diimputasi dengan median kecamatan |
-| **Pembersihan Kontradiksi Fasilitas** | 8 baris | 3 baris `'Kamar Kosong'` + furnitur; 5 baris dual `'Toilet duduk, Toilet Jongkok'` |
-| **Sel kosong pada Staging (`survey_clean_v1.csv`)** | **0 sel** | 100% *Completeness* setelah normalisasi & imputasi median kecamatan |
-| **Exact Duplicate** | 0 baris | Tidak ditemukan duplikat identik |
-| **Duplikasi Logis (`duplicate_logis`)** | 39 baris | Ditandai sebagai flag (**530 baris unik murni**) |
-| **Kandidat Outlier IQR (`price_anomaly_iqr`)** | 28 baris | Di luar rentang IQR (`Rp175.000` – `Rp1.175.000`) |
-| **Ditolak Validasi Domain Ketat** | 13 baris | Luas tidak logis `> 36` m² (7), harga bulanan `< Rp150.000` (6), bukan kos (1), kos tidak beroperasi (2) — beberapa baris memiliki >1 alasan |
-| **Lolos Analisis Dasar (`accepted_for_analysis`)** | **556 baris** | Dimuat ke `fact_sewa_kos` di `data/tobakost_survey_warehouse.db` |
-| **Siap Pemodelan Baseline (`model_ready`)** | **485 baris** | Lolos analisis, harga masih berlaku, bukan outlier IQR, bukan duplikat logis |
+| Status | Jumlah |
+|---|---:|
+| Exact duplicate | 0 |
+| Baris terlibat duplikasi logis | 30 |
+| Kandidat outlier IQR | 25 |
+| Lolos analisis dasar | 312 |
+| `model_ready` | 260 |
 
----
+## 8. Kesimpulan
 
-## 8. Lima Temuan Utama EDA (Ringkasan Eksekutif)
+1. Gunakan `harga_bulanan_norm` sebagai target atau metrik tarif lintas periode.
+2. Gunakan median untuk ringkasan lokasi dan fasilitas yang kuat terhadap outlier.
+3. Pertahankan semua flag audit pada staging; jangan menghapus baris mentah atau staging.
+4. Tinjau lantai 9 dan kandidat IQR sebelum pemakaian model lanjutan.
+5. Gunakan baris `model_ready = 1` untuk baseline model konservatif.
 
-1. **Standar Tarif Pasar Kabupaten Toba:** Dari 556 unit kos valid, tarif median berada di **Rp675.000/bulan** (rata-rata Rp689.075/bulan) dengan 50% pasar utama berada di rentang **Rp550.000 – Rp800.000/bulan**.
-2. **Klaster Harga Wilayah & Gender:** Tiga kecamatan pusat aktivitas (**Balige, Laguboti, dan Ajibata = median Rp725.000**) mendominasi 70% sampel dan memiliki tarif 70%–81% lebih tinggi dibanding kecamatan pinggiran (**Borbor = Rp425.000; Habinsaran = Rp400.000**). Kos Putri dan Campur (Rp700.000) secara konsisten lebih mahal Rp125.000 dibanding kos Putra (Rp575.000).
-3. **Standar Luas Kamar & Premium Lantai 2:** Ukuran kamar standar setelah pembersihan dimensi 1D adalah **12 $\text{m}^2$** ($3\times 4$ m, Q1 = 9 $\text{m}^2$, Q3 = 13 $\text{m}^2$), dan kamar di **Lantai 2 (median Rp750.000)** memiliki harga Rp125.000 lebih tinggi dibanding **Lantai 1 (Rp625.000)**.
-4. **Dampak Signifikan Fasilitas & Keamanan:** Fasilitas AC (+Rp541.666), Wi-Fi (+Rp200.000), Kamar Mandi Dalam (+Rp200.000), dan kelengkapan keamanan (`Tidak Ada` Rp575.000 $\rightarrow$ `CCTV` Rp650.000 $\rightarrow$ `Penjaga/Satpam` Rp775.000 $\rightarrow$ `Penjaga & CCTV` Rp850.000) menaikkan tarif secara monoton.
-5. **Kedekatan dengan Jalan Raya Utama:** Dalam satuan meter, kedekatan ke jalan raya utama (`jarak_jalan_raya_m`, $\rho = -0,2385$) menjadi faktor lokasi paling menentukan bagi kenaikan tarif kos.
