@@ -38,7 +38,7 @@
         <button class="sidebar-btn" onclick="switchTab('tab8', this)" title="Evaluasi dan simulasi"><span class="nav-icon">ML</span><span class="nav-label">Evaluasi & simulasi</span></button>
         <button class="sidebar-btn" onclick="switchTab('tab9', this)" title="Evaluasi model"><span class="nav-icon">ML</span><span class="nav-label">Evaluasi model</span></button>
         <div class="nav-group-label">Data & Admin</div>
-        <button class="sidebar-btn" onclick="switchTab('tab10', this)" title="ETL dan warehouse"><span class="nav-icon">DB</span><span class="nav-label">ETL & warehouse</span></button>      </nav>
+        <button class="sidebar-btn" onclick="switchTab('tab10', this)" title="ETL dan warehouse"><span class="nav-icon">DB</span><span class="nav-label">ETL & warehouse</span></button>
       </nav>
 
       <!-- FILTER GLOBAL -->
@@ -198,6 +198,11 @@
       </div>
       <div class="hidden sm:block text-xs text-slate-500">Status sumber data ditampilkan di panel navigasi</div>
     </div>
+    <div id="apiLoadingNotice" class="api-notice api-notice-loading hidden" role="status" aria-live="polite">
+      <span class="api-spinner" aria-hidden="true"></span>
+      <span>Memeriksa API data terbaru. Dashboard tetap dapat digunakan dengan snapshot lokal.</span>
+    </div>
+    <div id="apiFallbackNotice" class="api-notice hidden" role="alert" aria-live="assertive"></div>
 
     <!-- HALAMAN 1 -->
     <section id="tab1" class="tab-section space-y-6">
@@ -261,6 +266,7 @@
         <div class="card-dark">
           <h3 class="text-base font-semibold text-white mb-2">Rata-rata dan Median Tarif per Kecamatan</h3>
           <div id="plotKecamatanBar" class="plot-box"></div>
+          <div id="plotKecamatanBarEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
         <div class="card-dark">
           <h3 class="text-base font-semibold text-white mb-2">Median Tarif Berdasarkan Fasilitas Utama</h3>
@@ -286,6 +292,7 @@
             <tbody></tbody>
           </table>
         </div>
+        <div id="tableRingkasanKecEmpty" class="chart-empty-state hidden" role="status"></div>
       </div>
     </section>
 
@@ -306,11 +313,24 @@
         <div class="card-dark">
           <h3 class="text-base font-semibold text-white mb-2">Box Plot Distribusi Tarif per Kecamatan & Tipe Kamar Mandi</h3>
           <div id="plotBoxKecamatan" class="plot-box"></div>
+          <div id="plotBoxKecamatanEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
         <div class="card-dark">
           <h3 class="text-base font-semibold text-white mb-2">Scatter Plot Luas Kamar vs Tarif Bulanan</h3>
           <div id="plotUkuranKamar" class="plot-box"></div>
+          <div id="plotUkuranKamarEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
+      </div>
+
+      <div class="card-dark">
+        <h3 class="text-base font-semibold text-white mb-2">Distribusi Luas Kamar</h3>
+        <div id="plotDistribusiLuasKamar" class="plot-box"></div>
+        <div id="plotDistribusiLuasKamarEmpty" class="chart-empty-state hidden" role="status"></div>
+      </div>
+
+      <div class="card-dark">
+        <h3 class="text-base font-semibold text-white mb-2">Tren Kenaikan Tarif Sewa Berdasarkan Tahun Mulai Menyewa (2023 - 2026)</h3>
+        <div id="plotTahunSewa" style="width:100%; height:320px;"></div>
       </div>
 
       <div class="card-dark">
@@ -386,9 +406,36 @@
           <p class="text-xs text-slate-400 mt-2">Interpretasi: korelasi negatif berarti lokasi yang lebih dekat cenderung bertarif lebih tinggi. Nilai mendekati nol berarti hubungan monoton lemah.</p>
         </div>
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">10. Missing, Outlier, dan Status Data</h3>
+          <h3 class="text-base font-semibold text-white mb-2">10. Kualitas Data pada Hasil Filter</h3>
           <div id="plotDataQuality" class="plot-box"></div>
-          <p class="text-xs text-slate-400 mt-2">Interpretasi: missing menunjukkan kolom yang belum lengkap, outlier adalah kandidat berdasarkan IQR, dan status menunjukkan jumlah data yang siap dianalisis atau digunakan model.</p>
+          <p class="text-xs text-slate-400 mt-2">Interpretasi: missing dihitung pada kolom warehouse yang tersedia, outlier mengikuti flag IQR, dan status merangkum baris warehouse terfilter. Baris raw/rejected tidak termasuk.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="card-dark">
+          <h3 class="text-base font-semibold text-white mb-2">Kategori Furnitur dan Tarif berdasarkan AC</h3>
+          <p class="text-xs text-slate-400 mb-2">Rata-rata tarif dibandingkan menurut kelengkapan furnitur untuk kos ber-AC dan non-AC.</p>
+          <div id="plotFurniturKategori" class="plot-box"></div>
+          <div id="plotFurniturKategoriEmpty" class="chart-empty-state hidden" role="status"></div>
+        </div>
+        <div class="card-dark">
+          <h3 class="text-base font-semibold text-white mb-2">Tren Tarif menurut Bucket Skor Fasilitas</h3>
+          <p class="text-xs text-slate-400 mb-2">Skor kelengkapan dibulatkan ke bucket terdekat sebelum rata-rata tarif dihitung.</p>
+          <div id="plotSkorFasilitasTren" class="plot-box"></div>
+          <div id="plotSkorFasilitasTrenEmpty" class="chart-empty-state hidden" role="status"></div>
+        </div>
+        <div class="card-dark">
+          <h3 class="text-base font-semibold text-white mb-2">Sumber Air dan Tipe Kamar Mandi</h3>
+          <p class="text-xs text-slate-400 mb-2">Rata-rata tarif berdasarkan sumber air, dibandingkan untuk kamar mandi dalam dan luar.</p>
+          <div id="plotSumberAirTarif" class="plot-box"></div>
+          <div id="plotSumberAirTarifEmpty" class="chart-empty-state hidden" role="status"></div>
+        </div>
+        <div class="card-dark">
+          <h3 class="text-base font-semibold text-white mb-2">Keamanan Kos dan Aturan Jam Malam</h3>
+          <p class="text-xs text-slate-400 mb-2">Rata-rata tarif dibandingkan menurut kategori keamanan dan aturan akses malam.</p>
+          <div id="plotKeamananTarif" class="plot-box"></div>
+          <div id="plotKeamananTarifEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
       </div>
     </section>
