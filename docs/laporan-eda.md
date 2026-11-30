@@ -57,7 +57,8 @@ per kelompok, tanpa menghapus baris.
 
 | Fasilitas | Kelompok | Ukuran | Median Rp/bulan | Rata-rata Rp/bulan | Outlier IQR |
 |---|---|---:|---:|---:|---:|
-| AC | Ada AC | 312 | 687.500 | 721.958 | 13 |
+| AC | Ada AC | 25 | 1.250.000 | 1.273.166 | 0 |
+| AC | Tanpa AC | 287 | 650.000 | 673.943 | 3 |
 | Wi-Fi | Ada Wi-Fi | 242 | 750.000 | 770.200 | 14 |
 | Wi-Fi | Tanpa Wi-Fi | 70 | 550.000 | 555.179 | 2 |
 | Kamar mandi | Dalam | 256 | 725.000 | 770.785 | 14 |
@@ -69,10 +70,14 @@ per kelompok, tanpa menghapus baris.
 | Parkir | Motor saja | 131 | 600.000 | 624.129 | 5 |
 | Parkir | Tidak ada | 38 | 500.000 | 515.022 | 2 |
 
-Pada seluruh 328 baris staging, kolom `ac` bernilai `1` sehingga tidak tersedia
-kelompok pembanding tanpa AC. Karena itu, pengaruh AC tidak dapat dihitung dari data ini.
+Jawaban sumber AC terdiri dari 25 "Ada" dan 303 "Tidak Ada"; setelah normalisasi,
+flag `ac` cocok dengan semua jawaban sumber. Pada subset analisis terdapat 25 unit
+dengan AC dan 287 tanpa AC. Perbedaan median tarif bersifat deskriptif, dan kelompok
+dengan AC relatif kecil.
 
-Unit dengan Wi-Fi memiliki median Rp200.000 lebih tinggi daripada unit tanpa Wi-Fi;
+Unit dengan AC memiliki median Rp600.000 lebih tinggi daripada unit tanpa AC, tetapi
+perbedaan ini belum mengendalikan luas, lokasi, dan fasilitas lain. Unit dengan Wi-Fi
+memiliki median Rp200.000 lebih tinggi daripada unit tanpa Wi-Fi;
 kamar mandi dalam median Rp225.000 lebih tinggi daripada kamar mandi luar.
 Untuk keamanan, median Penjaga & CCTV Rp200.000 di atas CCTV saja dan Rp300.000
 di atas tanpa keamanan. Untuk parkir, median Mobil & Motor Rp225.000 di atas

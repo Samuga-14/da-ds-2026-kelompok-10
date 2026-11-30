@@ -165,7 +165,9 @@ def normalize_survey(raw_path: Path = RAW_PATH):
     }.items():
         canonical[name_output] = facilities.str.contains(phrase, case=False, na=False).astype(int)
 
-    canonical["ac"] = df[ac].map(text_value).str.contains("Ada", case=False, na=False).astype(int)
+    canonical["ac"] = (
+        df[ac].map(text_value).str.strip().str.casefold().eq("ada").astype(int)
+    )
     canonical["skema_listrik"] = df[electricity].map(text_value)
     canonical["listrik_termasuk"] = canonical["skema_listrik"].str.contains("termasuk", case=False, na=False).astype(int)
     canonical["periode_sewa"] = df[period].map(text_value).str.strip().str.lower()
@@ -241,6 +243,13 @@ def normalize_survey(raw_path: Path = RAW_PATH):
     STAGING_DIR.mkdir(parents=True, exist_ok=True)
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     canonical.to_csv(STAGING_PATH, index=False)
+    missingness = (
+        canonical.drop(columns=["rejection_reason"])
+        .replace(r"^\s*$", np.nan, regex=True)
+        .isna()
+        .sum()
+        .sort_values(ascending=False)
+    )
 
     report = {
         "raw_path": str(raw_path),
@@ -256,7 +265,7 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         "price_iqr_bounds": {"lower": round(float(lower), 2), "upper": round(float(upper), 2)},
         "missing_cells_by_column": {
             column: int(count)
-            for column, count in canonical.isna().sum().sort_values(ascending=False).items()
+            for column, count in missingness.items()
             if count
         },
         "rejection_counts": canonical["rejection_reason"].value_counts().to_dict(),

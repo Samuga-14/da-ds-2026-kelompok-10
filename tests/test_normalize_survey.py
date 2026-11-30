@@ -36,6 +36,10 @@ class SurveyNormalizationTests(unittest.TestCase):
         self.assertEqual(report["raw_columns"], 44)
         self.assertIn("harga_bulanan_norm", canonical.columns)
         self.assertIn("jarak_jalan_raya_m", canonical.columns)
+        self.assertEqual(canonical["ac"].value_counts().to_dict(), {0: 303, 1: 25})
+        self.assertEqual(report["missing_cells_by_column"]["tahun_mulai_menyewa"], 328)
+        self.assertEqual(report["missing_cells_by_column"]["biaya_sewa_sudah_mencakup"], 6)
+        self.assertNotIn("rejection_reason", report["missing_cells_by_column"])
         self.assertTrue(STAGING_PATH.exists())
 
 

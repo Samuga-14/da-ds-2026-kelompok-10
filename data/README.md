@@ -13,6 +13,8 @@ mengandung data sensitif.
   `python etl/normalize_survey.py` dan tidak boleh diedit atau ditimpa.
 - Output staging: `data/staging/survey_clean_v1.csv`.
 - Laporan kualitas: `data/quality/survey_quality_v1.json`.
+- Visualisasi EDA kualitas: jalankan `python reports/eda_survey_quality.py`; output ada di
+  `reports/figures/survey-quality/`.
 - Warehouse survei terpisah: `python etl/run_survey_star_schema.py`
   menghasilkan `data/tobakost_survey_warehouse.db`. Warehouse dummy lama tidak ditimpa.
 - ETL menormalisasi ekspor Google Form baru ke schema kanonik tanpa mengubah file di `raw/`.

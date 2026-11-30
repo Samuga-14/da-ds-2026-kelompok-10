@@ -16,7 +16,7 @@ Dataset mentah yang dianalisis adalah `data/raw/data_fix.csv` dengan 328 baris d
 | Kandidat outlier IQR | 25 |
 | Lolos analisis dasar | 312 |
 | `model_ready` | 260 |
-| Baris ditolak atau kos tidak aktif | 15 |
+| Baris ditolak atau kos tidak aktif | 16 |
 
 ## Duplikasi
 
@@ -33,8 +33,8 @@ dipertahankan tanpa konversi.
 Metode IQR menghasilkan batas:
 
 ```text
-Batas bawah: Rp128.125
-Batas atas: Rp1.253.124
+Batas bawah: Rp125.000,50
+Batas atas: Rp1.258.332,50
 ```
 
 Hasil IQR hanya sebagai kandidat review. Outlier dapat berupa kesalahan penulisan,
@@ -50,16 +50,21 @@ Baris ditolak dari analisis dasar bila:
 - luas kamar tidak positif atau lebih dari 100 m2;
 - kos dinyatakan tidak beroperasi.
 
-Tidak ada exact duplicate. Sebanyak 15 baris berada pada rejection atau status kos tidak
-aktif.
+Tidak ada exact duplicate. Sebanyak 16 baris unik tidak lolos validasi dasar; satu baris
+memiliki dua alasan penolakan.
 
 ## Missing Value
 
 Pemeriksaan staging menunjukkan missing utama pada:
 
 - `tahun_mulai_menyewa`, karena kolom sumber tidak tersedia pada dataset saat ini;
-- satu baris dengan jarak kampus/sekolah/tempat kerja kosong;
-- satu baris dengan lantai kosong.
+- `biaya_sewa_sudah_mencakup` pada 6 baris;
+- `ada_biaya_tambahan` pada 2 baris;
+- masing-masing satu baris pada `jarak_kampus_sekolah_tempatkerja_m`,
+  `jumlah_lantai`, dan `fasilitas_cuci_jemur`.
+
+Kolom `rejection_reason` yang kosong berarti baris tidak memiliki alasan penolakan dan
+tidak dihitung sebagai nilai hilang.
 
 Missing tidak boleh diganti sembarang dengan rata-rata. Untuk baseline model,
 baris dengan variabel target atau fitur kunci kosong perlu dipisahkan dan diberi
@@ -85,7 +90,7 @@ kolom sumber, sehingga file raw tetap tidak diubah.
 
 | Keputusan review | Hasil |
 |---|---:|
-| Baris ditolak atau kos tidak aktif ditinjau | 15 |
+| Baris ditolak atau kos tidak aktif ditinjau | 16 |
 | Baris yang memiliki duplikasi logis ditandai | 30 |
 | Kandidat outlier IQR ditandai untuk review | 25 |
 | Target model yang disetujui | `harga_bulanan_norm` |
