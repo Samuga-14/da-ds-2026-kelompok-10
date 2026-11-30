@@ -163,6 +163,11 @@ def get_price_summary(filters=None):
         query += " AND LOWER(a.kategori_penghuni) = LOWER(?)"
         params.append(kategori_penghuni)
 
+    jenis_kos = selected_value("jenis_kos")
+    if jenis_kos is not None:
+        query += " AND LOWER(s.jenis_kos) = LOWER(?)"
+        params.append(jenis_kos)
+
     sewa_tahunan_bulanan = selected_value("sewa_tahunan_bulanan")
     if sewa_tahunan_bulanan is not None:
         query += " AND LOWER(k.sewa_tahunan_bulanan) = LOWER(?)"
@@ -220,6 +225,7 @@ def get_price_summary(filters=None):
         for name in (
             "kecamatan",
             "kategori_penghuni",
+            "jenis_kos",
             "sewa_tahunan_bulanan",
             "tahun_mulai_sewa",
             "harga_min",

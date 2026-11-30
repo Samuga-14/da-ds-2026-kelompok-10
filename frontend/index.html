@@ -406,9 +406,9 @@
           <p class="text-xs text-slate-400 mt-2">Interpretasi: korelasi negatif berarti lokasi yang lebih dekat cenderung bertarif lebih tinggi. Nilai mendekati nol berarti hubungan monoton lemah.</p>
         </div>
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">10. Missing, Outlier, dan Status Data</h3>
+          <h3 class="text-base font-semibold text-white mb-2">10. Kualitas Data pada Hasil Filter</h3>
           <div id="plotDataQuality" class="plot-box"></div>
-          <p class="text-xs text-slate-400 mt-2">Interpretasi: missing menunjukkan kolom yang belum lengkap, outlier adalah kandidat berdasarkan IQR, dan status menunjukkan jumlah data yang siap dianalisis atau digunakan model.</p>
+          <p class="text-xs text-slate-400 mt-2">Interpretasi: missing dihitung pada kolom warehouse yang tersedia, outlier mengikuti flag IQR, dan status merangkum baris warehouse terfilter. Baris raw/rejected tidak termasuk.</p>
         </div>
       </div>
 

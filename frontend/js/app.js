@@ -268,6 +268,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       const filterControls = [
         ['kecamatan', 'filterKecamatan'],
         ['kategori_penghuni', 'filterKategori'],
+        ['jenis_kos', 'filterJenisKos'],
         ['sewa_tahunan_bulanan', 'filterPeriode'],
         ['tahun_mulai_sewa', 'filterTahun'],
         ['harga_min', 'filterHargaMin'],
@@ -1082,10 +1083,175 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       }
     }
 
+    function renderEdaEmptyChart(plotId, message) {
+      Plotly.react(plotId, [], baseDarkLayout({
+        xaxis: { visible: false },
+        yaxis: { visible: false },
+        showlegend: false,
+        annotations: [{
+          text: message,
+          x: 0.5,
+          y: 0.5,
+          xref: 'paper',
+          yref: 'paper',
+          showarrow: false,
+          font: { color: '#64748b' }
+        }]
+      }), PLOTLY_CONFIG);
+    }
+
+    function rankValues(values) {
+      const sorted = values
+        .map((value, index) => ({ value, index }))
+        .sort((left, right) => left.value - right.value);
+      const ranks = Array(values.length);
+      let start = 0;
+      while (start < sorted.length) {
+        let end = start + 1;
+        while (end < sorted.length && sorted[end].value === sorted[start].value) end++;
+        const averageRank = (start + 1 + end) / 2;
+        for (let index = start; index < end; index++) {
+          ranks[sorted[index].index] = averageRank;
+        }
+        start = end;
+      }
+      return ranks;
+    }
+
+    function buildFilteredSurveyEda(rows) {
+      const validRows = rows
+        .map(row => ({ row, price: positiveFiniteNumber(row.harga_bulanan_norm) }))
+        .filter(item => item.price !== null);
+      const validPrices = validRows.map(item => item.price);
+      const validAreas = rows
+        .map(row => positiveFiniteNumber(row.luas_kamar_m2))
+        .filter(area => area !== null);
+      const finiteNumber = value => {
+        if (value === null || value === undefined || (typeof value !== 'number' && typeof value !== 'string')) return null;
+        if (typeof value === 'string' && !value.trim()) return null;
+        const number = Number(value);
+        return Number.isFinite(number) ? number : null;
+      };
+      const histogram = values => {
+        if (!values.length) return { counts: [], edges: [], median: null };
+        const bins = 12;
+        let min = Math.min(...values);
+        let max = Math.max(...values);
+        if (min === max) {
+          const padding = Math.max(Math.abs(min) * 0.05, 0.5);
+          min -= padding;
+          max += padding;
+        }
+        const width = (max - min) / bins;
+        const counts = Array(bins).fill(0);
+        values.forEach(value => {
+          const index = Math.min(bins - 1, Math.floor((value - min) / width));
+          counts[index]++;
+        });
+        return {
+          counts,
+          edges: Array.from({ length: bins + 1 }, (_, index) => min + width * index),
+          median: median(values)
+        };
+      };
+      const medianRows = column => {
+        const groups = new Map();
+        validRows.forEach(({ row, price }) => {
+          const label = String(row[column] ?? '').trim();
+          if (!label) return;
+          if (!groups.has(label)) groups.set(label, []);
+          groups.get(label).push(price);
+        });
+        return [...groups.entries()]
+          .map(([label, prices]) => ({ label, median: median(prices), count: prices.length }))
+          .sort((left, right) => left.median - right.median);
+      };
+      const medianFor = predicate => {
+        const prices = validRows
+          .filter(({ row }) => predicate(row))
+          .map(item => item.price);
+        return prices.length ? median(prices) : null;
+      };
+      const wifiAvailable = row => /ada|tersedia/.test(String(row.wifi || '').toLowerCase());
+      const bathroomInside = row => String(row.tipe_kamar_mandi || '').toLowerCase().includes('dalam');
+      const facilityGroups = {
+        'AC': {
+          'Ada AC': medianFor(row => Number(row.ac) === 1),
+          'Tidak ada AC': medianFor(row => Number(row.ac) === 0)
+        },
+        'Wi-Fi': {
+          'Ada Wi-Fi': medianFor(wifiAvailable),
+          'Tanpa Wi-Fi': medianFor(row => !wifiAvailable(row))
+        },
+        'Kamar mandi': {
+          'KM dalam': medianFor(bathroomInside),
+          'KM luar/lainnya': medianFor(row => !bathroomInside(row))
+        }
+      };
+      const distanceColumns = [
+        'jarak_kampus_sekolah_tempatkerja_m',
+        'jarak_pasar_minimarket_m',
+        'jarak_fasilitas_kesehatan_m',
+        'jarak_tempat_ibadah_m',
+        'jarak_laundry_m',
+        'jarak_pusat_kota_m',
+        'jarak_jalan_raya_m'
+      ];
+      const distanceCorr = distanceColumns.map(column => {
+        const pairs = rows
+          .map(row => ({
+            distance: finiteNumber(row[column]),
+            price: finiteNumber(row.harga_bulanan_norm)
+          }))
+          .filter(pair => pair.distance !== null && pair.price !== null);
+        const correlation = pairs.length < 2
+          ? 0
+          : pearsonCorr(
+            rankValues(pairs.map(pair => pair.distance)),
+            rankValues(pairs.map(pair => pair.price))
+          );
+        const label = column
+          .replace(/^jarak_/, '')
+          .replace(/_m$/, '')
+          .replace(/_/g, ' ')
+          .replace(/\b[a-z]/g, character => character.toUpperCase());
+        return { label, correlation };
+      }).sort((left, right) => left.correlation - right.correlation);
+      const qualityFields = rows.length ? Object.keys(rows[0]) : [];
+      const missingCount = rows.reduce((total, row) => total + qualityFields.filter(field => {
+        const value = row[field];
+        return value === null || value === undefined || Number.isNaN(value) ||
+          (typeof value === 'string' && !value.trim());
+      }).length, 0);
+
+      return {
+        price_histogram: histogram(validPrices),
+        area_histogram: histogram(validAreas),
+        kecamatan: medianRows('kecamatan'),
+        kategori_penghuni: medianRows('kategori_penghuni'),
+        area_scatter: rows
+          .map(row => ({
+            area: positiveFiniteNumber(row.luas_kamar_m2),
+            price: positiveFiniteNumber(row.harga_bulanan_norm)
+          }))
+          .filter(item => item.area !== null && item.price !== null),
+        facility_groups: facilityGroups,
+        distance_corr: distanceCorr,
+        quality: {
+          filtered_rows: rows.length,
+          model_ready: rows.filter(row => Number(row.model_ready) === 1).length,
+          logical_duplicates: rows.filter(row => Number(row.duplicate_logis) === 1).length,
+          outliers: rows.filter(row => Number(row.price_anomaly_iqr) === 1).length,
+          missing: [{ count: missingCount }]
+        },
+        outlier: { prices: validPrices }
+      };
+    }
+
     function renderTab3() {
       renderLegacyEdaCharts();
-      const survey = APP_PAYLOAD.survey_eda;
-      if (!survey) {
+      const surveyPayload = APP_PAYLOAD.survey_eda;
+      if (!surveyPayload) {
         const message = 'Data EDA survei tidak tersedia pada snapshot/payload lokal ini. Sambungkan ke API untuk memuat visualisasi EDA.';
         ['plotPriceDistribution', 'plotAreaDistribution', 'plotCategoryPrice', 'plotFurnitur', 'plotSkorFasilitasLine', 'plotSumberAir', 'plotKeamanan', 'plotFasilitasTarif', 'plotJarakTarif', 'plotDataQuality'].forEach(id => {
           const el = document.getElementById(id);
@@ -1093,6 +1259,16 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         });
         return;
       }
+
+      const rows = FILTERED_RECORDS;
+      if (!rows.length) {
+        const message = 'Tidak ada data yang memenuhi filter global saat ini.';
+        ['plotPriceDistribution', 'plotAreaDistribution', 'plotCategoryPrice', 'plotFurnitur', 'plotSkorFasilitasLine', 'plotSumberAir', 'plotKeamanan', 'plotFasilitasTarif', 'plotJarakTarif', 'plotDataQuality'].forEach(id => {
+          renderEdaEmptyChart(id, message);
+        });
+        return;
+      }
+      const survey = buildFilteredSurveyEda(rows);
 
       const priceHist = survey.price_histogram;
       const priceLabels = priceHist.edges.slice(0, -1).map((edge, i) =>
@@ -1280,10 +1456,9 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       }), PLOTLY_CONFIG);
 
       const quality = survey.quality;
-      const statusLabels = ['Raw', 'Lolos analisis', 'Model ready', 'Duplikasi logis', 'Kandidat outlier'];
+      const statusLabels = ['Baris terfilter', 'Model ready', 'Duplikasi logis', 'Kandidat outlier'];
       const statusValues = [
-        quality.raw_rows,
-        quality.accepted_rows,
+        quality.filtered_rows,
         quality.model_ready,
         quality.logical_duplicates,
         quality.outliers
