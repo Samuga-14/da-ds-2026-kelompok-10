@@ -330,61 +330,67 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
     }
 
     function matchesFacilityFilter(r, facility) {
-      if (!facility || facility === 'ALL') return true;
-      const detailKamar = String(r.fasilitas_kamar_detail || '').toLowerCase();
-      const detailKm = String(r.kelengkapan_kamar_mandi || '').toLowerCase();
-      const dapurStr = String(r.fasilitas_dapur_kulkas || '').toLowerCase();
-      const cuciStr = String(r.fasilitas_cuci_jemur || '').toLowerCase();
+      const normalize = value => String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const matchesValue = (value, acceptedValues) => acceptedValues.includes(normalize(value));
+      const hasToken = (value, acceptedValues) => String(value ?? '')
+        .split(',')
+        .some(token => acceptedValues.includes(normalize(token)));
+      const hasFlag = value => Number(value) === 1;
+      const selectedFilter = normalize(facility);
 
-      switch (facility) {
-        case 'dipan': return detailKamar.includes('dipan');
-        case 'kasur': return Number(r.ada_kasur) === 1 || detailKamar.includes('kasur');
-        case 'lemari': return Number(r.ada_lemari) === 1 || detailKamar.includes('lemari');
-        case 'meja_belajar': return Number(r.ada_meja_belajar) === 1 || detailKamar.includes('meja');
-        case 'tv': return Number(r.ada_tv) === 1 || detailKamar.includes('televisi');
-        case 'cermin': return detailKamar.includes('cermin');
-        case 'kulkas_mini': return detailKamar.includes('kulkas mini');
-        case 'ventilasi': return detailKamar.includes('ventilasi');
-        case 'gorden': return detailKamar.includes('gorden');
-        case 'rak_sepatu': return detailKamar.includes('rak sepatu');
-        case 'gantungan_baju': return detailKamar.includes('gantungan baju');
-        case 'kamar_kosong': return detailKamar.includes('kamar kosong') || String(r.fasilitas || '').toLowerCase().includes('kosong');
-        case 'ac': return r.ac_non_ac === 'ac' || Number(r.is_ac) === 1;
-        case 'non_ac': return r.ac_non_ac === 'non-ac';
-        case 'km_dalam': return r.tipe_kamar_mandi === 'dalam';
-        case 'km_luar': return r.tipe_kamar_mandi === 'luar';
-        case 'kloset_duduk': return Number(r.kloset_duduk) === 1 || detailKm.includes('duduk');
-        case 'kloset_jongkok': return detailKm.includes('jongkok');
-        case 'shower': return Number(r.ada_shower) === 1 || detailKm.includes('shower');
-        case 'water_heater': return Number(r.ada_water_heater) === 1 || detailKm.includes('water heater');
-        case 'bak_mandi': return detailKm.includes('bak mandi');
-        case 'air_pdam': return r.sumber_air_utama === 'Air PDAM';
-        case 'air_sumur_bor': return r.sumber_air_utama === 'Air Sumur Bor';
-        case 'air_sumur_gali': return r.sumber_air_utama === 'Air Sumur Gali';
-        case 'air_gunung': return r.sumber_air_utama === 'Air Gunung';
-        case 'wifi': return r.wifi_non_wifi === 'wifi';
-        case 'non_wifi': return r.wifi_non_wifi === 'non-wifi';
-        case 'dapur_pribadi': return r.dapur === 'pribadi' || dapurStr.includes('pribadi');
-        case 'dapur_bersama_kulkas': return dapurStr.includes('dapur bersama dengan kulkas');
-        case 'dapur_bersama_tanpa_kulkas': return dapurStr.includes('dapur bersama tanpa kulkas');
-        case 'kulkas_bersama': return dapurStr.includes('hanya kulkas bersama');
-        case 'tanpa_dapur': return r.dapur === 'tidak ada' || dapurStr.includes('tidak ada');
-        case 'laundry_kos': return cuciStr.includes('laundry');
-        case 'mesin_cuci_jemur': return cuciStr.includes('mesin cuci bersama dan area jemuran');
-        case 'mesin_cuci_saja': return cuciStr.includes('hanya mesin cuci bersama');
-        case 'jemuran_saja': return cuciStr.includes('hanya area penjemuran');
-        case 'tanpa_cuci_jemur': return cuciStr.includes('tidak ada');
-        case 'penjaga_cctv': return r.keamanan_kos === 'Penjaga & CCTV';
-        case 'cctv_saja': return r.keamanan_kos === 'CCTV Saja';
-        case 'tanpa_keamanan': return r.keamanan_kos === 'Tidak Ada';
-        case 'parkir_mobil_motor': return r.lahan_parkir === 'mobil & motor';
-        case 'parkir_motor': return r.lahan_parkir === 'motor';
-        case 'tanpa_parkir': return r.lahan_parkir === 'tidak ada';
-        case 'bebas_24jam': return r.aturan_jam_malam_masuk === 'Bebas 24 Jam';
-        case 'jam_malam': return r.aturan_jam_malam_masuk === 'Ada Batas Jam Malam';
-        case 'listrik_termasuk': return r.skema_biaya_listrik === 'termasuk sewa';
-        case 'listrik_token': return r.skema_biaya_listrik === 'token sendiri';
-        default: return true;
+      if (!selectedFilter || selectedFilter === 'all') return true;
+
+      switch (selectedFilter) {
+        case 'dipan': return hasFlag(r.ada_dipan) || hasToken(r.fasilitas_kamar_detail, ['dipan', 'rangka tempat tidur / dipan']);
+        case 'kasur': return hasFlag(r.ada_kasur) || hasToken(r.fasilitas_kamar_detail, ['kasur']);
+        case 'lemari': return hasFlag(r.ada_lemari) || hasToken(r.fasilitas_kamar_detail, ['lemari']);
+        case 'meja_belajar': return hasFlag(r.ada_meja_belajar) || hasToken(r.fasilitas_kamar_detail, ['meja & kursi', 'meja saja', 'meja']);
+        case 'tv': return hasFlag(r.ada_tv) || hasToken(r.fasilitas_kamar_detail, ['televisi', 'televisi (tv)']);
+        case 'cermin': return hasFlag(r.ada_cermin) || hasToken(r.fasilitas_kamar_detail, ['cermin']);
+        case 'kulkas_mini': return hasFlag(r.ada_kulkas_pribadi) || hasToken(r.fasilitas_kamar_detail, ['kulkas mini/pribadi', 'kulkas mini', 'kulkas pribadi']);
+        case 'ventilasi': return hasToken(r.fasilitas_kamar_detail, ['ventilasi', 'ventilasi jendela']);
+        case 'gorden': return hasToken(r.fasilitas_kamar_detail, ['gorden']);
+        case 'rak_sepatu': return hasToken(r.fasilitas_kamar_detail, ['rak sepatu']);
+        case 'gantungan_baju': return hasToken(r.fasilitas_kamar_detail, ['gantungan baju']);
+        case 'kamar_kosong': return hasToken(r.fasilitas_kamar_detail, ['kamar kosong']) || matchesValue(r.fasilitas, ['kamar kosong (tanpa furnitur)']);
+        case 'ac': return matchesValue(r.ac_non_ac, ['ac']);
+        case 'non_ac': return matchesValue(r.ac_non_ac, ['non-ac']);
+        case 'km_dalam': return matchesValue(r.tipe_kamar_mandi, ['dalam']);
+        case 'km_luar': return matchesValue(r.tipe_kamar_mandi, ['luar']);
+        case 'kloset_duduk': return hasFlag(r.kloset_duduk) || hasToken(r.kelengkapan_kamar_mandi, ['menggunakan kloset duduk', 'toilet duduk', 'kloset duduk']);
+        case 'kloset_jongkok': return hasFlag(r.kloset_jongkok) || hasToken(r.kelengkapan_kamar_mandi, ['menggunakan kloset jongkok', 'toilet jongkok', 'kloset jongkok']);
+        case 'shower': return hasFlag(r.ada_shower) || hasToken(r.kelengkapan_kamar_mandi, ['shower']);
+        case 'water_heater': return hasFlag(r.ada_water_heater) || hasToken(r.kelengkapan_kamar_mandi, ['water heater']);
+        case 'bak_mandi': return hasToken(r.kelengkapan_kamar_mandi, ['bak mandi']);
+        case 'air_pdam': return matchesValue(r.sumber_air_utama, ['air pdam']);
+        case 'air_sumur_bor': return matchesValue(r.sumber_air_utama, ['air sumur bor']);
+        case 'air_sumur_gali': return matchesValue(r.sumber_air_utama, ['air sumur gali']);
+        case 'air_gunung': return matchesValue(r.sumber_air_utama, ['air gunung']);
+        case 'wifi': return matchesValue(r.wifi_non_wifi, ['wifi']);
+        case 'non_wifi': return matchesValue(r.wifi_non_wifi, ['non-wifi']);
+        case 'dapur_pribadi': return matchesValue(r.dapur, ['pribadi']) || matchesValue(r.fasilitas_dapur_kulkas, ['dapur pribadi dan kulkas pribadi dikamar']);
+        case 'dapur_bersama_kulkas': return matchesValue(r.fasilitas_dapur_kulkas, ['dapur bersama dengan kulkas']);
+        case 'dapur_bersama_tanpa_kulkas': return matchesValue(r.fasilitas_dapur_kulkas, ['dapur bersama tanpa kulkas']);
+        case 'kulkas_bersama': return matchesValue(r.fasilitas_dapur_kulkas, ['hanya kulkas bersama']);
+        case 'tanpa_dapur': return matchesValue(r.dapur, ['tidak ada']) || matchesValue(r.fasilitas_dapur_kulkas, ['tidak ada fasilitas dapur dan kulkas']);
+        case 'laundry_kos': return matchesValue(r.fasilitas_cuci_jemur, ['tersedia layanan laundry kos (gratis/berbayar)']);
+        case 'mesin_cuci_jemur': return matchesValue(r.fasilitas_cuci_jemur, ['tersedia mesin cuci bersama dan area jemuran']);
+        case 'mesin_cuci_saja': return matchesValue(r.fasilitas_cuci_jemur, ['hanya mesin cuci bersama']);
+        case 'jemuran_saja': return matchesValue(r.fasilitas_cuci_jemur, ['hanya area penjemuran', 'hanya area penjemuran tanpa mesin cuci']);
+        case 'tanpa_cuci_jemur': return matchesValue(r.fasilitas_cuci_jemur, ['tidak ada area jemuran & mesin cuci', 'tidak ada area jemuran dan mesin cuci']);
+        case 'penjaga_cctv': return matchesValue(r.keamanan_kos, ['penjaga & cctv']);
+        case 'penjaga_satpam': return matchesValue(r.keamanan_kos, ['penjaga/satpam']);
+        case 'cctv':
+        case 'cctv_saja': return matchesValue(r.keamanan_kos, ['cctv', 'cctv saja']);
+        case 'tanpa_keamanan': return matchesValue(r.keamanan_kos, ['tidak ada']);
+        case 'parkir_mobil_motor': return matchesValue(r.lahan_parkir, ['mobil & motor']);
+        case 'parkir_motor': return matchesValue(r.lahan_parkir, ['motor', 'motor saja']);
+        case 'tanpa_parkir': return matchesValue(r.lahan_parkir, ['tidak ada']);
+        case 'bebas_24jam': return matchesValue(r.aturan_jam_malam_masuk, ['bebas 24 jam']);
+        case 'jam_malam': return matchesValue(r.aturan_jam_malam_masuk, ['ada batas jam malam']);
+        case 'listrik_termasuk': return matchesValue(r.skema_biaya_listrik, ['termasuk sewa']);
+        case 'listrik_token': return matchesValue(r.skema_biaya_listrik, ['token sendiri']);
+        default: return false;
       }
     }
 
