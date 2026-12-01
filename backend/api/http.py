@@ -310,6 +310,12 @@ def _read_summary_filters(query):
                 "WHERE kategori_penghuni IS NOT NULL ORDER BY kategori_penghuni"
             ).fetchall()
         ]
+        kos_types = [
+            row[0] for row in conn.execute(
+                "SELECT DISTINCT jenis_kos FROM dim_spesifikasi_kamar "
+                "WHERE jenis_kos IS NOT NULL ORDER BY jenis_kos"
+            ).fetchall()
+        ]
         payment_periods = [
             row[0] for row in conn.execute(
                 "SELECT DISTINCT sewa_tahunan_bulanan FROM dim_kontrak_sewa "
@@ -329,6 +335,10 @@ def _read_summary_filters(query):
         "kategori_penghuni": (
             [str(value).lower() for value in resident_categories],
             resident_categories,
+        ),
+        "jenis_kos": (
+            [str(value).lower() for value in kos_types],
+            kos_types,
         ),
         "sewa_tahunan_bulanan": (
             [str(value).lower() for value in payment_periods],

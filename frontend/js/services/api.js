@@ -16,6 +16,7 @@ const TobaKostApi = {
     [
       'kecamatan',
       'kategori_penghuni',
+      'jenis_kos',
       'sewa_tahunan_bulanan',
       'tahun_mulai_sewa',
       'harga_min',
