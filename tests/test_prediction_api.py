@@ -49,14 +49,17 @@ class PredictionApiTest(unittest.TestCase):
         self.assertEqual(body, expected)
 
     def test_invalid_input_returns_400(self):
-        with mock.patch.object(
-            server,
-            "predict_single_kos",
-            side_effect=server.RequestValidationError("Input tidak valid"),
-        ):
+        bundle = {
+            "all_models": {},
+            "metrics": {},
+            "best_algorithm": "",
+        }
+        with mock.patch.object(server, "load_model_bundle", return_value=bundle):
             status, body = self.post_json({"luas_kamar_m2": -1})
+
         self.assertEqual(status, 400)
         self.assertEqual(body["status"], "error")
+        self.assertIn("tidak boleh negatif", body["message"])
 
 
 class NumericValidationTest(unittest.TestCase):
