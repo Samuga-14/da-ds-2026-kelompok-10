@@ -1,9 +1,9 @@
 # Data Dictionary
 
-Dataset utama: `data/raw/Survey_Kos_Fix.csv` (**569 baris, 35 kolom**)
+Dataset utama: `data/raw/SurveyKosTobaNew.csv` (**594 baris, 35 kolom**)
 
 File raw survey tidak diubah oleh pipeline. Output staging dibuat oleh
-`python etl/normalize_survey.py` di `data/staging/survey_clean_v1.csv` (569 baris, 74 kolom).
+`python etl/normalize_survey.py` di `data/staging/survey_clean_v1.csv` (**594 baris, 74 kolom**).
 Laporan kualitas data 4 dimensi (*Completeness, Validity, Consistency, Uniqueness*) beserta
 audit tindakan pembersihan logis tersedia di `data/quality/survey_quality_v1.json`.
 
@@ -53,5 +53,5 @@ audit tindakan pembersihan logis tersedia di `data/quality/survey_quality_v1.jso
 | `duplicate_logis` | Baris dengan kesamaan pada `nama_kost`, `kecamatan`, `desa_kelurahan`, `jumlah_lantai`, `luas_kamar_m2`, `periode_sewa`, dan `harga_sewa` (`0`/`1`) |
 | `price_anomaly_iqr` | Harga bulanan normalisasi berada di luar batas bawah/atas metode IQR (`Rp175.000` – `Rp1.175.000`) (`0`/`1`) |
 | `rejection_reason` | Alasan penolakan baris dari analisis dasar (`bukan entitas kos`, `harga bulanan tidak logis`, `luas kamar tidak logis`, `kos tidak beroperasi`) |
-| `accepted_for_analysis` | Baris lolos validasi domain ketat dan kos masih aktif beroperasi (`1` = lolos, total **556 baris**) |
-| `model_ready` | Subset konservatif siap pemodelan baseline (`accepted_for_analysis == 1`, `harga_masih_berlaku == 1`, `price_anomaly_iqr == 0`, `duplicate_logis == 0`, total **485 baris**) |
+| `accepted_for_analysis` | Baris lolos validasi domain ketat dan kos masih aktif beroperasi (`1` = lolos, total **581 baris**) |
+| `model_ready` | Subset konservatif siap pemodelan baseline (`accepted_for_analysis == 1`, `harga_masih_berlaku == 1`, `price_anomaly_iqr == 0`, `duplicate_logis == 0`, total **509 baris**) |
