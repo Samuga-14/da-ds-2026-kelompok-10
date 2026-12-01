@@ -1,15 +1,15 @@
 {
-  "raw_path": "D:\\DASI DALIS\\dasi-dalis-10\\data\\raw\\Survey_Kos_Fix.csv",
-  "raw_rows": 569,
+  "raw_path": "D:\\DASI DALIS\\dasi-dalis-10\\data\\raw\\SurveyKosTobaNew.csv",
+  "raw_rows": 594,
   "raw_columns": 35,
   "staging_path": "D:\\DASI DALIS\\dasi-dalis-10\\data\\staging\\survey_clean_v1.csv",
-  "staging_rows": 569,
+  "staging_rows": 594,
   "staging_columns": 74,
   "exact_duplicates": 0,
   "logical_duplicate_rows": 39,
-  "accepted_for_analysis": 556,
-  "model_ready": 485,
-  "price_anomaly_iqr": 28,
+  "accepted_for_analysis": 581,
+  "model_ready": 509,
+  "price_anomaly_iqr": 29,
   "price_iqr_bounds": {
     "lower": 175000.0,
     "upper": 1175000.0
@@ -28,9 +28,9 @@
       "staging_missing_cells": 0
     },
     "validity": {
-      "valid_numeric_rows": 557,
-      "active_kos_rows": 567,
-      "accepted_for_analysis": 556
+      "valid_numeric_rows": 582,
+      "active_kos_rows": 592,
+      "accepted_for_analysis": 581
     },
     "consistency": {
       "security_categories": [
@@ -62,12 +62,12 @@
     "uniqueness": {
       "exact_duplicates": 0,
       "logical_duplicate_rows": 39,
-      "unique_rows": 530
+      "unique_rows": 555
     }
   },
   "missing_cells_by_column": {},
   "rejection_counts": {
-    "": 556,
+    "": 581,
     "luas kamar tidak logis (< 4 m2 atau > 36 m2)": 6,
     "harga bulanan tidak logis (< Rp150rb atau > Rp5jt)": 4,
     "bukan entitas kos (rumah keluarga); harga bulanan tidak logis (< Rp150rb atau > Rp5jt)": 1,
