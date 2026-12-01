@@ -271,6 +271,7 @@
         <div class="card-dark">
           <h3 class="text-base font-semibold text-white mb-2">Median Tarif Berdasarkan Fasilitas Utama</h3>
           <div id="plotKategoriDonut" class="plot-box"></div>
+          <div id="plotKategoriDonutEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
       </div>
 
@@ -307,6 +308,7 @@
         <h3 class="text-base font-semibold text-white mb-2">Treemap Hierarki Wilayah: Kabupaten Toba â†’ Kecamatan â†’ Desa/Kelurahan</h3>
         <p class="text-xs text-slate-400 mb-2">Warna terang menunjukkan tarif rata-rata lebih rendah; warna gelap menunjukkan tarif rata-rata lebih tinggi. Klik area untuk drill-down.</p>
         <div id="plotTreemapWilayah" style="width:100%; height:420px;"></div>
+        <div id="plotTreemapWilayahEmpty" class="chart-empty-state hidden" role="status"></div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -331,12 +333,14 @@
       <div class="card-dark">
         <h3 class="text-base font-semibold text-white mb-2">Tren Kenaikan Tarif Sewa Berdasarkan Tahun Mulai Menyewa (2023 - 2026)</h3>
         <div id="plotTahunSewa" style="width:100%; height:320px;"></div>
+        <div id="plotTahunSewaEmpty" class="chart-empty-state hidden" role="status"></div>
       </div>
 
       <div class="card-dark">
         <h3 class="text-base font-semibold text-white mb-2">Median Tarif Berdasarkan Jumlah Lantai</h3>
         <p class="text-xs text-slate-400 mb-2">Menunjukkan pola hubungan jumlah lantai bangunan kos terhadap tarif.</p>
         <div id="plotTipeTarif" style="width:100%; height:320px;"></div>
+        <div id="plotTipeTarifEmpty" class="chart-empty-state hidden" role="status"></div>
       </div>
     </section>
 
@@ -491,10 +495,12 @@
         <div class="card-dark">
           <h3 class="text-base font-semibold text-white mb-2">Heatmap Matriks Korelasi Pearson (r) Antar Variabel Numerik</h3>
           <div id="plotHeatmapKorelasi" style="width:100%; height:400px;"></div>
+          <div id="plotHeatmapKorelasiEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
         <div class="card-dark">
           <h3 class="text-base font-semibold text-white mb-2">Bubble Scatter Plot: Jarak Kampus/Kantor (km) vs Tarif Sewa Bulanan</h3>
           <div id="plotScatterJarak" style="width:100%; height:400px;"></div>
+          <div id="plotScatterJarakEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
       </div>
     </section>

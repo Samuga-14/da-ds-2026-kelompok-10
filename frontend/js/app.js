@@ -49,6 +49,27 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       const number = Number(value);
       return Number.isFinite(number) && number > 0 ? number : null;
     };
+    const finiteNumber = (value) => {
+      if (value === null || value === undefined || typeof value === 'boolean' || (typeof value !== 'number' && typeof value !== 'string')) return null;
+      if (typeof value === 'string' && !value.trim()) return null;
+      const number = Number(value);
+      return Number.isFinite(number) ? number : null;
+    };
+    const chartMean = (values) => {
+      const numbers = values.map(finiteNumber).filter(value => value !== null);
+      if (!numbers.length) return null;
+      const result = numbers.reduce((sum, value) => sum + value / numbers.length, 0);
+      return Number.isFinite(result) ? result : null;
+    };
+    const chartMedian = (values) => {
+      const numbers = values.map(finiteNumber).filter(value => value !== null).sort((a, b) => a - b);
+      if (!numbers.length) return null;
+      const middle = Math.floor(numbers.length / 2);
+      const result = numbers.length % 2
+        ? numbers[middle]
+        : numbers[middle - 1] / 2 + numbers[middle] / 2;
+      return Number.isFinite(result) ? result : null;
+    };
 
     function setPlotEmptyState(plotId, emptyId, message) {
       const plot = document.getElementById(plotId);
@@ -642,14 +663,20 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         { label: 'KM Dalam', yes: validPriceRows.filter(r => r.tipe_kamar_mandi === 'dalam'), no: validPriceRows.filter(r => r.tipe_kamar_mandi !== 'dalam') }
       ];
       const facilityTraces = facilityGroups.flatMap(group => [
-        group.yes.length ? { x: [group.label], y: [median(group.yes.map(r => positiveFiniteNumber(r.harga_bulanan_norm)))], name: 'Ada / Dalam', type: 'bar', marker: { color: '#10b981' } } : null,
-        group.no.length ? { x: [group.label], y: [median(group.no.map(r => positiveFiniteNumber(r.harga_bulanan_norm)))], name: 'Tidak Ada / Luar', type: 'bar', marker: { color: '#94a3b8' } } : null
+        group.yes.length ? { x: [group.label], y: [chartMedian(group.yes.map(r => r.harga_bulanan_norm))], name: 'Ada / Dalam', type: 'bar', marker: { color: '#10b981' } } : null,
+        group.no.length ? { x: [group.label], y: [chartMedian(group.no.map(r => r.harga_bulanan_norm))], name: 'Tidak Ada / Luar', type: 'bar', marker: { color: '#94a3b8' } } : null
       ].filter(Boolean));
-      Plotly.react('plotKategoriDonut', facilityTraces, baseDarkLayout({
-        barmode: 'group',
-        yaxis: { title: 'Median Tarif (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' },
-        legend: { orientation: 'h', y: -0.18, x: 0.5, xanchor: 'center' }
-      }), PLOTLY_CONFIG);
+      if (setPlotEmptyState(
+        'plotKategoriDonut',
+        'plotKategoriDonutEmpty',
+        facilityTraces.length ? '' : 'Tidak ada data harga valid untuk perbandingan fasilitas pada filter ini.'
+      )) {
+        Plotly.react('plotKategoriDonut', facilityTraces, baseDarkLayout({
+          barmode: 'group',
+          yaxis: { title: 'Median Tarif (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' },
+          legend: { orientation: 'h', y: -0.18, x: 0.5, xanchor: 'center' }
+        }), PLOTLY_CONFIG);
+      }
 
       const tbody = document.querySelector('#tableRingkasanKec tbody');
       const tableEmptyState = document.getElementById('tableRingkasanKecEmpty');
@@ -679,11 +706,11 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       const ids = ['Kabupaten Toba'];
       const labels = ['Kabupaten Toba'];
       const parents = [''];
-      const values = [rows.length];
-      const avgPrices = [Math.round(mean(rows.map(r => r.harga_bulanan_norm)))];
+      const values = [validPriceRows.length];
+      const avgPrices = [chartMean(validPriceRows.map(r => r.harga_bulanan_norm))];
 
       const kecGroups = {};
-      rows.forEach(r => {
+      validPriceRows.forEach(r => {
         const kecamatan = String(r.kecamatan ?? '').trim() || 'Tidak tercatat';
         if (!kecGroups[kecamatan]) kecGroups[kecamatan] = [];
         kecGroups[kecamatan].push(r);
@@ -695,7 +722,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         labels.push(kec);
         parents.push('Kabupaten Toba');
         values.push(kRows.length);
-        avgPrices.push(Math.round(mean(kRows.map(x => x.harga_bulanan_norm))));
+        avgPrices.push(chartMean(kRows.map(x => x.harga_bulanan_norm)));
 
         const desaGroups = {};
         kRows.forEach(x => {
@@ -708,27 +735,33 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
           labels.push(`${desa} (${dRows.length})`);
           parents.push(kId);
           values.push(dRows.length);
-          avgPrices.push(Math.round(mean(dRows.map(x => x.harga_bulanan_norm))));
+          avgPrices.push(chartMean(dRows.map(x => x.harga_bulanan_norm)));
         });
       });
 
-      Plotly.react('plotTreemapWilayah', [{
-        type: 'treemap',
-        ids: ids,
-        labels: labels,
-        parents: parents,
-        values: values,
-        branchvalues: 'total',
-        marker: {
-          colors: avgPrices,
-          colorscale: [[0, '#eff6ff'], [0.35, '#bfdbfe'], [0.7, '#3b82f6'], [1, '#1e3a8a']],
-          reversescale: false,
-          showscale: true,
-          colorbar: { title: 'Rata-rata Rp', tickprefix: 'Rp ', tickformat: ',.0f' }
-        },
-        customdata: avgPrices,
-        hovertemplate: '<b>%{label}</b><br>Jumlah Unit: %{value}<br>Rata-rata Tarif: Rp %{customdata:,.0f}/bln<extra></extra>'
-      }], baseDarkLayout({ margin: { t: 10, r: 10, b: 10, l: 10 } }), PLOTLY_CONFIG);
+      if (setPlotEmptyState(
+        'plotTreemapWilayah',
+        'plotTreemapWilayahEmpty',
+        validPriceRows.length ? '' : 'Tidak ada data harga valid untuk hierarki wilayah pada filter ini.'
+      )) {
+        Plotly.react('plotTreemapWilayah', [{
+          type: 'treemap',
+          ids: ids,
+          labels: labels,
+          parents: parents,
+          values: values,
+          branchvalues: 'total',
+          marker: {
+            colors: avgPrices,
+            colorscale: [[0, '#eff6ff'], [0.35, '#bfdbfe'], [0.7, '#3b82f6'], [1, '#1e3a8a']],
+            reversescale: false,
+            showscale: true,
+            colorbar: { title: 'Rata-rata Rp', tickprefix: 'Rp ', tickformat: ',.0f' }
+          },
+          customdata: avgPrices,
+          hovertemplate: '<b>%{label}</b><br>Jumlah Unit: %{value}<br>Rata-rata Tarif: Rp %{customdata:,.0f}/bln<extra></extra>'
+        }], baseDarkLayout({ margin: { t: 10, r: 10, b: 10, l: 10 } }), PLOTLY_CONFIG);
+      }
 
       const kmDalamRows = validPriceRows.filter(r => r.tipe_kamar_mandi === 'dalam');
       const kmLuarRows = validPriceRows.filter(r => r.tipe_kamar_mandi === 'luar');
@@ -848,16 +881,17 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
 
       const years = ['2023 atau sebelumnya', '2024', '2025', '2026'];
       const meanPriceByYearAndPeriod = period => years.map(year => {
-        const prices = rows
+        const prices = validPriceRows
           .filter(row =>
             String(row.tahun_mulai_sewa) === year &&
             row.sewa_tahunan_bulanan === period
           )
           .map(row => positiveFiniteNumber(row.harga_bulanan_norm))
           .filter(price => price !== null);
-        return prices.length ? Math.round(mean(prices)) : null;
+        const result = chartMean(prices);
+        return result === null ? null : Math.round(result);
       });
-      Plotly.react('plotTahunSewa', [
+      const yearTraces = [
         {
           x: years,
           y: meanPriceByYearAndPeriod('bulanan'),
@@ -874,34 +908,48 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
           mode: 'lines+markers',
           line: { color: '#10b981', width: 3 }
         }
-      ], baseDarkLayout({
-        yaxis: {
-          title: 'Rata-rata Tarif (Rp/Bln)',
-          tickprefix: 'Rp ',
-          tickformat: ',.0f',
-          gridcolor: '#e2e8f0'
-        }
-      }), PLOTLY_CONFIG);
+      ];
+      const hasYearData = yearTraces.some(trace => trace.y.some(value => finiteNumber(value) !== null));
+      if (setPlotEmptyState(
+        'plotTahunSewa',
+        'plotTahunSewaEmpty',
+        hasYearData ? '' : 'Tidak ada kombinasi tahun mulai sewa dan tarif valid untuk ditampilkan.'
+      )) {
+        Plotly.react('plotTahunSewa', yearTraces, baseDarkLayout({
+          yaxis: {
+            title: 'Rata-rata Tarif (Rp/Bln)',
+            tickprefix: 'Rp ',
+            tickformat: ',.0f',
+            gridcolor: '#e2e8f0'
+          }
+        }), PLOTLY_CONFIG);
+      }
 
       const floors = [...new Set(validPriceRows
-        .map(r => Number(r.jumlah_lantai))
+        .map(r => finiteNumber(r.jumlah_lantai))
         .filter(floor => Number.isFinite(floor) && floor > 0))]
         .sort((a, b) => a - b);
       const floorGroups = floors.map(floor => {
-        const floorRows = validPriceRows.filter(r => Number(r.jumlah_lantai) === floor);
+        const floorRows = validPriceRows.filter(r => finiteNumber(r.jumlah_lantai) === floor);
         return { floor, rows: floorRows };
       }).filter(group => group.rows.length >= 2);
-      Plotly.react('plotTipeTarif', [{
-        x: floorGroups.map(group => `${group.floor} lantai`),
-        y: floorGroups.map(group => Math.round(median(group.rows.map(r => positiveFiniteNumber(r.harga_bulanan_norm))))),
-        customdata: floorGroups.map(group => group.rows.length),
-        type: 'bar',
-        marker: { color: '#2563eb' },
-        hovertemplate: '<b>%{x}</b><br>Median tarif: Rp %{y:,.0f}/bln<br>Jumlah unit: %{customdata}<extra></extra>'
-      }], baseDarkLayout({
-        xaxis: { title: 'Jumlah lantai' },
-        yaxis: { title: 'Median Tarif (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f' }
-      }), PLOTLY_CONFIG);
+      if (setPlotEmptyState(
+        'plotTipeTarif',
+        'plotTipeTarifEmpty',
+        floorGroups.length ? '' : 'Tidak ada kelompok jumlah lantai dengan minimal dua data harga valid.'
+      )) {
+        Plotly.react('plotTipeTarif', [{
+          x: floorGroups.map(group => `${group.floor} lantai`),
+          y: floorGroups.map(group => chartMedian(group.rows.map(r => r.harga_bulanan_norm))),
+          customdata: floorGroups.map(group => group.rows.length),
+          type: 'bar',
+          marker: { color: '#2563eb' },
+          hovertemplate: '<b>%{x}</b><br>Median tarif: Rp %{y:,.0f}/bln<br>Jumlah unit: %{customdata}<extra></extra>'
+        }], baseDarkLayout({
+          xaxis: { title: 'Jumlah lantai' },
+          yaxis: { title: 'Median Tarif (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f' }
+        }), PLOTLY_CONFIG);
+      }
     }
 
     function renderLegacyEdaCharts() {
@@ -1212,7 +1260,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
           .filter(pair => pair.distance !== null && pair.price !== null);
         const correlation = pairs.length < 2
           ? 0
-          : pearsonCorr(
+          : pearsonCorrValues(
             rankValues(pairs.map(pair => pair.distance)),
             rankValues(pairs.map(pair => pair.price))
           );
@@ -1884,15 +1932,36 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       }
     }
 
-    function pearsonCorr(x, y) {
-      const mx = mean(x), my = mean(y);
-      let num = 0, dx = 0, dy = 0;
-      for (let i = 0; i < x.length; i++) {
-        num += (x[i] - mx) * (y[i] - my);
-        dx += Math.pow(x[i] - mx, 2);
-        dy += Math.pow(y[i] - my, 2);
+    function pearsonCorrValues(x, y) {
+      const pairs = x
+        .map((value, index) => ({ x: finiteNumber(value), y: finiteNumber(y[index]) }))
+        .filter(pair => pair.x !== null && pair.y !== null);
+      if (pairs.length < 2) return null;
+
+      const xScale = Math.max(...pairs.map(pair => Math.abs(pair.x)));
+      const yScale = Math.max(...pairs.map(pair => Math.abs(pair.y)));
+      if (!xScale || !yScale) return null;
+      const xValues = pairs.map(pair => pair.x / xScale);
+      const yValues = pairs.map(pair => pair.y / yScale);
+      const mx = mean(xValues), my = mean(yValues);
+      let numerator = 0, dx = 0, dy = 0;
+      for (let i = 0; i < pairs.length; i++) {
+        const xDiff = xValues[i] - mx;
+        const yDiff = yValues[i] - my;
+        numerator += xDiff * yDiff;
+        dx += xDiff * xDiff;
+        dy += yDiff * yDiff;
       }
-      return (dx && dy) ? +(num / Math.sqrt(dx * dy)).toFixed(2) : 0;
+      if (!dx || !dy) return null;
+      const correlation = numerator / Math.sqrt(dx * dy);
+      return Number.isFinite(correlation) ? +correlation.toFixed(2) : null;
+    }
+
+    function pearsonCorr(rows, xKey, yKey) {
+      return pearsonCorrValues(
+        rows.map(row => row[xKey]),
+        rows.map(row => row[yKey])
+      );
     }
 
     function renderTab4() {
@@ -1908,46 +1977,67 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         { key: 'jarak_ke_jalan_raya_m', label: 'Jarak Jln Raya' }
       ];
       const zMatrix = vars.map(v1 =>
-        vars.map(v2 => pearsonCorr(rows.map(r => Number(r[v1.key] || 0)), rows.map(r => Number(r[v2.key] || 0))))
+        vars.map(v2 => pearsonCorr(rows, v1.key, v2.key))
       );
+      const hasCorrelations = zMatrix.some(row => row.some(value => value !== null));
 
-      Plotly.react('plotHeatmapKorelasi', [{
-        z: zMatrix,
-        x: vars.map(v => v.label),
-        y: vars.map(v => v.label),
-        type: 'heatmap',
-        colorscale: 'RdBu',
-        reversescale: true,
-        zmin: -1,
-        zmax: 1,
-        text: zMatrix.map(row => row.map(v => v.toFixed(2))),
-        texttemplate: '%{text}',
-        hovertemplate: '%{y} vs %{x}: <b>r = %{z:.2f}</b><extra></extra>'
-      }], baseDarkLayout({ margin: { t: 20, r: 20, b: 80, l: 100 } }), PLOTLY_CONFIG);
+      if (setPlotEmptyState(
+        'plotHeatmapKorelasi',
+        'plotHeatmapKorelasiEmpty',
+        hasCorrelations ? '' : 'Tidak tersedia cukup pasangan data numerik valid untuk menghitung korelasi.'
+      )) {
+        Plotly.react('plotHeatmapKorelasi', [{
+          z: zMatrix,
+          x: vars.map(v => v.label),
+          y: vars.map(v => v.label),
+          type: 'heatmap',
+          colorscale: 'RdBu',
+          reversescale: true,
+          zmin: -1,
+          zmax: 1,
+          text: zMatrix.map(row => row.map(value => value === null ? '' : value.toFixed(2))),
+          texttemplate: '%{text}',
+          hovertemplate: '%{y} vs %{x}: <b>r = %{z:.2f}</b><extra></extra>'
+        }], baseDarkLayout({ margin: { t: 20, r: 20, b: 80, l: 100 } }), PLOTLY_CONFIG);
+      }
 
-      const nonAc = rows.filter(r => r.ac_non_ac === 'non-ac');
-      const withAc = rows.filter(r => r.ac_non_ac === 'ac');
-      Plotly.react('plotScatterJarak', [
-        {
-          x: nonAc.map(r => r.jarak_ke_kampus_kantor_sekolah_terdekat_km),
-          y: nonAc.map(r => r.harga_bulanan_norm),
-          text: nonAc.map(r => `${r.nama_kost} (${r.luas_kamar_m2} m)`),
-          mode: 'markers',
-          name: 'Non-AC',
-          marker: { color: '#3b82f6', size: nonAc.map(r => Math.max(7, r.luas_kamar_m2 * 0.65)), opacity: 0.78 }
-        },
-        {
-          x: withAc.map(r => r.jarak_ke_kampus_kantor_sekolah_terdekat_km),
-          y: withAc.map(r => r.harga_bulanan_norm),
-          text: withAc.map(r => `${r.nama_kost} (${r.luas_kamar_m2} m)`),
-          mode: 'markers',
-          name: 'Ber-AC',
-          marker: { color: '#f59e0b', size: withAc.map(r => Math.max(8, r.luas_kamar_m2 * 0.65)), opacity: 0.85 }
+      const scatterRows = rows
+        .map(row => ({
+          row,
+          distance: finiteNumber(row.jarak_ke_kampus_kantor_sekolah_terdekat_km),
+          price: positiveFiniteNumber(row.harga_bulanan_norm),
+          area: positiveFiniteNumber(row.luas_kamar_m2)
+        }))
+        .filter(item => item.distance !== null && item.distance >= 0 && item.price !== null);
+      const makeScatterTrace = (items, name, color, minimumSize, opacity) => ({
+        x: items.map(item => item.distance),
+        y: items.map(item => item.price),
+        text: items.map(item => `${item.row.nama_kost || 'Kos'}${item.area === null ? '' : ` (${item.area} m²)`}`),
+        mode: 'markers',
+        name,
+        marker: {
+          color,
+          size: items.map(item => item.area === null ? minimumSize : Math.min(40, Math.max(minimumSize, item.area * 0.65))),
+          opacity
         }
-      ], baseDarkLayout({
-        xaxis: { title: 'Jarak ke Kampus / Kantor Terdekat (km)', gridcolor: '#e2e8f0' },
-        yaxis: { title: 'Tarif Bulanan Ekuivalen (Rp)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
-      }), PLOTLY_CONFIG);
+      });
+      const nonAc = scatterRows.filter(item => item.row.ac_non_ac === 'non-ac');
+      const withAc = scatterRows.filter(item => item.row.ac_non_ac === 'ac');
+      const scatterTraces = [
+        nonAc.length ? makeScatterTrace(nonAc, 'Non-AC', '#3b82f6', 7, 0.78) : null,
+        withAc.length ? makeScatterTrace(withAc, 'Ber-AC', '#f59e0b', 8, 0.85) : null
+      ].filter(Boolean);
+
+      if (setPlotEmptyState(
+        'plotScatterJarak',
+        'plotScatterJarakEmpty',
+        scatterTraces.length ? '' : 'Tidak ada pasangan jarak dan tarif valid untuk ditampilkan.'
+      )) {
+        Plotly.react('plotScatterJarak', scatterTraces, baseDarkLayout({
+          xaxis: { title: 'Jarak ke Kampus / Kantor Terdekat (km)', gridcolor: '#e2e8f0' },
+          yaxis: { title: 'Tarif Bulanan Ekuivalen (Rp)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
+        }), PLOTLY_CONFIG);
+      }
     }
 
     function runKostFinder() {
