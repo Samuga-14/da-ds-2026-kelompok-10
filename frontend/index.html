@@ -203,6 +203,7 @@
       <span>Memeriksa API data terbaru. Dashboard tetap dapat digunakan dengan snapshot lokal.</span>
     </div>
     <div id="apiFallbackNotice" class="api-notice hidden" role="alert" aria-live="assertive"></div>
+    <div id="summaryApiError" class="api-notice api-notice-error hidden" role="alert" aria-live="assertive"></div>
 
     <!-- HALAMAN 1 -->
     <section id="tab1" class="tab-section space-y-6">
@@ -237,6 +238,26 @@
           <div class="kpi-ctx" id="kpiMedianCtx"></div>
         </div>
         <div class="kpi-card">
+          <div class="kpi-label">Unit kos terdata (kode unit unik)</div>
+          <div class="kpi-value" id="kpiTotalKos">—</div>
+          <div class="kpi-ctx">Jumlah kode unit unik, bukan jumlah properti fisik.</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Harga bulanan valid</div>
+          <div class="kpi-value" id="kpiValidPriceCount">—</div>
+          <div class="kpi-ctx">Harga numerik positif yang digunakan untuk statistik.</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Harga minimum</div>
+          <div class="kpi-value" id="kpiMinimumHarga">—</div>
+          <div class="kpi-ctx">Dari harga bulanan valid pada filter aktif.</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Harga maksimum</div>
+          <div class="kpi-value" id="kpiMaximumHarga">—</div>
+          <div class="kpi-ctx">Dari harga bulanan valid pada filter aktif.</div>
+        </div>
+        <div class="kpi-card">
           <span class="metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
           <div class="kpi-label">Rata-rata sewa bulanan reguler</div>
           <div class="kpi-value" id="kpiMeanBulanan">Rp 799.394</div>
@@ -249,6 +270,7 @@
           <div class="kpi-ctx" id="kpiWifi"></div>
         </div>
       </div>
+      <div id="summaryEmptyState" class="chart-empty-state hidden" role="status" aria-live="polite"></div>
       <div id="kpiMeanTahunan" class="hidden"></div>
 
       <div class="card-dark">

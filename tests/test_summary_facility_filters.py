@@ -255,6 +255,118 @@ class SummaryFacilityFilterTests(unittest.TestCase):
         self.assertEqual(empty_summary["total_data"], 0)
         self.assertIsNone(empty_summary["price_statistics"]["mean"])
 
+    def test_summary_statistics_count_observations_and_unique_unit_codes(self):
+        self.conn.execute("DELETE FROM fact_sewa_kos")
+        self.conn.executemany(
+            """
+            INSERT INTO fact_sewa_kos
+                (id_lokasi, id_spesifikasi, id_aturan, id_kontrak, kode_unit_kos, harga_bulanan_norm)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            [
+                ("L1", "S1", "A1", "K1", "UNIT_A", 100000),
+                ("L2", "S2", "A2", "K2", "UNIT_A", 200000),
+                ("L1", "S1", "A1", "K1", "UNIT_B", 0),
+                ("L1", "S1", "A1", "K1", "UNIT_C", -50000),
+                ("L2", "S2", "A2", "K2", "UNIT_D", float("inf")),
+                ("L1", "S1", "A1", "K1", None, 600000),
+                ("L2", "S2", "A2", "K2", "UNIT_E", "invalid"),
+            ],
+        )
+        self.conn.commit()
+
+        with mock.patch.object(analytics_service, "connection", self._connection):
+            summary = analytics_service.get_price_summary()
+            filtered = analytics_service.get_price_summary({"kecamatan": "Balige"})
+            empty = analytics_service.get_price_summary({"kecamatan": "Ajibata"})
+
+        self.assertEqual(summary["total_data"], 7)
+        self.assertEqual(summary["total_kos"], 5)
+        self.assertEqual(summary["valid_price_count"], 3)
+        self.assertEqual(summary["price_statistics"], {
+            "mean": 300000,
+            "median": 200000,
+            "minimum": 100000,
+            "maximum": 600000,
+        })
+
+        self.assertEqual(filtered["total_data"], 4)
+        self.assertEqual(filtered["total_kos"], 3)
+        self.assertEqual(filtered["valid_price_count"], 2)
+        self.assertEqual(filtered["price_statistics"], {
+            "mean": 350000,
+            "median": 350000,
+            "minimum": 100000,
+            "maximum": 600000,
+        })
+
+        self.assertEqual(empty["total_data"], 0)
+        self.assertEqual(empty["total_kos"], 0)
+        self.assertEqual(empty["valid_price_count"], 0)
+        self.assertEqual(empty["price_statistics"], {
+            "mean": None,
+            "median": None,
+            "minimum": None,
+            "maximum": None,
+        })
+        self.assertIsNotNone(empty["message"])
+
+    def test_no_valid_prices_returns_null_price_statistics(self):
+        self.conn.execute("DELETE FROM fact_sewa_kos")
+        self.conn.executemany(
+            """
+            INSERT INTO fact_sewa_kos
+                (id_lokasi, id_spesifikasi, id_aturan, id_kontrak, kode_unit_kos, harga_bulanan_norm)
+            VALUES ('L1', 'S1', 'A1', 'K1', ?, ?)
+            """,
+            [
+                ("UNIT_A", 0),
+                ("UNIT_B", -1),
+                ("UNIT_C", float("inf")),
+                ("UNIT_D", "invalid"),
+                (None, None),
+            ],
+        )
+        self.conn.commit()
+
+        with mock.patch.object(analytics_service, "connection", self._connection):
+            summary = analytics_service.get_price_summary()
+
+        self.assertEqual(summary["total_data"], 5)
+        self.assertEqual(summary["total_kos"], 4)
+        self.assertEqual(summary["valid_price_count"], 0)
+        self.assertEqual(summary["price_statistics"], {
+            "mean": None,
+            "median": None,
+            "minimum": None,
+            "maximum": None,
+        })
+        self.assertEqual(summary["message"], "Tidak ada harga bulanan valid untuk dihitung.")
+
+    def test_get_summary_endpoint_returns_filtered_response_contract(self):
+        with mock.patch.object(server, "connection", self._connection), \
+                mock.patch.object(analytics_service, "connection", self._connection):
+            handler = server.PaketARequestHandler.__new__(server.PaketARequestHandler)
+            handler.path = "/api/summary?kecamatan=Balige"
+            responses = []
+            handler._send_json = lambda payload, status=200: responses.append((payload, status))
+            handler._send_api_exception = lambda error: self.fail(f"summary endpoint failed: {error}")
+            handler.do_GET()
+
+        self.assertEqual(len(responses), 1)
+        payload, status = responses[0]
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual(payload["total_data"], 1)
+        self.assertEqual(payload["total_kos"], 1)
+        self.assertEqual(payload["valid_price_count"], 1)
+        self.assertEqual(payload["price_statistics"], {
+            "mean": 700000,
+            "median": 700000,
+            "minimum": 700000,
+            "maximum": 700000,
+        })
+
     def test_unknown_facility_filter_fails_closed(self):
         with mock.patch.object(analytics_service, "connection", self._connection):
             with self.assertRaises(ValueError):

@@ -304,24 +304,71 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       return filters;
     }
 
+    function setSummaryApiError(message) {
+      const notice = document.getElementById('summaryApiError');
+      notice.textContent = message;
+      notice.classList.toggle('hidden', !message);
+    }
+
+    function setSummaryEmptyState(message) {
+      const emptyState = document.getElementById('summaryEmptyState');
+      emptyState.textContent = message;
+      emptyState.classList.toggle('hidden', !message);
+    }
+
+    function clearSummaryApiKpis() {
+      ['kpiTotalKos', 'kpiValidPriceCount', 'kpiMinimumHarga', 'kpiMaximumHarga']
+        .forEach(id => { document.getElementById(id).textContent = '—'; });
+    }
+
     function updateSummaryKpis(summary) {
-      const priceStatistics = summary.price_statistics || {};
-      if (Number.isFinite(summary.total_data)) {
-        document.getElementById('kpiTotalUnit').textContent = `${summary.total_data} Unit`;
+      const priceStatistics = summary.price_statistics;
+      const counts = [summary.total_data, summary.total_kos, summary.valid_price_count];
+      if (!counts.every(value => Number.isSafeInteger(value) && value >= 0) ||
+          summary.total_kos > summary.total_data ||
+          summary.valid_price_count > summary.total_data ||
+          !priceStatistics || typeof priceStatistics !== 'object') {
+        throw new Error('Struktur respons API ringkasan tidak valid.');
       }
-      if (priceStatistics.mean === null || Number.isFinite(priceStatistics.mean)) {
-        document.getElementById('kpiMeanHarga').textContent =
-          priceStatistics.mean === null ? '—' : fmtRp(priceStatistics.mean);
+
+      const prices = [
+        priceStatistics.mean,
+        priceStatistics.median,
+        priceStatistics.minimum,
+        priceStatistics.maximum
+      ];
+      const hasValidPrices = summary.valid_price_count > 0;
+      const validPriceStatistics = hasValidPrices
+        ? prices.every(value => typeof value === 'number' && Number.isFinite(value) && value > 0)
+        : prices.every(value => value === null);
+      if (!validPriceStatistics) {
+        throw new Error('Statistik harga pada respons API ringkasan tidak konsisten.');
       }
-      if (priceStatistics.median === null || Number.isFinite(priceStatistics.median)) {
-        document.getElementById('kpiMedianHarga').textContent =
-          priceStatistics.median === null ? '—' : fmtRp(priceStatistics.median);
-      }
+
+      const countText = value => value.toLocaleString('id-ID');
+      const priceText = value => value === null ? '—' : fmtRp(value);
+      document.getElementById('kpiTotalUnit').textContent = `${countText(summary.total_data)} Unit`;
+      document.getElementById('kpiTotalKos').textContent = `${countText(summary.total_kos)} unit`;
+      document.getElementById('kpiValidPriceCount').textContent = `${countText(summary.valid_price_count)} harga`;
+      document.getElementById('kpiMeanHarga').textContent = priceText(priceStatistics.mean);
+      document.getElementById('kpiMedianHarga').textContent = priceText(priceStatistics.median);
+      document.getElementById('kpiMinimumHarga').textContent = priceText(priceStatistics.minimum);
+      document.getElementById('kpiMaximumHarga').textContent = priceText(priceStatistics.maximum);
+
+      const emptyMessage = summary.total_data === 0
+        ? summary.message || 'Tidak ada observasi yang cocok dengan filter aktif.'
+        : summary.valid_price_count === 0
+          ? summary.message || 'Data tersedia, tetapi tidak ada harga bulanan valid.'
+          : '';
+      setSummaryEmptyState(emptyMessage);
     }
 
     function scheduleSummaryRefresh() {
       const requestId = ++SUMMARY_REQUEST_ID;
       clearTimeout(SUMMARY_FILTER_TIMER);
+      setSummaryApiError('');
+      setSummaryEmptyState('');
+      clearSummaryApiKpis();
       SUMMARY_FILTER_TIMER = setTimeout(async () => {
         try {
           const response = await TobaKostApi.summary(getSummaryFilters());
@@ -342,9 +389,13 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
             throw new Error(summary && summary.message ? summary.message : 'Respons API ringkasan tidak valid.');
           }
           updateSummaryKpis(summary);
+          setSummaryApiError('');
         } catch (error) {
           if (requestId === SUMMARY_REQUEST_ID) {
-            console.warn('API ringkasan tidak tersedia; KPI menggunakan perhitungan lokal.', error);
+            setSummaryApiError(
+              'Ringkasan API gagal dimuat untuk filter aktif. Statistik unit unik dan harga valid dikosongkan; KPI lokal tetap mengikuti filter.'
+            );
+            console.warn('API ringkasan tidak tersedia; KPI lokal tetap mengikuti filter aktif.', error);
           }
         }
       }, 250);
