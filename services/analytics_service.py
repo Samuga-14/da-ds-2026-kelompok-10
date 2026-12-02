@@ -33,7 +33,29 @@ def _contains(column, value):
 
 
 def _equals(column, value):
-    return f"{column} = ?", (value,)
+    return f"LOWER(TRIM(COALESCE({column}, ''))) = ?", (value.strip().lower(),)
+
+
+def _one_of(column, *values):
+    placeholders = ", ".join("?" for _ in values)
+    return (
+        f"LOWER(TRIM(COALESCE({column}, ''))) IN ({placeholders})",
+        tuple(value.strip().lower() for value in values),
+    )
+
+
+def _has_token(column, *values):
+    normalized = f"LOWER(TRIM(COALESCE({column}, '')))"
+    for _ in range(4):
+        normalized = f"REPLACE(REPLACE({normalized}, ', ', ','), ' ,', ',')"
+    conditions = [
+        f"INSTR(',' || {normalized} || ',', ',' || ? || ',') > 0"
+        for _ in values
+    ]
+    return (
+        "(" + " OR ".join(conditions) + ")",
+        tuple(value.strip().lower() for value in values),
+    )
 
 
 def _flag(column):
@@ -47,20 +69,37 @@ def _any(*conditions):
 
 
 FACILITY_FILTERS = {
-    "dipan": _contains("s.fasilitas_kamar_detail", "dipan"),
-    "kasur": _any(_flag("s.ada_kasur"), _contains("s.fasilitas_kamar_detail", "kasur")),
-    "lemari": _any(_flag("s.ada_lemari"), _contains("s.fasilitas_kamar_detail", "lemari")),
-    "meja_belajar": _any(_flag("s.ada_meja_belajar"), _contains("s.fasilitas_kamar_detail", "meja")),
-    "tv": _any(_flag("s.ada_tv"), _contains("s.fasilitas_kamar_detail", "televisi")),
-    "cermin": _contains("s.fasilitas_kamar_detail", "cermin"),
-    "kulkas_mini": _contains("s.fasilitas_kamar_detail", "kulkas mini"),
-    "ventilasi": _contains("s.fasilitas_kamar_detail", "ventilasi"),
-    "gorden": _contains("s.fasilitas_kamar_detail", "gorden"),
-    "rak_sepatu": _contains("s.fasilitas_kamar_detail", "rak sepatu"),
-    "gantungan_baju": _contains("s.fasilitas_kamar_detail", "gantungan baju"),
+    "dipan": _any(
+        _flag("s.ada_dipan"),
+        _has_token("s.fasilitas_kamar_detail", "dipan", "rangka tempat tidur / dipan"),
+    ),
+    "kasur": _any(_flag("s.ada_kasur"), _has_token("s.fasilitas_kamar_detail", "kasur")),
+    "lemari": _any(_flag("s.ada_lemari"), _has_token("s.fasilitas_kamar_detail", "lemari")),
+    "meja_belajar": _any(
+        _flag("s.ada_meja_belajar"),
+        _has_token("s.fasilitas_kamar_detail", "meja & kursi", "meja saja", "meja"),
+    ),
+    "tv": _any(
+        _flag("s.ada_tv"),
+        _has_token("s.fasilitas_kamar_detail", "televisi", "televisi (tv)"),
+    ),
+    "cermin": _any(_flag("s.ada_cermin"), _has_token("s.fasilitas_kamar_detail", "cermin")),
+    "kulkas_mini": _any(
+        _flag("s.ada_kulkas_pribadi"),
+        _has_token(
+            "s.fasilitas_kamar_detail",
+            "kulkas mini/pribadi",
+            "kulkas mini",
+            "kulkas pribadi",
+        ),
+    ),
+    "ventilasi": _has_token("s.fasilitas_kamar_detail", "ventilasi", "ventilasi jendela"),
+    "gorden": _has_token("s.fasilitas_kamar_detail", "gorden"),
+    "rak_sepatu": _has_token("s.fasilitas_kamar_detail", "rak sepatu"),
+    "gantungan_baju": _has_token("s.fasilitas_kamar_detail", "gantungan baju"),
     "kamar_kosong": _any(
-        _contains("s.fasilitas_kamar_detail", "kamar kosong"),
-        _contains("s.fasilitas", "kosong"),
+        _has_token("s.fasilitas_kamar_detail", "kamar kosong"),
+        _equals("s.fasilitas", "Kamar Kosong (Tanpa Furnitur)"),
     ),
     "ac": _equals("s.ac_non_ac", "ac"),
     "non_ac": _equals("s.ac_non_ac", "non-ac"),
@@ -68,18 +107,31 @@ FACILITY_FILTERS = {
     "km_luar": _equals("s.tipe_kamar_mandi", "luar"),
     "kloset_duduk": _any(
         _flag("s.kloset_duduk"),
-        _contains("s.kelengkapan_kamar_mandi", "duduk"),
+        _has_token(
+            "s.kelengkapan_kamar_mandi",
+            "menggunakan kloset duduk",
+            "toilet duduk",
+            "kloset duduk",
+        ),
     ),
-    "kloset_jongkok": _contains("s.kelengkapan_kamar_mandi", "jongkok"),
+    "kloset_jongkok": _any(
+        _flag("s.kloset_jongkok"),
+        _has_token(
+            "s.kelengkapan_kamar_mandi",
+            "menggunakan kloset jongkok",
+            "toilet jongkok",
+            "kloset jongkok",
+        ),
+    ),
     "shower": _any(
         _flag("s.ada_shower"),
-        _contains("s.kelengkapan_kamar_mandi", "shower"),
+        _has_token("s.kelengkapan_kamar_mandi", "shower"),
     ),
     "water_heater": _any(
         _flag("s.ada_water_heater"),
-        _contains("s.kelengkapan_kamar_mandi", "water heater"),
+        _has_token("s.kelengkapan_kamar_mandi", "water heater"),
     ),
-    "bak_mandi": _contains("s.kelengkapan_kamar_mandi", "bak mandi"),
+    "bak_mandi": _has_token("s.kelengkapan_kamar_mandi", "bak mandi"),
     "air_pdam": _equals("a.sumber_air_utama", "Air PDAM"),
     "air_sumur_bor": _equals("a.sumber_air_utama", "Air Sumur Bor"),
     "air_sumur_gali": _equals("a.sumber_air_utama", "Air Sumur Gali"),
@@ -88,37 +140,46 @@ FACILITY_FILTERS = {
     "non_wifi": _equals("a.wifi_non_wifi", "non-wifi"),
     "dapur_pribadi": _any(
         _equals("a.dapur", "pribadi"),
-        _contains("a.fasilitas_dapur_kulkas", "pribadi"),
+        _equals("a.fasilitas_dapur_kulkas", "Dapur Pribadi dan kulkas pribadi dikamar"),
     ),
-    "dapur_bersama_kulkas": _contains("a.fasilitas_dapur_kulkas", "dapur bersama dengan kulkas"),
-    "dapur_bersama_tanpa_kulkas": _contains("a.fasilitas_dapur_kulkas", "dapur bersama tanpa kulkas"),
-    "kulkas_bersama": _contains("a.fasilitas_dapur_kulkas", "hanya kulkas bersama"),
+    "dapur_bersama_kulkas": _equals("a.fasilitas_dapur_kulkas", "Dapur Bersama dengan Kulkas"),
+    "dapur_bersama_tanpa_kulkas": _equals("a.fasilitas_dapur_kulkas", "Dapur Bersama tanpa Kulkas"),
+    "kulkas_bersama": _equals("a.fasilitas_dapur_kulkas", "Hanya Kulkas Bersama"),
     "tanpa_dapur": _any(
         _equals("a.dapur", "tidak ada"),
-        _contains("a.fasilitas_dapur_kulkas", "tidak ada"),
+        _equals("a.fasilitas_dapur_kulkas", "Tidak Ada Fasilitas Dapur dan Kulkas"),
     ),
-    "laundry_kos": _contains("a.fasilitas_cuci_jemur", "laundry"),
-    "mesin_cuci_jemur": _contains("a.fasilitas_cuci_jemur", "mesin cuci bersama dan area jemuran"),
-    "mesin_cuci_saja": _contains("a.fasilitas_cuci_jemur", "hanya mesin cuci bersama"),
-    "jemuran_saja": _contains("a.fasilitas_cuci_jemur", "hanya area penjemuran"),
-    "tanpa_cuci_jemur": _contains("a.fasilitas_cuci_jemur", "tidak ada"),
+    "laundry_kos": _equals(
+        "a.fasilitas_cuci_jemur",
+        "Tersedia Layanan Laundry Kos (Gratis/Berbayar)",
+    ),
+    "mesin_cuci_jemur": _equals(
+        "a.fasilitas_cuci_jemur",
+        "Tersedia Mesin Cuci Bersama dan Area Jemuran",
+    ),
+    "mesin_cuci_saja": _equals("a.fasilitas_cuci_jemur", "Hanya Mesin Cuci Bersama"),
+    "jemuran_saja": _equals(
+        "a.fasilitas_cuci_jemur",
+        "Hanya area penjemuran tanpa mesin cuci",
+    ),
+    "tanpa_cuci_jemur": _equals(
+        "a.fasilitas_cuci_jemur",
+        "Tidak Ada Area Jemuran & Mesin Cuci",
+    ),
     "penjaga_cctv": _equals("a.keamanan_kos", "Penjaga & CCTV"),
     "penjaga_satpam": _equals("a.keamanan_kos", "Penjaga/Satpam"),
-    "cctv": _any(_equals("a.keamanan_kos", "CCTV"), _equals("a.keamanan_kos", "CCTV Saja")),
-    "cctv_saja": _any(_equals("a.keamanan_kos", "CCTV"), _equals("a.keamanan_kos", "CCTV Saja")),
-    "tanpa_keamanan": _equals("a.keamanan_kos", "Tidak Ada"),
-    "parkir_mobil_motor": _any(
-        _equals("a.lahan_parkir", "mobil & motor"),
-        _equals("a.lahan_parkir", "Mobil & Motor"),
+    "cctv": _one_of("a.keamanan_kos", "CCTV", "CCTV Saja"),
+    "cctv_saja": _any(
+        _equals("a.keamanan_kos", "CCTV"),
+        _equals("a.keamanan_kos", "CCTV Saja"),
     ),
+    "tanpa_keamanan": _equals("a.keamanan_kos", "Tidak Ada"),
+    "parkir_mobil_motor": _equals("a.lahan_parkir", "Mobil & Motor"),
     "parkir_motor": _any(
-        _equals("a.lahan_parkir", "motor"),
+        _equals("a.lahan_parkir", "Motor"),
         _equals("a.lahan_parkir", "Motor Saja"),
     ),
-    "tanpa_parkir": _any(
-        _equals("a.lahan_parkir", "tidak ada"),
-        _equals("a.lahan_parkir", "Tidak Ada"),
-    ),
+    "tanpa_parkir": _equals("a.lahan_parkir", "Tidak Ada"),
     "bebas_24jam": _equals("a.aturan_jam_malam_masuk", "Bebas 24 Jam"),
     "jam_malam": _equals("a.aturan_jam_malam_masuk", "Ada Batas Jam Malam"),
     "listrik_termasuk": _equals("a.skema_biaya_listrik", "termasuk sewa"),
@@ -163,6 +224,11 @@ def get_price_summary(filters=None):
         query += " AND LOWER(a.kategori_penghuni) = LOWER(?)"
         params.append(kategori_penghuni)
 
+    jenis_kos = selected_value("jenis_kos")
+    if jenis_kos is not None:
+        query += " AND LOWER(s.jenis_kos) = LOWER(?)"
+        params.append(jenis_kos)
+
     sewa_tahunan_bulanan = selected_value("sewa_tahunan_bulanan")
     if sewa_tahunan_bulanan is not None:
         query += " AND LOWER(k.sewa_tahunan_bulanan) = LOWER(?)"
@@ -185,9 +251,10 @@ def get_price_summary(filters=None):
 
     fasilitas = selected_value("fasilitas")
     if fasilitas is not None:
-        if fasilitas not in FACILITY_FILTERS:
+        facility_key = fasilitas.casefold()
+        if facility_key not in FACILITY_FILTERS:
             raise ValueError(f"Fasilitas tidak dikenal: {fasilitas}.")
-        condition, values = FACILITY_FILTERS[fasilitas]
+        condition, values = FACILITY_FILTERS[facility_key]
         query += f" AND {condition}"
         params.extend(values)
 
@@ -220,6 +287,7 @@ def get_price_summary(filters=None):
         for name in (
             "kecamatan",
             "kategori_penghuni",
+            "jenis_kos",
             "sewa_tahunan_bulanan",
             "tahun_mulai_sewa",
             "harga_min",
