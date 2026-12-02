@@ -1,5 +1,5 @@
 """
-Normalize and strictly clean the Toba kos survey dataset (`data/raw/Survey_Kos_Fix.csv`, 569 rows)
+Normalize and strictly clean the Toba kos survey dataset (`data/raw/SurveyKosTobaNew.csv`, 594 rows)
 without modifying the raw CSV file.
 
 Key preprocessing & logical cleaning steps:
@@ -54,8 +54,8 @@ import pandas as pd
 
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-DEFAULT_RAW_PATH = BASE_DIR / "data" / "raw" / "Survey_Kos_Fix.csv"
-FALLBACK_RAW_PATH = BASE_DIR / "data" / "raw" / "Survey_Kos.csv"
+DEFAULT_RAW_PATH = BASE_DIR / "data" / "raw" / "SurveyKosTobaNew.csv"
+FALLBACK_RAW_PATH = BASE_DIR / "data" / "raw" / "Survey_Kos_Fix.csv"
 RAW_PATH = DEFAULT_RAW_PATH if DEFAULT_RAW_PATH.exists() else FALLBACK_RAW_PATH
 STAGING_DIR = BASE_DIR / "data" / "staging"
 REPORT_DIR = BASE_DIR / "data" / "quality"

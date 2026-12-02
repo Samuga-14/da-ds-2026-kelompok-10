@@ -87,10 +87,11 @@ class SurveyNormalizationTests(unittest.TestCase):
     def test_real_survey_normalization(self):
         canonical, report = normalize_survey(RAW_PATH)
 
-        self.assertEqual(report["raw_rows"], 569)
+        self.assertEqual(report["raw_rows"], 594)
         self.assertEqual(report["staging_rows"], len(canonical))
         self.assertEqual(report["raw_columns"], 35)
         self.assertGreaterEqual(report["accepted_for_analysis"], 500)
+        self.assertGreaterEqual(report["model_ready"], 500)
         self.assertIn("harga_bulanan_norm", canonical.columns)
         self.assertIn("jarak_jalan_raya_m", canonical.columns)
         self.assertIn("klasifikasi_jarak_kampus_sekolah_tempatkerja", canonical.columns)

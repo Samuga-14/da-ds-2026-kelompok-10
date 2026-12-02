@@ -28,6 +28,10 @@ SIMULATABLE_FACILITIES = {
 }
 
 
+def _contains(column, value):
+    return f"INSTR(LOWER(COALESCE({column}, '')), ?) > 0", (value,)
+
+
 def _equals(column, value):
     return f"LOWER(TRIM(COALESCE({column}, ''))) = ?", (value.strip().lower(),)
 

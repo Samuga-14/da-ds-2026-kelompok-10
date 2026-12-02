@@ -386,9 +386,9 @@ git status
 Buka file konflik, pilih isi yang benar, lalu hapus penanda:
 
 ```text
-<<<<<<<
-=======
->>>>>>>
+`<<<<<<<`
+`=======`
+`>>>>>>>`
 ```
 
 Setelah diperbaiki:
