@@ -61,11 +61,8 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-python models/train_models.py
 python server.py
 ```
-
-Pelatihan model diperlukan saat pertama kali menyiapkan proyek karena artifact model tidak disimpan di Git.
 
 Jika PowerShell menolak aktivasi virtual environment, jalankan sekali:
 
@@ -83,9 +80,7 @@ Jangan menutup terminal selama aplikasi digunakan. Tekan `Ctrl+C` untuk menghent
 ### Opsi B — klik file `.bat`
 
 Klik dua kali [run_paket_a.bat](./run_paket_a.bat). File tersebut otomatis masuk ke folder
-proyek. Jika manifest model belum ada, file tersebut melatih model terlebih dahulu, lalu
-menjalankan `server.py`. Pelatihan hanya berjalan pada setup awal; untuk memperbarui model,
-jalankan `python models/train_models.py` secara manual.
+proyek lalu menjalankan `server.py`.
 
 Opsi ini tetap membutuhkan dependency yang sudah terpasang. Jika belum, jalankan perintah
 instalasi berikut terlebih dahulu dari folder proyek:
@@ -98,10 +93,9 @@ python -m pip install -r requirements.txt
 
 1. Buka root repository `dasi-dalis-10` di VS Code.
 2. Pilih interpreter Python dari `.venv`.
-3. Jalankan `python models/train_models.py` di terminal jika ini setup pertama.
-4. Buka [server.py](./server.py).
-5. Klik **Run Python File**.
-6. Buka **http://localhost:8000** di browser.
+3. Buka [server.py](./server.py).
+4. Klik **Run Python File**.
+5. Buka **http://localhost:8000** di browser.
 
 ### Jika model tidak kompatibel
 
