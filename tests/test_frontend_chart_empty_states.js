@@ -11,6 +11,7 @@ const chartIds = [
   'plotKategoriDonut',
   'plotTreemapWilayah',
   'plotTahunSewa',
+  'plotPeriodeSewa',
   'plotTipeTarif',
   'plotHeatmapKorelasi',
   'plotScatterJarak'
@@ -71,8 +72,11 @@ function chartRow(overrides = {}) {
     harga_bulanan_norm: 500000,
     harga_sewa: 500000,
     sewa_tahunan_bulanan: 'bulanan',
+    periode_sewa: 'per bulan',
     tahun_mulai_sewa: '2024',
     jumlah_lantai: 2,
+    kategori_lantai: '2',
+    accepted_for_analysis: 1,
     luas_kamar_m2: 12,
     kategori_penghuni: 'putra',
     tipe_kamar_mandi: 'dalam',
@@ -92,11 +96,18 @@ function chartRow(overrides = {}) {
   };
 }
 
-test('all six chart containers and empty-state elements are unique in the HTML', () => {
+test('chart containers and Issue 44 status elements are unique in the HTML', () => {
   for (const id of chartIds) {
     assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `${id} is declared once`);
     assert.equal((html.match(new RegExp(`id="${id}Empty"`, 'g')) || []).length, 1, `${id}Empty is declared once`);
     assert.match(html, new RegExp(`<div id="${id}Empty" class="chart-empty-state hidden" role="status"></div>`));
+  }
+  for (const id of [
+    'issue44GeographyUnavailable',
+    'issue44FactorsUnavailable',
+    'plotTipeTarifNote'
+  ]) {
+    assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `${id} is declared once`);
   }
 });
 
@@ -127,11 +138,105 @@ test('the category chart switches between empty and valid filtered data', () => 
   assert.ok(elements.get('plotKategoriDonutEmpty').textContent);
 });
 
-test('treemap, year, and floor charts handle empty then valid data', () => {
+test('district and village price summaries render from the filtered records', () => {
+  const { context, elements } = createContext();
+  setRows(context, [
+    chartRow({ kecamatan: 'Laguboti', desa_kelurahan: 'Sitoluama', harga_bulanan_norm: 500000 }),
+    chartRow({ kecamatan: 'Laguboti', desa_kelurahan: 'Sitoluama', harga_bulanan_norm: 700000 }),
+    chartRow({ kecamatan: 'Balige', desa_kelurahan: 'Pardede Onan', harga_bulanan_norm: 600000 })
+  ]);
+
+  context.renderTab1();
+
+  const villageTable = elements.get('#tableRingkasanDesa tbody').innerHTML;
+  assert.match(villageTable, /Balige/);
+  assert.match(villageTable, /Pardede Onan/);
+  assert.match(villageTable, /Laguboti/);
+  assert.match(villageTable, /Sitoluama/);
+  assert.match(villageTable, /2 unit/);
+  assert.equal(elements.get('tableRingkasanDesaEmpty').textContent, '');
+});
+
+test('Issue 44 analysis panels require the verified accepted dataset', () => {
+  const { context, elements } = createContext();
+  const acceptedRows = Array.from({ length: 556 }, () =>
+    chartRow({ accepted_for_analysis: 1 })
+  );
+  assert.equal(context.getIssue44DatasetWarning(acceptedRows), '');
+  assert.match(
+    context.getIssue44DatasetWarning(Array.from({ length: 600 }, () => chartRow())),
+    /menerima 600 baris/
+  );
+
+  acceptedRows[0].accepted_for_analysis = 0;
+  assert.match(context.getIssue44DatasetWarning(acceptedRows), /tidak mengirim 556 baris accepted/);
+  assert.match(context.getIssue44DatasetWarning(acceptedRows.slice(1)), /harus menyediakan 556 baris/);
+
+  context.setIssue44DataAvailability(false, 'Snapshot legacy; bukan analisis Issue #44.');
+  assert.equal(elements.get('issue44KecamatanChart').classList.contains('hidden'), true);
+  assert.equal(elements.get('issue44FactorPanels').classList.contains('hidden'), true);
+  assert.equal(elements.get('issue44FactorsUnavailable').textContent, 'Snapshot legacy; bukan analisis Issue #44.');
+
+  context.setIssue44DataAvailability(true, '');
+  assert.equal(elements.get('issue44KecamatanChart').classList.contains('hidden'), false);
+  assert.equal(elements.get('issue44FactorPanels').classList.contains('hidden'), false);
+  assert.equal(elements.get('issue44FactorsUnavailable').classList.contains('hidden'), true);
+});
+
+test('API source status stays accurate when processing fails after records are loaded', async () => {
+  const records = Array.from({ length: 556 }, () => chartRow());
+  const createApiContext = () => {
+    const dashboard = createContext();
+    dashboard.context.TobaKostApi = {
+      async analytics() {
+        return {
+          ok: true,
+          async json() {
+            return { records };
+          }
+        };
+      }
+    };
+    dashboard.context.populateGlobalFilterOptions = () => {};
+    dashboard.context.applyGlobalFilter = () => {};
+    dashboard.context.runPredictionCalculator = async () => {};
+    return dashboard;
+  };
+
+  const successful = createApiContext();
+  await successful.context.syncWithBackendApi();
+  assert.equal(successful.elements.get('apiBadge').textContent, 'SQLite API · 556 sampel');
+  assert.equal(successful.elements.get('issue44KecamatanChart').classList.contains('hidden'), false);
+
+  const failedAfterPayload = createApiContext();
+  failedAfterPayload.context.applyGlobalFilter = () => {
+    throw new Error('render gagal setelah payload diterima');
+  };
+  await failedAfterPayload.context.syncWithBackendApi();
+  assert.equal(failedAfterPayload.elements.get('apiBadge').textContent, 'API error · data API');
+  assert.match(failedAfterPayload.elements.get('dataSourceText').textContent, /SQLite API · 556 sampel/);
+  assert.match(failedAfterPayload.elements.get('apiFallbackNotice').textContent, /data API.*tetap digunakan/i);
+  assert.doesNotMatch(failedAfterPayload.elements.get('apiFallbackNotice').textContent, /snapshot HTML lokal/i);
+  assert.equal(failedAfterPayload.elements.get('issue44KecamatanChart').classList.contains('hidden'), true);
+  assert.equal(failedAfterPayload.elements.get('issue44FactorPanels').classList.contains('hidden'), true);
+
+  const offline = createContext();
+  offline.context.TobaKostApi = {
+    async analytics() {
+      throw new Error('API offline');
+    }
+  };
+  await offline.context.syncWithBackendApi();
+  assert.equal(offline.elements.get('apiBadge').textContent, 'API offline · snapshot lokal');
+  assert.match(offline.elements.get('apiFallbackNotice').textContent, /snapshot HTML lokal/i);
+  assert.equal(offline.elements.get('issue44FactorPanels').classList.contains('hidden'), true);
+});
+
+test('treemap, period, year, and floor charts handle empty then valid data', () => {
   const { context, elements, calls } = createContext();
   setRows(context, []);
   context.renderTab2();
-  for (const id of ['plotTreemapWilayah', 'plotTahunSewa', 'plotTipeTarif']) {
+  for (const id of ['plotTreemapWilayah', 'plotTahunSewa', 'plotPeriodeSewa', 'plotTipeTarif']) {
     assert.equal(elements.get(id).classList.contains('hidden'), true, id);
     assert.ok(elements.get(`${id}Empty`).textContent, id);
   }
@@ -141,9 +246,11 @@ test('treemap, year, and floor charts handle empty then valid data', () => {
     chartRow({
       harga_bulanan_norm: 600000,
       harga_sewa: 600000,
+      sewa_tahunan_bulanan: 'tahunan',
       luas_kamar_m2: 15,
       tahun_mulai_sewa: '2025',
       jumlah_lantai: 2,
+      kategori_lantai: '2',
       ac_non_ac: 'ac',
       skor_kelengkapan_fasilitas: 2,
       indeks_aksesibilitas_lokasi: 65,
@@ -154,21 +261,42 @@ test('treemap, year, and floor charts handle empty then valid data', () => {
     })
   ]);
   context.renderTab2();
-  for (const id of ['plotTreemapWilayah', 'plotTahunSewa', 'plotTipeTarif']) {
+  for (const id of ['plotTreemapWilayah', 'plotTahunSewa', 'plotPeriodeSewa', 'plotTipeTarif']) {
     assert.equal(elements.get(id).classList.contains('hidden'), false, id);
     assert.equal(elements.get(`${id}Empty`).textContent, '', id);
     assert.ok(calls.some(call => call.id === id), id);
   }
+  const periodChart = calls.find(call => call.id === 'plotPeriodeSewa').data[0];
+  assert.deepEqual(Array.from(periodChart.x), ['Per bulan', 'Per tahun']);
+  assert.deepEqual(Array.from(periodChart.y), [500000, 600000]);
 
   setRows(context, [
     chartRow({ harga_bulanan_norm: null, jumlah_lantai: Infinity }),
     chartRow({ harga_bulanan_norm: 'not-a-number', jumlah_lantai: '' })
   ]);
   context.renderTab2();
-  for (const id of ['plotTreemapWilayah', 'plotTahunSewa', 'plotTipeTarif']) {
+  for (const id of ['plotTreemapWilayah', 'plotTahunSewa', 'plotPeriodeSewa', 'plotTipeTarif']) {
     assert.equal(elements.get(id).classList.contains('hidden'), true, id);
     assert.ok(elements.get(`${id}Empty`).textContent, id);
   }
+});
+
+test('floor chart groups by category and explains groups hidden for n below two', () => {
+  const { context, elements, calls } = createContext();
+  setRows(context, [
+    chartRow({ kategori_lantai: '2', harga_bulanan_norm: 500000 }),
+    chartRow({ kategori_lantai: '2', harga_bulanan_norm: 600000 }),
+    chartRow({ kategori_lantai: '3', harga_bulanan_norm: 700000 }),
+    chartRow({ kategori_lantai: '4 - 5', harga_bulanan_norm: 800000 })
+  ]);
+
+  context.renderTab2();
+
+  const floorChart = calls.find(call => call.id === 'plotTipeTarif').data[0];
+  assert.deepEqual(Array.from(floorChart.x), ['2']);
+  assert.deepEqual(Array.from(floorChart.y), [550000]);
+  assert.match(elements.get('plotTipeTarifNote').textContent, /3 \(n=1\)/);
+  assert.match(elements.get('plotTipeTarifNote').textContent, /4 - 5 \(n=1\)/);
 });
 
 test('heatmap keeps missing values missing and scatter filters invalid coordinates', () => {

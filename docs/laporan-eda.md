@@ -124,3 +124,67 @@ Seluruh variabel jarak diseragamkan ke dalam satuan **meter (`m`)**, dengan nila
 3. **Standar Luas Kamar & Premium Lantai 2:** Ukuran kamar standar setelah pembersihan dimensi 1D adalah **12 $\text{m}^2$** ($3\times 4$ m, Q1 = 9 $\text{m}^2$, Q3 = 13 $\text{m}^2$), dan kamar di **Lantai 2 (median Rp750.000)** memiliki harga Rp125.000 lebih tinggi dibanding **Lantai 1 (Rp625.000)**.
 4. **Dampak Signifikan Fasilitas & Keamanan:** Fasilitas AC (+Rp541.666), Wi-Fi (+Rp200.000), Kamar Mandi Dalam (+Rp200.000), dan kelengkapan keamanan (`Tidak Ada` Rp575.000 $\rightarrow$ `CCTV` Rp650.000 $\rightarrow$ `Penjaga/Satpam` Rp775.000 $\rightarrow$ `Penjaga & CCTV` Rp850.000) menaikkan tarif secara monoton.
 5. **Kedekatan dengan Jalan Raya Utama:** Dalam satuan meter, kedekatan ke jalan raya utama (`jarak_jalan_raya_m`, $\rho = -0,2385$) menjadi faktor lokasi paling menentukan bagi kenaikan tarif kos.
+
+---
+
+## 9. Issue #44 — Distribusi dan Hierarki Harga
+
+Analisis ini menggunakan `data/staging/survey_clean_v1.csv` dan hanya baris dengan `accepted_for_analysis = 1`: **556 dari 569 baris staging**. Seluruh 556 baris memiliki nilai pada tujuh variabel analisis, termasuk `harga_bulanan_norm`. Angka ringkasan di bawah dihitung ulang langsung dari staging; harga tahunan telah dinyatakan sebagai ekuivalen bulanan.
+
+### Distribusi keseluruhan
+
+| n | Mean | Median | Q1–Q3 | Minimum–maksimum |
+|---:|---:|---:|---:|---:|
+| 556 | Rp689.075 | Rp675.000 | Rp550.000–Rp800.000 | Rp166.667–Rp1.550.000 |
+
+### Ringkasan kecamatan
+
+| Kecamatan | n | Median (Rp/bln) | Mean (Rp/bln) |
+|---|---:|---:|---:|
+| Balige | 228 | 725.000 | 752.252 |
+| Laguboti | 138 | 725.000 | 742.512 |
+| Porsea | 32 | 612.500 | 637.370 |
+| Ajibata | 25 | 725.000 | 752.167 |
+| Borbor | 26 | 425.000 | 458.333 |
+| Silaen | 19 | 550.000 | 560.965 |
+| Habinsaran | 16 | 400.000 | 446.094 |
+| Lumban Julu | 11 | 550.000 | 527.273 |
+| Siantar Narumonda | 11 | 600.000 | 584.091 |
+| Parmaksian | 9 | 600.000 | 604.630 |
+| Sigumpar | 9 | 500.000 | 501.389 |
+| Tampahan | 9 | 600.000 | 614.352 |
+| Nassau | 7 | 550.000 | 514.286 |
+| Uluan | 7 | 550.000 | 528.571 |
+| Bonatua Lunasi | 5 | 550.000 | 550.000 |
+| Pintu Pohan Meranti | 4 | 600.000 | 618.750 |
+
+### Hierarki desa/kelurahan
+
+Terdapat **118 pasangan kecamatan–desa/kelurahan** yang mewakili **116 nama desa/kelurahan**. Jumlah observasi per pasangan berkisar **1–72**; **92 dari 118** pasangan memiliki kurang dari 5 unit dan **103 dari 118** memiliki kurang dari 10 unit. Karena banyak kelompok kecil, median desa/kelurahan sebaiknya dibaca sebagai deskripsi sampel, bukan tarif representatif seluruh wilayah. Tabel lengkap per pasangan—n, mean, median, minimum, dan maksimum—serta grafik ringkas wilayah tersedia di notebook.
+
+Kelompok desa dengan sampel terbanyak adalah Sitoluama, Laguboti (n=72; median Rp783.334), Pardede Onan, Balige (n=47; median Rp850.000), dan Soposurung, Balige (n=33; median Rp875.000). Nilai dibulatkan ke Rupiah terdekat.
+
+### Perbandingan karakteristik hunian
+
+| Variabel | Kelompok | n | Median (Rp/bln) | Mean (Rp/bln) |
+|---|---|---:|---:|---:|
+| Kategori penghuni | Putra | 139 | 575.000 | 591.547 |
+|  | Putri | 155 | 700.000 | 698.430 |
+|  | Campur | 262 | 700.000 | 735.283 |
+| Kategori lantai | 1 | 386 | 625.000 | 649.100 |
+|  | 2 | 168 | 750.000 | 781.587 |
+|  | 3 | 1 | 666.667 | 666.667 |
+|  | 4–5 | 1 | 600.000 | 600.000 |
+| Periode sewa | Per bulan | 475 | 675.000 | 699.432 |
+|  | Per tahun | 81 | 625.000 | 628.344 |
+
+Untuk membandingkan luas kamar, data dikelompokkan menjadi `≤8`, `>8–12`, `>12–16`, `>16–24`, dan `>24–36 m²`. Median harga berturut-turut adalah Rp477.084 (n=58), Rp625.000 (n=325), Rp825.000 (n=147), Rp1.004.167 (n=20), dan Rp683.334 (n=6). Kelompok luas terbesar sangat kecil dan tidak membentuk tren naik yang konsisten.
+
+### Interpretasi dan keterbatasan
+
+- Balige dan Laguboti memiliki jumlah responden terbesar (366 dari 556); hasil keseluruhan lebih banyak mencerminkan dua kecamatan tersebut.
+- Median tertinggi antarkecamatan adalah Rp725.000 (Balige, Laguboti, Ajibata), sedangkan median terendah adalah Rp400.000 di Habinsaran (n=16). Perbedaan ini deskriptif dan tidak membuktikan pengaruh kausal lokasi.
+- Harga median kategori penghuni Putri dan Campur sama-sama Rp700.000, lebih tinggi daripada Putra (Rp575.000). Perbandingan tidak mengendalikan luas, fasilitas, atau konsentrasi wilayah.
+- Periode sewa tahunan memiliki median ekuivalen bulanan Rp625.000, sementara sewa bulanan Rp675.000. Perbedaan ini dapat berasosiasi dengan karakteristik kos lain; bukan bukti diskon kontrak tahunan.
+- Kategori lantai `3` dan `4–5` masing-masing hanya berisi satu observasi; angka median kelompok tersebut tidak layak digeneralisasi.
+- Box plot memperlihatkan sebaran harga dan pencilan tanpa membuang observasi accepted. Analisis bersifat deskriptif dan dibatasi cakupan serta representativitas sampel survei.
