@@ -55,8 +55,8 @@ function createContext() {
   vm.createContext(context);
   vm.runInContext(appSource, context);
   context.Plotly = {
-    react(id, data) {
-      calls.push({ id, data });
+    react(id, data, layout) {
+      calls.push({ id, data, layout });
     }
   };
   return { context, elements, calls };
@@ -69,6 +69,7 @@ function setRows(context, rows) {
 
 function chartRow(overrides = {}) {
   return {
+    kode_unit_kos: 'TOBA_001',
     harga_bulanan_norm: 500000,
     harga_sewa: 500000,
     sewa_tahunan_bulanan: 'bulanan',
@@ -123,6 +124,10 @@ test('the category chart switches between empty and valid filtered data', () => 
   const { context, elements, calls } = createContext();
   setRows(context, []);
   context.renderTab1();
+  assert.equal(elements.get('kpiTotalUnit').textContent, '0 Unit');
+  assert.equal(elements.get('kpiTotalKos').textContent, '0 unit');
+  assert.equal(elements.get('kpiKecamatanCount').textContent, '0');
+  assert.equal(elements.get('kpiMedianHarga').textContent, '—');
   assert.equal(elements.get('plotKategoriDonut').classList.contains('hidden'), true);
   assert.ok(elements.get('plotKategoriDonutEmpty').textContent);
 
@@ -141,9 +146,10 @@ test('the category chart switches between empty and valid filtered data', () => 
 test('district and village price summaries render from the filtered records', () => {
   const { context, elements } = createContext();
   setRows(context, [
-    chartRow({ kecamatan: 'Laguboti', desa_kelurahan: 'Sitoluama', harga_bulanan_norm: 500000 }),
-    chartRow({ kecamatan: 'Laguboti', desa_kelurahan: 'Sitoluama', harga_bulanan_norm: 700000 }),
-    chartRow({ kecamatan: 'Balige', desa_kelurahan: 'Pardede Onan', harga_bulanan_norm: 600000 })
+    chartRow({ kode_unit_kos: 'U1', kecamatan: 'Laguboti', desa_kelurahan: 'Sitoluama', harga_bulanan_norm: 500000 }),
+    chartRow({ kode_unit_kos: 'U1', kecamatan: 'Laguboti', desa_kelurahan: 'Sitoluama', harga_bulanan_norm: 700000 }),
+    chartRow({ kode_unit_kos: 'U2', kecamatan: 'Balige', desa_kelurahan: 'Pardede Onan', harga_bulanan_norm: 600000 }),
+    chartRow({ kode_unit_kos: 'U3', kecamatan: '  ', desa_kelurahan: 'Lumban Bagasan', harga_bulanan_norm: 800000 })
   ]);
 
   context.renderTab1();
@@ -155,6 +161,9 @@ test('district and village price summaries render from the filtered records', ()
   assert.match(villageTable, /Sitoluama/);
   assert.match(villageTable, /2 unit/);
   assert.equal(elements.get('tableRingkasanDesaEmpty').textContent, '');
+  assert.equal(elements.get('kpiTotalUnit').textContent, '4 Unit');
+  assert.equal(elements.get('kpiTotalKos').textContent, '3 unit');
+  assert.equal(elements.get('kpiKecamatanCount').textContent, '2');
 });
 
 test('Issue 44 analysis panels require the verified accepted dataset', () => {
@@ -287,16 +296,19 @@ test('floor chart groups by category and explains groups hidden for n below two'
     chartRow({ kategori_lantai: '2', harga_bulanan_norm: 500000 }),
     chartRow({ kategori_lantai: '2', harga_bulanan_norm: 600000 }),
     chartRow({ kategori_lantai: '3', harga_bulanan_norm: 700000 }),
-    chartRow({ kategori_lantai: '4 - 5', harga_bulanan_norm: 800000 })
+    chartRow({ kategori_lantai: '4 - 5', harga_bulanan_norm: 800000 }),
+    chartRow({ kategori_lantai: '4 - 5', harga_bulanan_norm: 1000000 })
   ]);
 
   context.renderTab2();
 
-  const floorChart = calls.find(call => call.id === 'plotTipeTarif').data[0];
-  assert.deepEqual(Array.from(floorChart.x), ['2']);
-  assert.deepEqual(Array.from(floorChart.y), [550000]);
+  const floorChartCall = calls.find(call => call.id === 'plotTipeTarif');
+  const floorChart = floorChartCall.data[0];
+  assert.deepEqual(Array.from(floorChart.x), ['2 lantai', '4 - 5 lantai']);
+  assert.deepEqual(Array.from(floorChart.y), [550000, 900000]);
+  assert.equal(floorChartCall.layout.xaxis.type, 'category');
+  assert.ok(Array.from(floorChart.x).every(label => typeof label === 'string'));
   assert.match(elements.get('plotTipeTarifNote').textContent, /3 \(n=1\)/);
-  assert.match(elements.get('plotTipeTarifNote').textContent, /4 - 5 \(n=1\)/);
 });
 
 test('heatmap keeps missing values missing and scatter filters invalid coordinates', () => {

@@ -384,11 +384,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       emptyState.classList.toggle('hidden', !message);
     }
 
-    function clearSummaryApiKpis() {
-      ['kpiTotalKos', 'kpiValidPriceCount', 'kpiMinimumHarga', 'kpiMaximumHarga']
-        .forEach(id => { document.getElementById(id).textContent = '—'; });
-    }
-
     function updateSummaryKpis(summary) {
       const priceStatistics = summary.price_statistics;
       const counts = [summary.total_data, summary.total_kos, summary.valid_price_count];
@@ -417,11 +412,8 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       const priceText = value => value === null ? '—' : fmtRp(value);
       document.getElementById('kpiTotalUnit').textContent = `${countText(summary.total_data)} Unit`;
       document.getElementById('kpiTotalKos').textContent = `${countText(summary.total_kos)} unit`;
-      document.getElementById('kpiValidPriceCount').textContent = `${countText(summary.valid_price_count)} harga`;
       document.getElementById('kpiMeanHarga').textContent = priceText(priceStatistics.mean);
       document.getElementById('kpiMedianHarga').textContent = priceText(priceStatistics.median);
-      document.getElementById('kpiMinimumHarga').textContent = priceText(priceStatistics.minimum);
-      document.getElementById('kpiMaximumHarga').textContent = priceText(priceStatistics.maximum);
 
       const emptyMessage = summary.total_data === 0
         ? summary.message || 'Tidak ada observasi yang cocok dengan filter aktif.'
@@ -436,7 +428,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       clearTimeout(SUMMARY_FILTER_TIMER);
       setSummaryApiError('');
       setSummaryEmptyState('');
-      clearSummaryApiKpis();
       SUMMARY_FILTER_TIMER = setTimeout(async () => {
         try {
           const response = await TobaKostApi.summary(getSummaryFilters());
@@ -461,7 +452,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         } catch (error) {
           if (requestId === SUMMARY_REQUEST_ID) {
             setSummaryApiError(
-              'Ringkasan API gagal dimuat untuk filter aktif. Statistik unit unik dan harga valid dikosongkan; KPI lokal tetap mengikuti filter.'
+              'Ringkasan API gagal dimuat untuk filter aktif. KPI tetap menampilkan perhitungan lokal dari data terfilter.'
             );
             console.warn('API ringkasan tidak tersedia; KPI lokal tetap mengikuti filter aktif.', error);
           }
@@ -689,11 +680,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       const validPriceRows = rows.filter(r => positiveFiniteNumber(r.harga_bulanan_norm) !== null);
       const prices = validPriceRows.map(r => positiveFiniteNumber(r.harga_bulanan_norm));
       const allPrices = ALL_RECORDS.map(r => positiveFiniteNumber(r.harga_bulanan_norm)).filter(price => price !== null);
-      const desaSet = new Set(rows.map(r => r.desa_kelurahan));
-      const bulananRows = rows.filter(r => r.sewa_tahunan_bulanan === 'bulanan').map(r => r.harga_sewa);
-      const tahunanRows = rows.filter(r => r.sewa_tahunan_bulanan === 'tahunan').map(r => r.harga_sewa);
-      const kmPct = rows.length ? (rows.filter(r => r.tipe_kamar_mandi === 'dalam').length / rows.length * 100).toFixed(1) : 0;
-      const wifiPct = rows.length ? (rows.filter(r => r.wifi_non_wifi === 'wifi').length / rows.length * 100).toFixed(1) : 0;
       const years = rows.map(r => Number(String(r.tahun_mulai_sewa).match(/\d{4}/)?.[0])).filter(Number.isFinite);
 
            const fmtPct = (v) => Math.abs(v).toFixed(1) + '%';
@@ -708,20 +694,18 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         return s[lo] + (s[hi] - s[lo]) * (i - lo);
       };
       const setHtml = (id, html) => { document.getElementById(id).innerHTML = html; };
-      const kecSet = new Set(rows.map(r => r.kecamatan));
-      const acPct = rows.length ? (rows.filter(r => r.ac_non_ac === 'ac').length / rows.length * 100).toFixed(1) : 0;
-      const tahunanNorm = rows
-        .filter(r => r.sewa_tahunan_bulanan === 'tahunan')
-        .map(r => positiveFiniteNumber(r.harga_bulanan_norm))
-        .filter(price => price !== null);
-      const sharePct = ALL_RECORDS.length ? (rows.length / ALL_RECORDS.length * 100).toFixed(0) : 0;
+      const unitCodes = new Set(rows
+        .map(row => row.kode_unit_kos)
+        .filter(code => code !== null && code !== undefined));
+      const kecSet = new Set(rows
+        .map(row => String(row.kecamatan ?? '').trim())
+        .filter(Boolean));
 
-      // KPI 1: total sampel
+      // Core KPIs use the filtered rows; unit codes and districts are counted distinctly.
       document.getElementById('kpiTotalUnit').textContent = `${rows.length} Unit`;
-      setHtml('kpiSubDesa', rows.length
-        ? `Tersebar di ${desaSet.size} desa/kelurahan &middot; ${kecSet.size} kecamatan` +
-          (rows.length < ALL_RECORDS.length ? `<br/>${sharePct}% dari seluruh ${ALL_RECORDS.length} data` : '')
-        : 'Tidak ada sampel');
+      document.getElementById('kpiTotalKos').textContent = `${unitCodes.size} unit`;
+      document.getElementById('kpiKecamatanCount').textContent = `${kecSet.size}`;
+      setHtml('kpiSubDesa', rows.length ? 'Jumlah baris data pada filter aktif.' : 'Tidak ada observasi');
 
       // KPI 2 (utama): rata-rata tarif + pembanding median & seluruh data
       document.getElementById('kpiMeanHarga').textContent = prices.length ? fmtRp(mean(prices)) : '—';
@@ -744,17 +728,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       ? `Kisaran umum (P25-P75):<br/><strong>${rp(quant(prices, 0.25))} - ${rp(quant(prices, 0.75))}</strong><br/>Termurah ${rp(Math.min(...prices))}<br/>Termahal ${rp(Math.max(...prices))}`
         : 'Tidak ada sampel');
 
-      // KPI 4: sewa bulanan reguler + pembanding kontrak tahunan
-      document.getElementById('kpiMeanBulanan').textContent = bulananRows.length ? fmtRp(mean(bulananRows)) : '—';
-      document.getElementById('kpiMeanTahunan').textContent = tahunanRows.length ? `Kontrak Tahunan: ${fmtRp(mean(tahunanRows))} / thn` : 'Kontrak tahunan: —';
-      setHtml('kpiBulananCtx', rows.length
-        ? `${bulananRows.length} unit (${(bulananRows.length / rows.length * 100).toFixed(0)}%) berkontrak bulanan<br/>` +
-        (tahunanNorm.length ? `Kontrak tahunan setara <strong>${rp(mean(tahunanNorm))}</strong>/bln (${tahunanNorm.length} unit)` : 'Tidak ada kontrak tahunan')
-        : 'Tidak ada sampel');
-
-      // KPI 5: fasilitas
-      document.getElementById('kpiKmDalam').textContent = rows.length ? `${kmPct}%` : '—';
-      setHtml('kpiWifi', rows.length ? `Ber-Wi-Fi <strong>${wifiPct}%</strong> &middot; ber-AC <strong>${acPct}%</strong>` : 'Tidak ada sampel');
       document.getElementById('periodCakupan').textContent = years.length
         ? `Periode mulai sewa dalam data: ${Math.min(...years)}–${Math.max(...years)} · ${rows.length} sampel setelah filter`
         : `Tidak ada data periode untuk filter ini · ${rows.length} sampel`;
@@ -1134,20 +1107,21 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         : floorCategories.length
           ? 'Semua kategori lantai dengan data ditampilkan.'
           : 'Tidak ada kategori lantai dengan harga valid.';
+      const floorLabels = floorGroups.map(group => `${group.category} lantai`);
       if (setPlotEmptyState(
         'plotTipeTarif',
         'plotTipeTarifEmpty',
         floorGroups.length ? '' : 'Tidak ada kategori lantai dengan minimal dua data harga valid.'
       )) {
         Plotly.react('plotTipeTarif', [{
-          x: floorGroups.map(group => group.category),
+          x: floorLabels,
           y: floorGroups.map(group => chartMedian(group.rows.map(r => r.harga_bulanan_norm))),
           customdata: floorGroups.map(group => group.rows.length),
           type: 'bar',
           marker: { color: '#2563eb' },
           hovertemplate: '<b>%{x}</b><br>Median tarif: Rp %{y:,.0f}/bln<br>Jumlah unit: %{customdata}<extra></extra>'
         }], baseDarkLayout({
-          xaxis: { title: 'Kategori lantai' },
+          xaxis: { title: 'Kategori lantai', type: 'category' },
           yaxis: { title: 'Median Tarif (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f' }
         }), PLOTLY_CONFIG);
       }
