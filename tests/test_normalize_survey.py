@@ -97,6 +97,11 @@ class SurveyNormalizationTests(unittest.TestCase):
         self.assertIn("klasifikasi_jarak_kampus_sekolah_tempatkerja", canonical.columns)
         self.assertIn("kategori_lantai", canonical.columns)
         self.assertNotIn("CCTV Saja", canonical["keamanan_kos"].unique())
+        self.assertNotIn("Tidak Disebutkan", canonical["tujuan_utama"].unique())
+        self.assertNotIn("Tidak Disebutkan", canonical["status_penyewa"].unique())
+        self.assertFalse(
+            canonical["nama_kost"].str.contains("bukan kos", case=False, na=False).any()
+        )
         self.assertEqual(int((canonical["jarak_laundry_m"] == 0).sum()), 0)
         self.assertTrue(STAGING_PATH.exists())
 

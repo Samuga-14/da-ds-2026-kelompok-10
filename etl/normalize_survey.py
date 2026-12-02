@@ -473,6 +473,64 @@ def normalize_survey(raw_path: Path = RAW_PATH):
     canonical["tujuan_utama"] = [item[0] for item in parsed_campus]
     canonical["jarak_kampus_sekolah_tempatkerja_m"] = [item[1] for item in parsed_campus]
 
+    # Rule-based + Group-Mode Imputation for status_penyewa & tujuan_utama (eliminate 'Tidak Disebutkan')
+    def _group_mode(series: pd.Series, invalid: str = "Tidak Disebutkan") -> str | None:
+        valid_vals = series[series.ne(invalid) & series.ne("")]
+        if valid_vals.empty:
+            return None
+        return str(valid_vals.mode().iloc[0])
+
+    raw_unknown_status = int(canonical["status_penyewa"].eq("Tidak Disebutkan").sum())
+    raw_unknown_tujuan = int(canonical["tujuan_utama"].eq("Tidak Disebutkan").sum())
+
+    # 1. Impute status_penyewa from tujuan_utama, then mode(nama_kost) -> mode(desa) -> mode(kecamatan)
+    tujuan_to_status = {
+        "Kantor": "Pekerja",
+        "Sekolah": "Pelajar",
+        "Kampus IT Del": "Mahasiswa",
+        "Kampus": "Mahasiswa",
+    }
+    status_by_kos = canonical.groupby("nama_kost")["status_penyewa"].apply(_group_mode).to_dict()
+    status_by_desa = canonical.groupby("desa_kelurahan")["status_penyewa"].apply(_group_mode).to_dict()
+    status_by_kec = canonical.groupby("kecamatan")["status_penyewa"].apply(_group_mode).to_dict()
+    global_status_mode = _group_mode(canonical["status_penyewa"]) or "Pekerja"
+
+    for idx in canonical.index[canonical["status_penyewa"].eq("Tidak Disebutkan")]:
+        tujuan = canonical.at[idx, "tujuan_utama"]
+        inferred = (
+            tujuan_to_status.get(tujuan)
+            or status_by_kos.get(canonical.at[idx, "nama_kost"])
+            or status_by_desa.get(canonical.at[idx, "desa_kelurahan"])
+            or status_by_kec.get(canonical.at[idx, "kecamatan"])
+            or global_status_mode
+        )
+        canonical.at[idx, "status_penyewa"] = inferred
+
+    # 2. Impute tujuan_utama from status_penyewa, then mode(nama_kost) -> mode(desa) -> mode(kecamatan)
+    tujuan_by_kos = canonical.groupby("nama_kost")["tujuan_utama"].apply(_group_mode).to_dict()
+    tujuan_by_desa = canonical.groupby("desa_kelurahan")["tujuan_utama"].apply(_group_mode).to_dict()
+    tujuan_by_kec = canonical.groupby("kecamatan")["tujuan_utama"].apply(_group_mode).to_dict()
+    global_tujuan_mode = _group_mode(canonical["tujuan_utama"]) or "Kantor"
+
+    for idx in canonical.index[canonical["tujuan_utama"].eq("Tidak Disebutkan")]:
+        st = canonical.at[idx, "status_penyewa"]
+        kec = str(canonical.at[idx, "kecamatan"])
+        ds = str(canonical.at[idx, "desa_kelurahan"])
+        if st == "Pekerja":
+            inferred = "Kantor"
+        elif st == "Pelajar":
+            inferred = "Sekolah"
+        elif st == "Mahasiswa":
+            inferred = "Kampus IT Del" if ("laguboti" in kec.lower() or "sitoluama" in ds.lower()) else "Kampus"
+        else:
+            inferred = (
+                tujuan_by_kos.get(canonical.at[idx, "nama_kost"])
+                or tujuan_by_desa.get(ds)
+                or tujuan_by_kec.get(kec)
+                or global_tujuan_mode
+            )
+        canonical.at[idx, "tujuan_utama"] = inferred
+
     distance_sources = {
         "jarak_pasar_minimarket_m": (market_distance, False),
         "jarak_fasilitas_kesehatan_m": (health_distance, False),
@@ -682,6 +740,11 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         & canonical["duplicate_logis"].eq(0)
     ).astype(int)
 
+    # Drop explicit non-kos entries (e.g. 'Bukan Kos Tapi Rumah Keluarga') from clean staging output
+    dropped_non_kos_count = int(is_non_kos.sum())
+    if dropped_non_kos_count > 0:
+        canonical = canonical.loc[~is_non_kos].copy().reset_index(drop=True)
+
     STAGING_DIR.mkdir(parents=True, exist_ok=True)
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     canonical.to_csv(STAGING_PATH, index=False)
@@ -705,12 +768,14 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         "price_anomaly_iqr": int(canonical["price_anomaly_iqr"].sum()),
         "price_iqr_bounds": {"lower": round(float(lower), 2), "upper": round(float(upper), 2)},
         "logical_cleaning_actions": {
+            "dropped_non_kos_rows": dropped_non_kos_count,
+            "imputed_tujuan_utama_rows": raw_unknown_tujuan,
+            "imputed_status_penyewa_rows": raw_unknown_status,
             "imputed_zero_external_distances": imputed_zero_distances,
             "resolved_contradictory_kamar_kosong": contradictory_kamar_kosong_count,
             "resolved_dual_kloset_duduk_jongkok": resolved_dual_kloset_count,
-            "rejected_non_kos_rows": int(is_non_kos.sum()),
-            "rejected_unlogical_price_rows": int((~valid_price).sum()),
-            "rejected_unlogical_area_rows": int((~valid_area).sum()),
+            "rejected_unlogical_price_rows": int((~valid_price & ~is_non_kos).sum()),
+            "rejected_unlogical_area_rows": int((~valid_area & ~is_non_kos).sum()),
         },
         "quality_dimensions_before_after": {
             "completeness": {
