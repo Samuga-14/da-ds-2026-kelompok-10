@@ -1,108 +1,108 @@
 {
   "dataset_source": "data\\tobakost_survey_warehouse.db",
-  "model_ready_rows": 509,
-  "train_rows": 407,
-  "test_rows": 102,
+  "model_ready_rows": 523,
+  "train_rows": 418,
+  "test_rows": 105,
   "cv_folds": 5,
   "best_algorithm": "Random Forest Regressor (Tuned)",
   "models": {
     "Linear Regression (Baseline)": {
       "best_params": {},
-      "cv_mae_5fold": 87642.0,
+      "cv_mae_5fold": 85410.0,
       "test_metrics": {
-        "MAE": 87697.0,
-        "RMSE": 112731.0,
-        "MAPE": 13.9,
-        "R2": 0.6007,
-        "CV_MAE_5Fold": 87642.0
+        "MAE": 82700.0,
+        "RMSE": 113856.0,
+        "MAPE": 15.05,
+        "R2": 0.6092,
+        "CV_MAE_5Fold": 85410.0
       }
     },
     "Ridge Regression (L2 Tuned)": {
       "best_params": {
-        "alpha": 10.0
+        "alpha": 5.0
       },
-      "cv_mae_5fold": 86983.0,
+      "cv_mae_5fold": 85180.0,
       "test_metrics": {
-        "MAE": 87284.0,
-        "RMSE": 110130.0,
-        "MAPE": 13.81,
-        "R2": 0.619,
-        "CV_MAE_5Fold": 86983.0
+        "MAE": 83541.0,
+        "RMSE": 114393.0,
+        "MAPE": 15.12,
+        "R2": 0.6055,
+        "CV_MAE_5Fold": 85180.0
       }
     },
     "Random Forest Regressor (Tuned)": {
       "best_params": {
-        "max_depth": 10,
-        "min_samples_leaf": 2,
-        "min_samples_split": 8,
-        "n_estimators": 150
+        "max_depth": 6,
+        "min_samples_leaf": 1,
+        "min_samples_split": 4,
+        "n_estimators": 250
       },
-      "cv_mae_5fold": 80177.0,
+      "cv_mae_5fold": 78190.0,
       "test_metrics": {
-        "MAE": 71459.0,
-        "RMSE": 94067.0,
-        "MAPE": 11.2,
-        "R2": 0.722,
-        "CV_MAE_5Fold": 80177.0
+        "MAE": 69996.0,
+        "RMSE": 103927.0,
+        "MAPE": 12.56,
+        "R2": 0.6744,
+        "CV_MAE_5Fold": 78190.0
       }
     },
     "Gradient Boosting / XGBoost (Tuned)": {
       "best_params": {
         "learning_rate": 0.05,
-        "max_depth": 3,
-        "n_estimators": 150,
+        "max_depth": 4,
+        "n_estimators": 100,
         "subsample": 0.8
       },
-      "cv_mae_5fold": 79059.0,
+      "cv_mae_5fold": 74189.0,
       "test_metrics": {
-        "MAE": 74983.0,
-        "RMSE": 95443.0,
-        "MAPE": 11.65,
-        "R2": 0.7138,
-        "CV_MAE_5Fold": 79059.0
+        "MAE": 71457.0,
+        "RMSE": 104369.0,
+        "MAPE": 12.27,
+        "R2": 0.6716,
+        "CV_MAE_5Fold": 74189.0
       }
     }
   },
   "top_feature_importances_rf": [
     {
       "feature": "skor_kelengkapan_fasilitas",
-      "importance": 0.5628
+      "importance": 0.6194
     },
     {
       "feature": "luas_kamar_m2",
-      "importance": 0.1818
-    },
-    {
-      "feature": "indeks_aksesibilitas_lokasi",
-      "importance": 0.0411
+      "importance": 0.1645
     },
     {
       "feature": "jarak_krusial_km",
-      "importance": 0.0342
+      "importance": 0.0358
     },
     {
-      "feature": "jarak_ke_jalan_raya_m",
-      "importance": 0.0322
+      "feature": "indeks_aksesibilitas_lokasi",
+      "importance": 0.0312
     },
     {
       "feature": "jarak_ke_kampus_kantor_sekolah_terdekat_km",
-      "importance": 0.0304
+      "importance": 0.0257
     },
     {
-      "feature": "jarak_ke_pasar_km",
-      "importance": 0.0234
+      "feature": "jarak_ke_jalan_raya_m",
+      "importance": 0.0233
     },
     {
       "feature": "is_tahunan",
-      "importance": 0.0217
+      "importance": 0.0225
     },
     {
-      "feature": "parkir_mobil",
-      "importance": 0.0118
+      "feature": "jarak_ke_pasar_km",
+      "importance": 0.0198
+    },
+    {
+      "feature": "keamanan_penjaga",
+      "importance": 0.0094
     },
     {
       "feature": "ada_tv",
-      "importance": 0.0102
+      "importance": 0.0087
     }
   ]
 }
