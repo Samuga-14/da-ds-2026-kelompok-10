@@ -1,7 +1,7 @@
 """
-Modul Pelatihan, Tuning, & Evaluasi 4 Algoritma Regresi Machine Learning
-Membaca data langsung dari Data Warehouse Survei SQLite (tobakost_survey_warehouse.db / tobakost_warehouse.db)
-dan melatih pada subset konservatif model_ready = 1 (833 baris).
+Modul Pelatihan, Tuning (5-Fold Cross-Validation), & Evaluasi 4 Algoritma Regresi Machine Learning
+Membaca data langsung dari Data Warehouse Survei SQLite (`tobakost_survey_warehouse.db` / `tobakost_warehouse.db`)
+dan melatih pada subset konservatif `model_ready = 1` (509 baris: 407 train / 102 test).
 """
 import os
 import json
@@ -12,7 +12,7 @@ import pandas as pd
 import numpy as np
 import sklearn
 
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import GridSearchCV, KFold, cross_val_score, train_test_split
 from sklearn.linear_model import LinearRegression, Ridge
 from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
@@ -74,41 +74,119 @@ def train_and_save():
             SPLIT_IDS_PATH, index=False
         )
 
-    models = {
-        "Linear Regression (Baseline)": LinearRegression(),
-        "Ridge Regression (L2 Tuned)": Ridge(alpha=2.0),
-        "Random Forest Regressor (Tuned)": RandomForestRegressor(
-            n_estimators=150, max_depth=6, min_samples_split=8, random_state=42
-        ),
-        "Gradient Boosting / XGBoost (Tuned)": GradientBoostingRegressor(
-            n_estimators=120, learning_rate=0.06, max_depth=3, random_state=42
-        ),
-    }
+    cv = KFold(n_splits=5, shuffle=True, random_state=42)
+
+    # 1. Baseline models (Linear & Ridge L2)
+    linear_model = LinearRegression()
+    ridge_grid = GridSearchCV(
+        Ridge(),
+        param_grid={"alpha": [0.5, 1.0, 2.0, 5.0, 10.0]},
+        cv=cv,
+        scoring="neg_mean_absolute_error",
+    )
+
+    # 2. Issue #36 (#18-B): 5-Fold Cross-Validation Tuning for Random Forest & Gradient Boosting
+    rf_grid = GridSearchCV(
+        RandomForestRegressor(random_state=42),
+        param_grid={
+            "n_estimators": [150, 250],
+            "max_depth": [6, 10, None],
+            "min_samples_split": [4, 8],
+            "min_samples_leaf": [1, 2],
+        },
+        cv=cv,
+        scoring="neg_mean_absolute_error",
+        n_jobs=1,
+    )
+    gb_grid = GridSearchCV(
+        GradientBoostingRegressor(random_state=42),
+        param_grid={
+            "n_estimators": [100, 150],
+            "learning_rate": [0.05, 0.08],
+            "max_depth": [3, 4],
+            "subsample": [0.8, 1.0],
+        },
+        cv=cv,
+        scoring="neg_mean_absolute_error",
+        n_jobs=1,
+    )
+
+    candidates = [
+        ("Linear Regression (Baseline)", linear_model, False),
+        ("Ridge Regression (L2 Tuned)", ridge_grid, True),
+        ("Random Forest Regressor (Tuned)", rf_grid, True),
+        ("Gradient Boosting / XGBoost (Tuned)", gb_grid, True),
+    ]
 
     results = {}
     trained_objects = {}
-    for name, model in models.items():
-        model.fit(X_train, y_train)
-        preds_test = model.predict(X_test)
-        results[name] = evaluate_predictions(y_test, preds_test)
-        trained_objects[name] = model
-        print(f"{name:38s} -> Test R2: {results[name]['R2']:.4f} | MAE: Rp {results[name]['MAE']:,.0f}")
+    tuning_details = {}
+
+    for name, estimator, is_grid in candidates:
+        estimator.fit(X_train, y_train)
+        if is_grid:
+            best_est = estimator.best_estimator_
+            cv_mae = round(float(-estimator.best_score_), 0)
+            best_params = estimator.best_params_
+        else:
+            best_est = estimator
+            cv_scores = cross_val_score(
+                best_est, X_train, y_train, cv=cv, scoring="neg_mean_absolute_error"
+            )
+            cv_mae = round(float(-cv_scores.mean()), 0)
+            best_params = {}
+
+        preds_test = best_est.predict(X_test)
+        metrics = evaluate_predictions(y_test, preds_test)
+        metrics["CV_MAE_5Fold"] = cv_mae
+        results[name] = metrics
+        trained_objects[name] = best_est
+        tuning_details[name] = {
+            "best_params": best_params,
+            "cv_mae_5fold": cv_mae,
+            "test_metrics": metrics,
+        }
+        print(
+            f"{name:38s} -> CV MAE: Rp {cv_mae:,.0f} | Test R2: {metrics['R2']:.4f} | Test MAE: Rp {metrics['MAE']:,.0f}"
+        )
 
     best_algorithm = min(results, key=lambda name: results[name]["MAE"])
+    best_rf = trained_objects["Random Forest Regressor (Tuned)"]
+    feature_importances = sorted(
+        [
+            {"feature": feat, "importance": round(float(imp), 4)}
+            for feat, imp in zip(FEATURE_COLS, best_rf.feature_importances_)
+        ],
+        key=lambda item: item["importance"],
+        reverse=True,
+    )
+
     bundle = {
         "format_version": 2,
         "sklearn_version": sklearn.__version__,
         "best_algorithm": best_algorithm,
-        "model": trained_objects["Random Forest Regressor (Tuned)"],
+        "model": trained_objects[best_algorithm],
         "all_models": trained_objects,
         "features": FEATURE_COLS,
         "metrics": results,
     }
 
     os.makedirs(MODEL_DIR, exist_ok=True)
+    tuning_payload = {
+        "dataset_source": os.path.relpath(DB_PATH, BASE_DIR),
+        "model_ready_rows": int(len(df)),
+        "train_rows": int(len(X_train)),
+        "test_rows": int(len(X_test)),
+        "cv_folds": 5,
+        "best_algorithm": best_algorithm,
+        "models": tuning_details,
+        "top_feature_importances_rf": feature_importances[:10],
+    }
+
     outputs = [
         (os.path.join(MODEL_DIR, "best_rf_model.pkl"), "wb", lambda stream: pickle.dump(bundle, stream)),
         (os.path.join(MODEL_DIR, "metrics_summary.json"), "w", lambda stream: json.dump(results, stream, indent=2)),
+        (os.path.join(MODEL_DIR, "tuning_report.json"), "w", lambda stream: json.dump(tuning_payload, stream, indent=2)),
     ]
     manifest = {
         "format_version": bundle["format_version"],

@@ -1216,44 +1216,72 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         }), PLOTLY_CONFIG);
       }
 
-      const airLabels = ['Air PDAM', 'Air Sumur Bor', 'Air Sumur Gali', 'Air Gunung'];
-      const waterGroups = airLabels.map(label => {
-        const inside = validRows
-          .filter(item => item.row.sumber_air_utama === label && item.row.tipe_kamar_mandi === 'dalam')
-          .map(item => item.price);
-        const outside = validRows
-          .filter(item => item.row.sumber_air_utama === label && item.row.tipe_kamar_mandi === 'luar')
-          .map(item => item.price);
-        return { label, inside, outside };
-      }).filter(group => group.inside.length || group.outside.length);
-      const waterTraces = [
-        {
-          x: waterGroups.map(group => group.label),
-          y: waterGroups.map(group => group.inside.length ? Math.round(mean(group.inside)) : null),
-          customdata: waterGroups.map(group => group.inside.length),
-          name: 'KM Dalam',
-          type: 'bar',
-          marker: { color: '#3b82f6' },
-          hovertemplate: '<b>%{x}</b><br>Rata-rata tarif: Rp %{y:,.0f}/bln<br>Jumlah unit: %{customdata}<extra>%{fullData.name}</extra>'
-        },
-        {
-          x: waterGroups.map(group => group.label),
-          y: waterGroups.map(group => group.outside.length ? Math.round(mean(group.outside)) : null),
-          customdata: waterGroups.map(group => group.outside.length),
-          name: 'KM Luar',
-          type: 'bar',
-          marker: { color: '#64748b' },
-          hovertemplate: '<b>%{x}</b><br>Rata-rata tarif: Rp %{y:,.0f}/bln<br>Jumlah unit: %{customdata}<extra>%{fullData.name}</extra>'
-        }
-      ].filter(trace => trace.customdata.some(count => count > 0));
+      const waterSources = [...new Set(rows
+        .map(row => String(row.sumber_air_utama ?? '').trim())
+        .filter(Boolean))]
+        .sort((left, right) => left.localeCompare(right, 'id'));
+      const bathroomTypes = [
+        { value: 'dalam', label: 'KM Dalam' },
+        { value: 'luar', label: 'KM Luar' }
+      ];
+      const waterPrices = new Map();
+      validRows.forEach(({ row, price }) => {
+        const source = String(row.sumber_air_utama ?? '').trim();
+        const bathroom = String(row.tipe_kamar_mandi ?? '').trim().toLowerCase();
+        if (!source || !bathroomTypes.some(type => type.value === bathroom)) return;
+        const key = JSON.stringify([source, bathroom]);
+        if (!waterPrices.has(key)) waterPrices.set(key, []);
+        waterPrices.get(key).push(price);
+      });
+      const waterMedians = waterSources.map(source => bathroomTypes.map(type => {
+        const prices = waterPrices.get(JSON.stringify([source, type.value])) || [];
+        return prices.length ? Math.round(median(prices)) : null;
+      }));
+      const waterCounts = waterSources.map(source => bathroomTypes.map(type =>
+        (waterPrices.get(JSON.stringify([source, type.value])) || []).length
+      ));
+      const availableWaterMedians = waterMedians.flat().filter(Number.isFinite);
+      const waterCellLabels = waterMedians.map(row => row.map(value =>
+        value === null ? 'Tidak tersedia' : fmtRp(value)
+      ));
       if (setPlotEmptyState(
         'plotSumberAirTarif',
         'plotSumberAirTarifEmpty',
-        waterGroups.length ? '' : 'Tidak ada data harga valid untuk sumber air dan tipe kamar mandi.'
+        availableWaterMedians.length ? '' : 'Tidak ada data harga valid untuk sumber air dan tipe kamar mandi.'
       )) {
-        Plotly.react('plotSumberAirTarif', waterTraces, baseDarkLayout({
-          barmode: 'group',
-          yaxis: { title: 'Rata-rata Tarif (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
+        const minWaterMedian = Math.min(...availableWaterMedians);
+        const maxWaterMedian = Math.max(...availableWaterMedians);
+        Plotly.react('plotSumberAirTarif', [{
+          x: bathroomTypes.map(type => type.label),
+          y: waterSources,
+          z: waterMedians,
+          text: waterCellLabels,
+          customdata: waterCounts,
+          type: 'heatmap',
+          colorscale: [
+            [0, '#eff6ff'],
+            [0.25, '#dbeafe'],
+            [0.5, '#bfdbfe'],
+            [0.75, '#93c5fd'],
+            [1, '#60a5fa']
+          ],
+          zauto: false,
+          zmin: minWaterMedian,
+          zmax: maxWaterMedian > minWaterMedian ? maxWaterMedian : minWaterMedian + 1,
+          hoverongaps: true,
+          texttemplate: '%{text}',
+          textfont: { color: '#0f172a', size: 11 },
+          hovertemplate: 'Jenis air: %{y}<br>Tipe kamar mandi: %{x}<br>Median tarif bulanan: %{text}<br>Jumlah properti (harga valid): %{customdata}<extra></extra>',
+          colorbar: {
+            title: 'Median (IDR)',
+            tickprefix: 'Rp ',
+            tickformat: ',.0f',
+            thickness: 14
+          }
+        }], baseDarkLayout({
+          margin: { t: 20, r: 95, b: 55, l: 105 },
+          xaxis: { title: 'Tipe Kamar Mandi', automargin: true },
+          yaxis: { title: 'Jenis Air', automargin: true, autorange: 'reversed' }
         }), PLOTLY_CONFIG);
       }
 
@@ -1482,7 +1510,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       const surveyPayload = APP_PAYLOAD.survey_eda;
       if (!surveyPayload) {
         const message = 'Data EDA survei tidak tersedia pada snapshot/payload lokal ini. Sambungkan ke API untuk memuat visualisasi EDA.';
-        ['plotPriceDistribution', 'plotAreaDistribution', 'plotCategoryPrice', 'plotFurnitur', 'plotSkorFasilitasLine', 'plotSumberAir', 'plotKeamanan', 'plotFasilitasTarif', 'plotJarakTarif', 'plotDataQuality'].forEach(id => {
+        ['plotPriceDistribution', 'plotAreaDistribution', 'plotCategoryPrice', 'plotFurnitur', 'plotSkorFasilitasLine', 'plotSumberAir', 'plotKeamanan', 'plotFasilitasTarif', 'plotDistanceScatter', 'plotJarakTarif', 'plotMissingValue', 'plotOutlierValue', 'plotDataQuality'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.innerHTML = `<p class="text-xs text-slate-500 p-5 text-center">${message}</p>`;
         });
@@ -1492,7 +1520,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       const rows = FILTERED_RECORDS;
       if (!rows.length) {
         const message = 'Tidak ada data yang memenuhi filter global saat ini.';
-        ['plotPriceDistribution', 'plotAreaDistribution', 'plotCategoryPrice', 'plotFurnitur', 'plotSkorFasilitasLine', 'plotSumberAir', 'plotKeamanan', 'plotFasilitasTarif', 'plotJarakTarif', 'plotDataQuality'].forEach(id => {
+        ['plotPriceDistribution', 'plotAreaDistribution', 'plotCategoryPrice', 'plotFurnitur', 'plotSkorFasilitasLine', 'plotSumberAir', 'plotKeamanan', 'plotFasilitasTarif', 'plotDistanceScatter', 'plotJarakTarif', 'plotMissingValue', 'plotOutlierValue', 'plotDataQuality'].forEach(id => {
           renderEdaEmptyChart(id, message);
         });
         return;
@@ -1585,15 +1613,48 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         showlegend: false
       }), PLOTLY_CONFIG);
 
-      Plotly.react('plotFurnitur', [{
-        x: survey.area_scatter.map(item => item.area),
-        y: survey.area_scatter.map(item => item.price),
+      const areaScatter = survey.area_scatter;
+      const areaPriceTraces = [];
+      if (areaScatter.length >= 2) {
+        const meanArea = areaScatter.reduce((sum, item) => sum + item.area, 0) / areaScatter.length;
+        const meanPrice = areaScatter.reduce((sum, item) => sum + item.price, 0) / areaScatter.length;
+        let covariance = 0;
+        let areaVariance = 0;
+        areaScatter.forEach(item => {
+          covariance += (item.area - meanArea) * (item.price - meanPrice);
+          areaVariance += (item.area - meanArea) ** 2;
+        });
+        if (areaVariance > 0) {
+          const slope = covariance / areaVariance;
+          const intercept = meanPrice - slope * meanArea;
+          const minArea = Math.min(...areaScatter.map(item => item.area));
+          const maxArea = Math.max(...areaScatter.map(item => item.area));
+          const correlation = pearsonCorrValues(
+            areaScatter.map(item => item.area),
+            areaScatter.map(item => item.price)
+          );
+          areaPriceTraces.push({
+            x: [minArea, maxArea],
+            y: [slope * minArea + intercept, slope * maxArea + intercept],
+            type: 'scatter',
+            mode: 'lines',
+            name: `Tren linear (r = ${correlation === null ? 'n/a' : correlation.toFixed(2)})`,
+            line: { color: '#ef4444', width: 2, dash: 'dash' },
+            hovertemplate: 'Tren linear<br>Luas: %{x:.1f} m²<br>Tarif estimasi: Rp %{y:,.0f}/bulan<extra></extra>'
+          });
+        }
+      }
+      areaPriceTraces.push({
+        x: areaScatter.map(item => item.area),
+        y: areaScatter.map(item => item.price),
         type: 'scatter',
         mode: 'markers',
+        name: `Unit kos (n = ${areaScatter.length})`,
         marker: { color: '#f59e0b', size: 7, opacity: 0.65 },
-        hovertemplate: 'Luas: %{x:.1f} m<br>Tarif: Rp %{y:,.0f}/bulan<extra></extra>'
-      }], baseDarkLayout({
-        xaxis: { title: 'Luas kamar (m)' },
+        hovertemplate: 'Luas: %{x:.1f} m²<br>Tarif: Rp %{y:,.0f}/bulan<extra></extra>'
+      });
+      Plotly.react('plotFurnitur', areaPriceTraces, baseDarkLayout({
+        xaxis: { title: 'Luas kamar (m²)' },
         yaxis: { title: 'Tarif bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' },
         hovermode: 'closest'
       }), PLOTLY_CONFIG);

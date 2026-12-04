@@ -1,5 +1,5 @@
 """
-Normalize and strictly clean the Toba kos survey dataset (`data/raw/Survey_Kos_Fix.csv`, 569 rows)
+Normalize and strictly clean the Toba kos survey dataset (`data/raw/SurveyKosTobaNew.csv`, 594 rows)
 without modifying the raw CSV file.
 
 Key preprocessing & logical cleaning steps:
@@ -54,8 +54,8 @@ import pandas as pd
 
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-DEFAULT_RAW_PATH = BASE_DIR / "data" / "raw" / "Survey_Kos_Fix.csv"
-FALLBACK_RAW_PATH = BASE_DIR / "data" / "raw" / "Survey_Kos.csv"
+DEFAULT_RAW_PATH = BASE_DIR / "data" / "raw" / "SurveyKosTobaNew.csv"
+FALLBACK_RAW_PATH = BASE_DIR / "data" / "raw" / "Survey_Kos_Fix.csv"
 RAW_PATH = DEFAULT_RAW_PATH if DEFAULT_RAW_PATH.exists() else FALLBACK_RAW_PATH
 STAGING_DIR = BASE_DIR / "data" / "staging"
 REPORT_DIR = BASE_DIR / "data" / "quality"
@@ -89,6 +89,64 @@ def normalize_kos_name(value) -> str:
     for acronym in ("LH", "GKPI", "HKBP", "SAS", "IT", "II", "III", "IV"):
         titled = re.sub(rf"\b{acronym.title()}\b", acronym, titled)
     return titled
+
+
+def kos_comparison_key(value: str) -> str:
+    """
+    Build normalized comparison key for deduplicating kos name spelling variants
+    within the same kecamatan (e.g. 'Kost LH-13' / 'Asrama LH 13' / 'Kos LH 13' -> 'lh 13',
+    'Kos Horatio' / 'Horatio' / 'Kost Horatio' -> 'horatio', 'Anugerah' / 'Kos Anugrah' -> 'anugrah').
+    """
+    raw = text_value(value).lower()
+    if not raw or "tanpa nama" in raw:
+        return "kos tanpa nama"
+    stripped = re.sub(r"\b(?:kos|kost|asrama|pondok|wisma|griya|homestay)\b", " ", raw)
+    stripped = stripped.replace("anugerah", "anugrah")
+    stripped = re.sub(r"[^a-z0-9]+", " ", stripped).strip()
+    collapsed = " ".join(stripped.split())
+    return collapsed if collapsed else raw
+
+
+def unify_kos_names_by_kecamatan(
+    names: pd.Series, kecamatans: pd.Series
+) -> tuple[pd.Series, int, int]:
+    """
+    Unify kos name spelling variants per kecamatan to the group mode (most frequent name).
+    Breaks ties deterministically by preferring explicit 'Kos '/'Kost ' prefixes, then alphabetical.
+    Returns (unified_names, variant_group_count, renamed_row_count).
+    """
+    temp = pd.DataFrame(
+        {
+            "nama_kost": names.astype(str),
+            "kecamatan": kecamatans.astype(str),
+            "_key": names.map(kos_comparison_key),
+        },
+        index=names.index,
+    )
+    variant_groups = 0
+    mapping: dict[tuple[str, str], str] = {}
+
+    named_mask = temp["_key"].ne("kos tanpa nama")
+    for (kec, key), grp in temp.loc[named_mask].groupby(["kecamatan", "_key"], sort=False):
+        counts = grp["nama_kost"].value_counts()
+        if len(counts) > 1:
+            variant_groups += 1
+            best_name = sorted(
+                counts.items(),
+                key=lambda item: (
+                    -item[1],
+                    0 if item[0].lower().startswith(("kos ", "kost ")) else 1,
+                    item[0],
+                ),
+            )[0][0]
+            mapping[(kec, key)] = best_name
+
+    unified = temp.apply(
+        lambda r: mapping.get((r["kecamatan"], r["_key"]), r["nama_kost"]),
+        axis=1,
+    )
+    renamed_rows = int((unified != temp["nama_kost"]).sum())
+    return unified, variant_groups, renamed_rows
 
 
 def numeric_value(value) -> float:
@@ -437,17 +495,17 @@ def normalize_survey(raw_path: Path = RAW_PATH):
     if has_extra_cost is None:
         has_extra_cost = find_column(df, "biaya tambahan")
     extra_cost = find_column(df, "total biaya tambahan")
-    timestamp_col = find_column(df, "timestamp", required=False)
-
     canonical = pd.DataFrame()
-    if timestamp_col:
-        canonical["timestamp_survei"] = df[timestamp_col].map(text_value)
+    # Note: timestamp_survei is intentionally omitted from clean staging output (#87)
 
     raw_names = df[name].map(text_value)
     canonical["nama_kost"] = raw_names.map(normalize_kos_name)
     is_non_kos = raw_names.str.contains("bukan kos", case=False, na=False)
 
     canonical["kecamatan"] = df[kecamatan].map(text_value).str.strip().str.title()
+    canonical["nama_kost"], unified_kos_groups, unified_kos_rows = unify_kos_names_by_kecamatan(
+        canonical["nama_kost"], canonical["kecamatan"]
+    )
     canonical["desa_kelurahan"] = df[desa].map(normalize_desa)
     canonical["kategori_penghuni"] = df[category].map(text_value).str.strip().str.title()
 
@@ -472,6 +530,64 @@ def normalize_survey(raw_path: Path = RAW_PATH):
     parsed_campus = df[campus_distance].map(parse_campus_distance)
     canonical["tujuan_utama"] = [item[0] for item in parsed_campus]
     canonical["jarak_kampus_sekolah_tempatkerja_m"] = [item[1] for item in parsed_campus]
+
+    # Rule-based + Group-Mode Imputation for status_penyewa & tujuan_utama (eliminate 'Tidak Disebutkan')
+    def _group_mode(series: pd.Series, invalid: str = "Tidak Disebutkan") -> str | None:
+        valid_vals = series[series.ne(invalid) & series.ne("")]
+        if valid_vals.empty:
+            return None
+        return str(valid_vals.mode().iloc[0])
+
+    raw_unknown_status = int(canonical["status_penyewa"].eq("Tidak Disebutkan").sum())
+    raw_unknown_tujuan = int(canonical["tujuan_utama"].eq("Tidak Disebutkan").sum())
+
+    # 1. Impute status_penyewa from tujuan_utama, then mode(nama_kost) -> mode(desa) -> mode(kecamatan)
+    tujuan_to_status = {
+        "Kantor": "Pekerja",
+        "Sekolah": "Pelajar",
+        "Kampus IT Del": "Mahasiswa",
+        "Kampus": "Mahasiswa",
+    }
+    status_by_kos = canonical.groupby("nama_kost")["status_penyewa"].apply(_group_mode).to_dict()
+    status_by_desa = canonical.groupby("desa_kelurahan")["status_penyewa"].apply(_group_mode).to_dict()
+    status_by_kec = canonical.groupby("kecamatan")["status_penyewa"].apply(_group_mode).to_dict()
+    global_status_mode = _group_mode(canonical["status_penyewa"]) or "Pekerja"
+
+    for idx in canonical.index[canonical["status_penyewa"].eq("Tidak Disebutkan")]:
+        tujuan = canonical.at[idx, "tujuan_utama"]
+        inferred = (
+            tujuan_to_status.get(tujuan)
+            or status_by_kos.get(canonical.at[idx, "nama_kost"])
+            or status_by_desa.get(canonical.at[idx, "desa_kelurahan"])
+            or status_by_kec.get(canonical.at[idx, "kecamatan"])
+            or global_status_mode
+        )
+        canonical.at[idx, "status_penyewa"] = inferred
+
+    # 2. Impute tujuan_utama from status_penyewa, then mode(nama_kost) -> mode(desa) -> mode(kecamatan)
+    tujuan_by_kos = canonical.groupby("nama_kost")["tujuan_utama"].apply(_group_mode).to_dict()
+    tujuan_by_desa = canonical.groupby("desa_kelurahan")["tujuan_utama"].apply(_group_mode).to_dict()
+    tujuan_by_kec = canonical.groupby("kecamatan")["tujuan_utama"].apply(_group_mode).to_dict()
+    global_tujuan_mode = _group_mode(canonical["tujuan_utama"]) or "Kantor"
+
+    for idx in canonical.index[canonical["tujuan_utama"].eq("Tidak Disebutkan")]:
+        st = canonical.at[idx, "status_penyewa"]
+        kec = str(canonical.at[idx, "kecamatan"])
+        ds = str(canonical.at[idx, "desa_kelurahan"])
+        if st == "Pekerja":
+            inferred = "Kantor"
+        elif st == "Pelajar":
+            inferred = "Sekolah"
+        elif st == "Mahasiswa":
+            inferred = "Kampus IT Del" if ("laguboti" in kec.lower() or "sitoluama" in ds.lower()) else "Kampus"
+        else:
+            inferred = (
+                tujuan_by_kos.get(canonical.at[idx, "nama_kost"])
+                or tujuan_by_desa.get(ds)
+                or tujuan_by_kec.get(kec)
+                or global_tujuan_mode
+            )
+        canonical.at[idx, "tujuan_utama"] = inferred
 
     distance_sources = {
         "jarak_pasar_minimarket_m": (market_distance, False),
@@ -632,23 +748,128 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         canonical["biaya_tambahan_rp"] > 0, "Ada", "Tidak"
     )
 
-    # Duplicate and quality flags
-    canonical["exact_duplicate"] = df.duplicated(keep=False).astype(int)
-    duplicate_key = [
+    # Binary 0/1 one-hot ("transpose") expansion of splittable categorical columns (#87)
+    dapur_lower = canonical["fasilitas_dapur"].str.lower()
+    cuci_lower = canonical["fasilitas_cuci_jemur"].str.lower()
+    makan_lower = canonical["area_tempat_makan"].str.lower()
+    inc_lower = canonical["biaya_sewa_sudah_mencakup"].str.lower()
+    is_all_included = inc_lower.isin(["semuanya", "semua", "keseluruhan", "kecuali listrik"])
+    not_excluded = ~inc_lower.str.startswith("tidak", na=False)
+
+    facility_item_cols = [
+        "ac",
+        "ada_dipan",
+        "ada_kasur",
+        "ada_lemari",
+        "ada_meja_belajar",
+        "ada_tv",
+        "ada_cermin",
+        "ada_kulkas_pribadi",
+        "ada_ventilasi",
+        "ada_gorden",
+        "ada_rak_sepatu",
+        "ada_gantungan_baju",
+        "km_dalam",
+        "kloset_duduk",
+        "kloset_jongkok",
+        "ada_shower",
+        "ada_water_heater",
+        "ada_bak_mandi",
+        "ada_gayung",
+    ]
+
+    binary_expanded = pd.DataFrame(
+        {
+            "penghuni_putra": canonical["kategori_penghuni"].eq("Putra").astype(int),
+            "penghuni_putri": canonical["kategori_penghuni"].eq("Putri").astype(int),
+            "penghuni_campur": canonical["kategori_penghuni"].eq("Campur").astype(int),
+            "penyewa_mahasiswa": canonical["status_penyewa"].eq("Mahasiswa").astype(int),
+            "penyewa_pekerja": canonical["status_penyewa"].eq("Pekerja").astype(int),
+            "penyewa_pelajar": canonical["status_penyewa"].eq("Pelajar").astype(int),
+            "penyewa_keluarga": canonical["status_penyewa"].eq("Keluarga").astype(int),
+            "tujuan_kampus_it_del": canonical["tujuan_utama"].eq("Kampus IT Del").astype(int),
+            "tujuan_kampus": canonical["tujuan_utama"].eq("Kampus").astype(int),
+            "tujuan_sekolah": canonical["tujuan_utama"].eq("Sekolah").astype(int),
+            "tujuan_kantor": canonical["tujuan_utama"].eq("Kantor").astype(int),
+            "ada_penjaga": canonical["keamanan_kos"]
+            .isin(["Penjaga/Satpam", "Penjaga & CCTV"])
+            .astype(int),
+            "ada_cctv": canonical["keamanan_kos"]
+            .isin(["CCTV", "Penjaga & CCTV"])
+            .astype(int),
+            "parkir_mobil": canonical["lahan_parkir"].eq("Mobil & Motor").astype(int),
+            "parkir_motor": canonical["lahan_parkir"]
+            .isin(["Mobil & Motor", "Motor Saja"])
+            .astype(int),
+            "kapasitas_1_orang": canonical["kapasitas_kamar"].eq("1 orang").astype(int),
+            "kapasitas_2_orang": canonical["kapasitas_kamar"].eq("2 orang").astype(int),
+            "kapasitas_3_lebih": canonical["kapasitas_kamar"]
+            .str.contains("3", case=False, na=False)
+            .astype(int),
+            "air_pdam": canonical["sumber_air"].eq("Air PDAM").astype(int),
+            "air_sumur_bor": canonical["sumber_air"].eq("Air Sumur Bor").astype(int),
+            "air_sumur_gali": canonical["sumber_air"].eq("Air Sumur Gali").astype(int),
+            "air_gunung": canonical["sumber_air"].eq("Air Gunung").astype(int),
+            "dapur_pribadi": dapur_lower.str.contains("dapur pribadi", na=False).astype(int),
+            "dapur_bersama": dapur_lower.str.contains("dapur bersama", na=False).astype(int),
+            "ada_kulkas": (
+                (
+                    dapur_lower.str.contains("kulkas", na=False)
+                    & ~dapur_lower.str.contains("tanpa kulkas|tidak ada", na=False)
+                )
+                | canonical["ada_kulkas_pribadi"].eq(1)
+            ).astype(int),
+            "ada_mesin_cuci": (
+                cuci_lower.str.contains("mesin cuci", na=False)
+                & ~cuci_lower.str.contains("tanpa mesin cuci|tidak ada", na=False)
+            ).astype(int),
+            "ada_area_jemur": (
+                cuci_lower.str.contains("jemuran|penjemuran", na=False)
+                & ~cuci_lower.str.contains("tidak ada", na=False)
+            ).astype(int),
+            "ada_laundry_kos": cuci_lower.str.contains("laundry kos", na=False).astype(int),
+            "makan_sangat_dekat": makan_lower.str.contains("sangat dekat", na=False).astype(int),
+            "makan_cukup_dekat": makan_lower.str.contains("cukup dekat", na=False).astype(int),
+            "makan_jauh": makan_lower.str.startswith("jauh", na=False).astype(int),
+            "bebas_24_jam": canonical["aturan_jam_malam"].eq("Bebas 24 Jam").astype(int),
+            "termasuk_air": (
+                (inc_lower.str.contains("air", na=False) | is_all_included) & not_excluded
+            ).astype(int),
+            "termasuk_kebersihan": (
+                (inc_lower.str.contains("kebersihan", na=False) | is_all_included) & not_excluded
+            ).astype(int),
+            "is_biaya_tambahan": canonical["ada_biaya_tambahan"].eq("Ada").astype(int),
+            "jumlah_fasilitas": canonical[facility_item_cols].sum(axis=1).astype(int),
+        },
+        index=canonical.index,
+    )
+    canonical = pd.concat([canonical, binary_expanded], axis=1)
+
+    # Drop explicit non-kos entries first, then deduplicate identical kos room records (keep='first') (#87)
+    dropped_non_kos_count = int(is_non_kos.sum())
+    if dropped_non_kos_count > 0:
+        canonical = canonical.loc[~is_non_kos].copy().reset_index(drop=True)
+
+    dedup_key = [
         "nama_kost",
         "kecamatan",
-        "desa_kelurahan",
         "jumlah_lantai",
         "luas_kamar_m2",
-        "periode_sewa",
-        "harga_sewa",
+        "harga_bulanan_norm",
     ]
-    canonical["duplicate_logis"] = canonical.duplicated(subset=duplicate_key, keep=False).astype(int)
+    is_dup_kos = canonical.duplicated(subset=dedup_key, keep="first")
+    dropped_kos_duplicate_count = int(is_dup_kos.sum())
+    if dropped_kos_duplicate_count > 0:
+        canonical = canonical.loc[~is_dup_kos].copy().reset_index(drop=True)
+
+    # Post-deduplication duplicate flags (0 remaining duplicates in clean staging)
+    canonical["exact_duplicate"] = canonical.duplicated(keep=False).astype(int)
+    canonical["duplicate_logis"] = canonical.duplicated(subset=dedup_key, keep=False).astype(int)
 
     # Strict logical domain bounds for a single kos room
     valid_price = canonical["harga_bulanan_norm"].between(150_000, 5_000_000)
     valid_area = canonical["luas_kamar_m2"].between(4.0, 36.0)
-    valid_numeric = valid_price & valid_area & (~is_non_kos)
+    valid_numeric = valid_price & valid_area
 
     q1 = canonical.loc[valid_numeric, "harga_bulanan_norm"].quantile(0.25)
     q3 = canonical.loc[valid_numeric, "harga_bulanan_norm"].quantile(0.75)
@@ -662,16 +883,12 @@ def normalize_survey(raw_path: Path = RAW_PATH):
     rejection_reasons = []
     for index, row in canonical.iterrows():
         reasons = []
-        if is_non_kos.loc[index]:
-            reasons.append("bukan entitas kos (rumah keluarga)")
         if not valid_price.loc[index]:
             reasons.append("harga bulanan tidak logis (< Rp150rb atau > Rp5jt)")
         if not valid_area.loc[index]:
             reasons.append("luas kamar tidak logis (< 4 m2 atau > 36 m2)")
         if row["kos_aktif"] != 1:
             reasons.append("kos tidak beroperasi")
-        if row["exact_duplicate"] == 1:
-            reasons.append("exact duplicate")
         rejection_reasons.append("; ".join(reasons))
     canonical["rejection_reason"] = rejection_reasons
     canonical["accepted_for_analysis"] = canonical["rejection_reason"].eq("").astype(int)
@@ -705,10 +922,15 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         "price_anomaly_iqr": int(canonical["price_anomaly_iqr"].sum()),
         "price_iqr_bounds": {"lower": round(float(lower), 2), "upper": round(float(upper), 2)},
         "logical_cleaning_actions": {
+            "dropped_non_kos_rows": dropped_non_kos_count,
+            "unified_kos_name_variant_groups": unified_kos_groups,
+            "unified_kos_name_rows": unified_kos_rows,
+            "dropped_kos_duplicate_rows": dropped_kos_duplicate_count,
+            "imputed_tujuan_utama_rows": raw_unknown_tujuan,
+            "imputed_status_penyewa_rows": raw_unknown_status,
             "imputed_zero_external_distances": imputed_zero_distances,
             "resolved_contradictory_kamar_kosong": contradictory_kamar_kosong_count,
             "resolved_dual_kloset_duduk_jongkok": resolved_dual_kloset_count,
-            "rejected_non_kos_rows": int(is_non_kos.sum()),
             "rejected_unlogical_price_rows": int((~valid_price).sum()),
             "rejected_unlogical_area_rows": int((~valid_area).sum()),
         },

@@ -1,0 +1,108 @@
+{
+  "dataset_source": "data\\tobakost_survey_warehouse.db",
+  "model_ready_rows": 523,
+  "train_rows": 418,
+  "test_rows": 105,
+  "cv_folds": 5,
+  "best_algorithm": "Random Forest Regressor (Tuned)",
+  "models": {
+    "Linear Regression (Baseline)": {
+      "best_params": {},
+      "cv_mae_5fold": 85410.0,
+      "test_metrics": {
+        "MAE": 82700.0,
+        "RMSE": 113856.0,
+        "MAPE": 15.05,
+        "R2": 0.6092,
+        "CV_MAE_5Fold": 85410.0
+      }
+    },
+    "Ridge Regression (L2 Tuned)": {
+      "best_params": {
+        "alpha": 5.0
+      },
+      "cv_mae_5fold": 85180.0,
+      "test_metrics": {
+        "MAE": 83541.0,
+        "RMSE": 114393.0,
+        "MAPE": 15.12,
+        "R2": 0.6055,
+        "CV_MAE_5Fold": 85180.0
+      }
+    },
+    "Random Forest Regressor (Tuned)": {
+      "best_params": {
+        "max_depth": 6,
+        "min_samples_leaf": 1,
+        "min_samples_split": 4,
+        "n_estimators": 250
+      },
+      "cv_mae_5fold": 78190.0,
+      "test_metrics": {
+        "MAE": 69996.0,
+        "RMSE": 103927.0,
+        "MAPE": 12.56,
+        "R2": 0.6744,
+        "CV_MAE_5Fold": 78190.0
+      }
+    },
+    "Gradient Boosting / XGBoost (Tuned)": {
+      "best_params": {
+        "learning_rate": 0.05,
+        "max_depth": 4,
+        "n_estimators": 100,
+        "subsample": 0.8
+      },
+      "cv_mae_5fold": 74189.0,
+      "test_metrics": {
+        "MAE": 71457.0,
+        "RMSE": 104369.0,
+        "MAPE": 12.27,
+        "R2": 0.6716,
+        "CV_MAE_5Fold": 74189.0
+      }
+    }
+  },
+  "top_feature_importances_rf": [
+    {
+      "feature": "skor_kelengkapan_fasilitas",
+      "importance": 0.6194
+    },
+    {
+      "feature": "luas_kamar_m2",
+      "importance": 0.1645
+    },
+    {
+      "feature": "jarak_krusial_km",
+      "importance": 0.0358
+    },
+    {
+      "feature": "indeks_aksesibilitas_lokasi",
+      "importance": 0.0312
+    },
+    {
+      "feature": "jarak_ke_kampus_kantor_sekolah_terdekat_km",
+      "importance": 0.0257
+    },
+    {
+      "feature": "jarak_ke_jalan_raya_m",
+      "importance": 0.0233
+    },
+    {
+      "feature": "is_tahunan",
+      "importance": 0.0225
+    },
+    {
+      "feature": "jarak_ke_pasar_km",
+      "importance": 0.0198
+    },
+    {
+      "feature": "keamanan_penjaga",
+      "importance": 0.0094
+    },
+    {
+      "feature": "ada_tv",
+      "importance": 0.0087
+    }
+  ]
+}

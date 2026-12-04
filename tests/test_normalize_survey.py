@@ -13,6 +13,7 @@ from normalize_survey import (
     STAGING_PATH,
     classify_distance_meters,
     clean_bedroom_facilities,
+    kos_comparison_key,
     normalize_kos_name,
     normalize_security,
     numeric_value,
@@ -22,8 +23,10 @@ from normalize_survey import (
     parse_floor,
     parse_rent_price,
     parse_room_area,
+    unify_kos_names_by_kecamatan,
     normalize_survey,
 )
+from models.mlr_hedonic import COEFFICIENTS_OUTPUT_PATH, fit_mlr_hedonic
 
 
 class SurveyNormalizationTests(unittest.TestCase):
@@ -84,20 +87,77 @@ class SurveyNormalizationTests(unittest.TestCase):
             "Ventilasi Jendela, Gorden",
         )
 
-    def test_real_survey_normalization(self):
+    def test_unify_kos_names_by_kecamatan_merges_spelling_variants(self):
+        self.assertEqual(kos_comparison_key("Kost LH-13"), "lh 13")
+        self.assertEqual(kos_comparison_key("Asrama LH 13"), "lh 13")
+        self.assertEqual(kos_comparison_key("Kos Horatio"), "horatio")
+        self.assertEqual(kos_comparison_key("Anugerah"), "anugrah")
+
+        names = pd.Series(["Kos Horatio", "Horatio", "Kost Horatio", "Kos Horatio", "Kos Tanpa Nama"])
+        kecs = pd.Series(["Laguboti", "Laguboti", "Laguboti", "Balige", "Laguboti"])
+        unified, groups, renamed = unify_kos_names_by_kecamatan(names, kecs)
+        self.assertEqual(groups, 1)
+        self.assertEqual(renamed, 2)
+        self.assertEqual(unified.iloc[:3].tolist(), ["Kos Horatio"] * 3)
+        self.assertEqual(unified.iloc[4], "Kos Tanpa Nama")
+
+    def test_real_survey_normalization_and_binary_expansion(self):
         canonical, report = normalize_survey(RAW_PATH)
 
-        self.assertEqual(report["raw_rows"], 569)
+        self.assertEqual(report["raw_rows"], 594)
         self.assertEqual(report["staging_rows"], len(canonical))
+        self.assertEqual(report["staging_rows"], 569)
         self.assertEqual(report["raw_columns"], 35)
+        self.assertEqual(report["exact_duplicates"], 0)
+        self.assertEqual(report["logical_duplicate_rows"], 0)
         self.assertGreaterEqual(report["accepted_for_analysis"], 500)
+        self.assertGreaterEqual(report["model_ready"], 500)
+        self.assertNotIn("timestamp_survei", canonical.columns)
         self.assertIn("harga_bulanan_norm", canonical.columns)
+        self.assertIn("jumlah_fasilitas", canonical.columns)
         self.assertIn("jarak_jalan_raya_m", canonical.columns)
         self.assertIn("klasifikasi_jarak_kampus_sekolah_tempatkerja", canonical.columns)
         self.assertIn("kategori_lantai", canonical.columns)
+
+        binary_cols = [
+            "penghuni_putra", "penghuni_putri", "penghuni_campur",
+            "penyewa_mahasiswa", "penyewa_pekerja", "penyewa_pelajar", "penyewa_keluarga",
+            "tujuan_kampus_it_del", "tujuan_kampus", "tujuan_sekolah", "tujuan_kantor",
+            "ada_penjaga", "ada_cctv", "parkir_mobil", "parkir_motor",
+            "kapasitas_1_orang", "kapasitas_2_orang", "kapasitas_3_lebih",
+            "air_pdam", "air_sumur_bor", "air_sumur_gali", "air_gunung",
+            "dapur_pribadi", "dapur_bersama", "ada_kulkas",
+            "ada_mesin_cuci", "ada_area_jemur", "ada_laundry_kos",
+            "makan_sangat_dekat", "makan_cukup_dekat", "makan_jauh",
+            "bebas_24_jam", "termasuk_air", "termasuk_kebersihan", "is_biaya_tambahan",
+        ]
+        for col in binary_cols:
+            self.assertIn(col, canonical.columns)
+            self.assertTrue(set(canonical[col].unique()).issubset({0, 1}), f"Kolom {col} bukan biner 0/1")
+
+        # One-hot mutual exclusivity checks
+        self.assertTrue((canonical[["penghuni_putra", "penghuni_putri", "penghuni_campur"]].sum(axis=1) == 1).all())
+        self.assertTrue(
+            (canonical[["penyewa_mahasiswa", "penyewa_pekerja", "penyewa_pelajar", "penyewa_keluarga"]].sum(axis=1) == 1).all()
+        )
+        self.assertEqual(int(canonical.isna().sum().sum()), 0)
         self.assertNotIn("CCTV Saja", canonical["keamanan_kos"].unique())
+        self.assertNotIn("Tidak Disebutkan", canonical["tujuan_utama"].unique())
+        self.assertNotIn("Tidak Disebutkan", canonical["status_penyewa"].unique())
+        self.assertFalse(
+            canonical["nama_kost"].str.contains("bukan kos", case=False, na=False).any()
+        )
         self.assertEqual(int((canonical["jarak_laundry_m"] == 0).sum()), 0)
         self.assertTrue(STAGING_PATH.exists())
+
+    def test_mlr_hedonic_exports_intercept_slopes_and_residuals(self):
+        result = fit_mlr_hedonic()
+        summary = result["summary"]
+        self.assertGreaterEqual(summary["model_ready_rows"], 500)
+        self.assertIn("intercept_ols_rp", summary)
+        self.assertGreater(len(summary["coefficients"]), 15)
+        self.assertEqual(len(result["residuals_test"]), summary["test_rows"])
+        self.assertTrue(COEFFICIENTS_OUTPUT_PATH.exists())
 
 
 if __name__ == "__main__":

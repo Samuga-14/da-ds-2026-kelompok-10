@@ -406,7 +406,7 @@
         <div class="card-dark">
           <h3 class="text-base font-semibold text-white mb-2">4. Luas Kamar dan Tarif Bulanan</h3>
           <div id="plotFurnitur" class="plot-box"></div>
-          <p class="text-xs text-slate-400 mt-2">Interpretasi: titik yang cenderung naik ke kanan menunjukkan kamar lebih luas cenderung memiliki tarif lebih tinggi, tetapi pola tetap perlu dibaca bersama fasilitas dan lokasi.</p>
+          <p class="text-xs text-slate-400 mt-2"><strong>Interpretasi:</strong> setiap titik mewakili satu unit kos; garis putus-putus merangkum tren linear dan nilai r menunjukkan korelasi Pearson pada data terfilter. Pola ini bersifat deskriptif, bukan bukti sebab-akibat.</p>
         </div>
       </div>
 
@@ -443,7 +443,20 @@
           <p class="text-xs text-slate-400 mt-2">Interpretasi: korelasi negatif berarti lokasi yang lebih dekat cenderung bertarif lebih tinggi. Nilai mendekati nol berarti hubungan monoton lemah.</p>
         </div>
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">10. Kualitas Data pada Hasil Filter</h3>
+          <h3 class="text-base font-semibold text-white mb-2">10. Missing Value</h3>
+          <div id="plotMissingValue" class="plot-box" style="min-height:280px"></div>
+          <p class="text-xs text-slate-400 mt-2"><strong>Alasan chart:</strong> batang horizontal dipilih untuk menampilkan kolom dengan nilai kosong agar nama kolom dapat dibaca jelas. Grafik menunjukkan kolom mana yang perlu penanganan sebelum pemodelan.</p>
+        </div>
+        <div class="card-dark">
+          <h3 class="text-base font-semibold text-white mb-2">11. Outlier Tarif</h3>
+          <div id="plotOutlierValue" class="plot-box" style="min-height:280px"></div>
+          <p class="text-xs text-slate-400 mt-2"><strong>Alasan chart:</strong> box plot menampilkan median, kuartil, dan titik kandidat outlier IQR pada satu visual yang ringkas.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6">
+        <div class="card-dark">
+          <h3 class="text-base font-semibold text-white mb-2">12. Kualitas Data pada Hasil Filter</h3>
           <div id="plotDataQuality" class="plot-box"></div>
           <p class="text-xs text-slate-400 mt-2">Interpretasi: missing dihitung pada kolom warehouse yang tersedia, outlier mengikuti flag IQR, dan status merangkum baris warehouse terfilter. Baris raw/rejected tidak termasuk.</p>
         </div>
@@ -464,7 +477,7 @@
         </div>
         <div class="card-dark">
           <h3 class="text-base font-semibold text-white mb-2">Sumber Air dan Tipe Kamar Mandi</h3>
-          <p class="text-xs text-slate-400 mb-2">Rata-rata tarif berdasarkan sumber air, dibandingkan untuk kamar mandi dalam dan luar.</p>
+          <p class="text-xs text-slate-400 mb-2">Median tarif bulanan menurut jenis air dan tipe kamar mandi; warna biru yang lebih pekat menunjukkan median yang lebih tinggi.</p>
           <div id="plotSumberAirTarif" class="plot-box"></div>
           <div id="plotSumberAirTarifEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>

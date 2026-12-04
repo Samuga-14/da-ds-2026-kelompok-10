@@ -371,3 +371,60 @@ test('heatmap keeps missing values missing and scatter filters invalid coordinat
     assert.ok(elements.get(`${id}Empty`).textContent, id);
   }
 });
+
+test('area-price chart overlays a linear trend only when area varies', () => {
+  const { context, calls } = createContext();
+  vm.runInContext('APP_PAYLOAD.survey_eda = {}', context);
+  setRows(context, [
+    chartRow({ luas_kamar_m2: 12, harga_bulanan_norm: 500000 }),
+    chartRow({ luas_kamar_m2: 15, harga_bulanan_norm: 600000 })
+  ]);
+  context.renderTab3();
+
+  let chart = calls.find(call => call.id === 'plotFurnitur');
+  assert.equal(chart.data.length, 2);
+  assert.equal(chart.data[0].mode, 'lines');
+  assert.deepEqual(Array.from(chart.data[0].x), [12, 15]);
+  assert.ok(Math.abs(chart.data[0].y[0] - 500000) < 1e-6);
+  assert.ok(Math.abs(chart.data[0].y[1] - 600000) < 1e-6);
+  assert.match(chart.data[0].name, /r = 1\.00/);
+  assert.equal(chart.data[1].mode, 'markers');
+
+  setRows(context, [
+    chartRow({ luas_kamar_m2: 12, harga_bulanan_norm: 500000 }),
+    chartRow({ luas_kamar_m2: 12, harga_bulanan_norm: 600000 })
+  ]);
+  context.renderTab3();
+  chart = calls.filter(call => call.id === 'plotFurnitur').pop();
+  assert.equal(chart.data.length, 1, 'constant area has no estimable linear trend');
+  assert.equal(chart.data[0].mode, 'markers');
+});
+
+test('water-source chart shows dynamic bathroom-price medians in an IDR heatmap', () => {
+  const { context, elements, calls } = createContext();
+  vm.runInContext('APP_PAYLOAD.survey_eda = {}', context);
+  setRows(context, [
+    chartRow({ sumber_air_utama: 'Air PDAM', tipe_kamar_mandi: 'dalam', harga_bulanan_norm: 500000 }),
+    chartRow({ sumber_air_utama: 'Air PDAM', tipe_kamar_mandi: 'dalam', harga_bulanan_norm: 700000 }),
+    chartRow({ sumber_air_utama: 'Air PDAM', tipe_kamar_mandi: 'luar', harga_bulanan_norm: 'invalid' }),
+    chartRow({ sumber_air_utama: 'Air Sumur Bor', tipe_kamar_mandi: 'luar', harga_bulanan_norm: 800000 }),
+    chartRow({ sumber_air_utama: 'Air Gunung', tipe_kamar_mandi: 'dalam', harga_bulanan_norm: null })
+  ]);
+  context.renderTab3();
+
+  const chart = calls.find(call => call.id === 'plotSumberAirTarif').data[0];
+  assert.equal(chart.type, 'heatmap');
+  assert.deepEqual(Array.from(chart.x), ['KM Dalam', 'KM Luar']);
+  assert.deepEqual(Array.from(chart.y), ['Air Gunung', 'Air PDAM', 'Air Sumur Bor']);
+
+  const pdamRow = Array.from(chart.y).indexOf('Air PDAM');
+  assert.equal(chart.z[pdamRow][0], 600000);
+  assert.equal(chart.z[pdamRow][1], null, 'invalid prices do not create a median');
+  assert.deepEqual(Array.from(chart.customdata[pdamRow]), [2, 0]);
+  assert.equal(chart.text[pdamRow][0], 'Rp 600.000');
+  assert.equal(chart.text[pdamRow][1], 'Tidak tersedia');
+  assert.equal(chart.hoverongaps, true);
+  assert.equal(chart.colorbar.tickprefix, 'Rp ');
+  assert.match(chart.hovertemplate, /%{y}.*%{x}.*%{text}.*%{customdata}/);
+  assert.equal(elements.get('plotSumberAirTarifEmpty').textContent, '');
+});
