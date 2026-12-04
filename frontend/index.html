@@ -217,61 +217,33 @@
         <button class="filter-reset self-start lg:self-auto" type="button" onclick="resetGlobalFilter()">Reset filter</button>
       </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6 gap-4">
-        <!-- KPI UTAMA -->
-        <div class="kpi-card kpi-hero sm:col-span-2 lg:col-span-4 2xl:col-span-2">
-          <span class="metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
-          <div class="kpi-label">Rata-rata tarif ekuivalen per bulan</div>
-          <div class="kpi-value" id="kpiMeanHarga">Rp 782.000</div>
-          <div class="kpi-ctx" id="kpiMeanCtx"></div>
-        </div>
+      <div id="overviewKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="kpi-card">
           <span class="metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-7h6v7"/></svg></span>
-          <div class="kpi-label">Total sampel survei</div>
-          <div class="kpi-value" id="kpiTotalUnit">600 Unit</div>
-          <div class="kpi-ctx" id="kpiSubDesa"></div>
+          <div class="kpi-label">Jumlah observasi</div>
+          <div class="kpi-value" id="kpiTotalUnit">—</div>
+          <div class="kpi-ctx" id="kpiSubDesa">Jumlah baris data pada filter aktif.</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Jumlah unit kos unik</div>
+          <div class="kpi-value" id="kpiTotalKos">—</div>
+          <div class="kpi-ctx">Dihitung dari kode unit kos yang berbeda.</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Jumlah kecamatan terdata</div>
+          <div class="kpi-value" id="kpiKecamatanCount">—</div>
+          <div class="kpi-ctx">Kecamatan unik pada data terfilter.</div>
         </div>
         <div class="kpi-card">
           <span class="metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/></svg></span>
           <div class="kpi-label">Median tarif sewa</div>
-          <div class="kpi-value" id="kpiMedianHarga">Rp 750.000</div>
+          <div class="kpi-value" id="kpiMedianHarga">—</div>
           <div class="kpi-ctx" id="kpiMedianCtx"></div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Unit kos terdata (kode unit unik)</div>
-          <div class="kpi-value" id="kpiTotalKos">—</div>
-          <div class="kpi-ctx">Jumlah kode unit unik, bukan jumlah properti fisik.</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Harga bulanan valid</div>
-          <div class="kpi-value" id="kpiValidPriceCount">—</div>
-          <div class="kpi-ctx">Harga numerik positif yang digunakan untuk statistik.</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Harga minimum</div>
-          <div class="kpi-value" id="kpiMinimumHarga">—</div>
-          <div class="kpi-ctx">Dari harga bulanan valid pada filter aktif.</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Harga maksimum</div>
-          <div class="kpi-value" id="kpiMaximumHarga">—</div>
-          <div class="kpi-ctx">Dari harga bulanan valid pada filter aktif.</div>
-        </div>
-        <div class="kpi-card">
-          <span class="metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-          <div class="kpi-label">Rata-rata sewa bulanan reguler</div>
-          <div class="kpi-value" id="kpiMeanBulanan">Rp 799.394</div>
-          <div class="kpi-ctx" id="kpiBulananCtx"></div>
-        </div>
-        <div class="kpi-card">
-          <span class="metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span>
-          <div class="kpi-label">Unit dengan kamar mandi dalam</div>
-          <div class="kpi-value" id="kpiKmDalam">68.5%</div>
-          <div class="kpi-ctx" id="kpiWifi"></div>
+          <div class="kpi-ctx mt-2">Rata-rata ekuivalen: <span id="kpiMeanHarga">—</span></div>
+          <div class="kpi-ctx" id="kpiMeanCtx"></div>
         </div>
       </div>
       <div id="summaryEmptyState" class="chart-empty-state hidden" role="status" aria-live="polite"></div>
-      <div id="kpiMeanTahunan" class="hidden"></div>
 
       <div class="card-dark">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
@@ -284,8 +256,12 @@
         <div id="overviewInsights" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
       </div>
 
+      <div id="issue44GeographyUnavailable" class="chart-empty-state" role="status" aria-live="polite">
+        Analisis Issue #44 menunggu verifikasi dataset dari API.
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="card-dark">
+        <div id="issue44KecamatanChart" class="card-dark hidden">
           <h3 class="text-base font-semibold text-white mb-2">Rata-rata dan Median Tarif per Kecamatan</h3>
           <div id="plotKecamatanBar" class="plot-box"></div>
           <div id="plotKecamatanBarEmpty" class="chart-empty-state hidden" role="status"></div>
@@ -297,7 +273,7 @@
         </div>
       </div>
 
-      <div class="card-dark">
+      <div id="issue44KecamatanTable" class="card-dark hidden">
         <h3 class="text-base font-semibold text-white mb-3">Tabel Ringkasan Statistik Tarif per Kecamatan</h3>
         <div class="overflow-x-auto">
           <table id="tableRingkasanKec">
@@ -317,6 +293,28 @@
         </div>
         <div id="tableRingkasanKecEmpty" class="chart-empty-state hidden" role="status"></div>
       </div>
+
+      <div id="issue44VillageTable" class="card-dark hidden">
+        <h3 class="text-base font-semibold text-white mb-3">Tabel Distribusi Tarif per Desa/Kelurahan</h3>
+        <p class="text-xs text-slate-400 mb-3">Harga diringkas per pasangan kecamatan dan desa/kelurahan; n menunjukkan jumlah unit analisis.</p>
+        <div class="overflow-x-auto" style="max-height: 480px;">
+          <table id="tableRingkasanDesa">
+            <thead>
+              <tr>
+                <th>Kecamatan</th>
+                <th>Desa/Kelurahan</th>
+                <th>Jumlah Unit</th>
+                <th>Rata-rata (Rp/Bln)</th>
+                <th>Median (Rp/Bln)</th>
+                <th>Minimum (Rp/Bln)</th>
+                <th>Maksimum (Rp/Bln)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="tableRingkasanDesaEmpty" class="chart-empty-state hidden" role="status"></div>
+      </div>
     </section>
 
     <!-- HALAMAN 2 -->
@@ -326,6 +324,11 @@
         <p class="text-sm text-slate-400 mt-1">Visualisasi difokuskan pada lokasi, luas kamar, lantai, tipe kamar mandi, dan fasilitas yang dapat digunakan sebagai variabel prediksi.</p>
       </div>
 
+      <div id="issue44FactorsUnavailable" class="chart-empty-state" role="status" aria-live="polite">
+        Visualisasi analisis Issue #44 menunggu verifikasi dataset dari API.
+      </div>
+
+      <div id="issue44FactorPanels" class="hidden space-y-6">
       <div class="card-dark">
         <h3 class="text-base font-semibold text-white mb-2">Treemap Hierarki Wilayah: Kabupaten Toba â†’ Kecamatan â†’ Desa/Kelurahan</h3>
         <p class="text-xs text-slate-400 mb-2">Warna terang menunjukkan tarif rata-rata lebih rendah; warna gelap menunjukkan tarif rata-rata lebih tinggi. Klik area untuk drill-down.</p>
@@ -359,10 +362,18 @@
       </div>
 
       <div class="card-dark">
-        <h3 class="text-base font-semibold text-white mb-2">Median Tarif Berdasarkan Jumlah Lantai</h3>
-        <p class="text-xs text-slate-400 mb-2">Menunjukkan pola hubungan jumlah lantai bangunan kos terhadap tarif.</p>
+        <h3 class="text-base font-semibold text-white mb-2">Median Tarif menurut Periode Sewa</h3>
+        <p class="text-xs text-slate-400 mb-2">Harga kontrak tahunan ditampilkan sebagai ekuivalen bulanan.</p>
+        <div id="plotPeriodeSewa" style="width:100%; height:320px;"></div>
+        <div id="plotPeriodeSewaEmpty" class="chart-empty-state hidden" role="status"></div>
+      </div>
+
+      <div class="card-dark">
+        <h3 class="text-base font-semibold text-white mb-2">Median Tarif Berdasarkan Kategori Lantai</h3>
+        <p id="plotTipeTarifNote" class="text-xs text-slate-400 mb-2">Kelompok kategori lantai dengan n kurang dari 2 tidak ditampilkan.</p>
         <div id="plotTipeTarif" style="width:100%; height:320px;"></div>
         <div id="plotTipeTarifEmpty" class="chart-empty-state hidden" role="status"></div>
+      </div>
       </div>
     </section>
 
