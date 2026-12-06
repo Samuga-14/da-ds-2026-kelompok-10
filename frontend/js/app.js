@@ -92,7 +92,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
     }
 
     let CURRENT_DATA_SOURCE = 'snapshot';
-    const ISSUE44_ACCEPTED_ROWS = 556;
     const ISSUE44_REQUIRED_FIELDS = [
       'kecamatan',
       'desa_kelurahan',
@@ -103,10 +102,36 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       'harga_bulanan_norm'
     ];
 
-    function getIssue44DatasetWarning(records) {
-      if (!Array.isArray(records) || records.length !== ISSUE44_ACCEPTED_ROWS) {
+    function getIssue44DatasetWarning(snapshot, currentRecords) {
+      if (!snapshot || snapshot.dataset_id !== 'survey_clean_v1' || !snapshot.source_raw_file) {
+        return 'Analisis Issue #44 disembunyikan: API tidak mengidentifikasi dataset aktif.';
+      }
+      const { raw_rows: rawRows, staging_rows: stagingRows, accepted_rows: acceptedRows, rejected_rows: rejectedRows } = snapshot;
+      if (
+        ![rawRows, stagingRows, acceptedRows, rejectedRows].every(Number.isInteger) ||
+        rawRows < stagingRows ||
+        stagingRows !== acceptedRows + rejectedRows
+      ) {
+        return 'Analisis Issue #44 disembunyikan: jumlah pada metadata raw, staging, accepted, dan rejected tidak konsisten.';
+      }
+      const records = snapshot.records;
+      if (!Array.isArray(records) || records.length !== acceptedRows) {
         const count = Array.isArray(records) ? records.length : 0;
-        return `Analisis Issue #44 disembunyikan: API harus menyediakan ${ISSUE44_ACCEPTED_ROWS} baris accepted, tetapi menerima ${count} baris.`;
+        return `Analisis Issue #44 disembunyikan: API mengirim ${count} baris, tetapi metadata mencatat ${acceptedRows} accepted.`;
+      }
+      if (!Array.isArray(currentRecords) || currentRecords.length !== records.length) {
+        return 'Analisis Issue #44 disembunyikan: jumlah data analisis tidak sama dengan Overview.';
+      }
+
+      const recordIds = records.map(record => String(record.id_kost || ''));
+      const currentIds = currentRecords.map(record => String(record.id_kost || ''));
+      if (
+        recordIds.some(id => !id) ||
+        new Set(recordIds).size !== recordIds.length ||
+        new Set(currentIds).size !== currentIds.length ||
+        recordIds.some(id => !currentIds.includes(id))
+      ) {
+        return 'Analisis Issue #44 disembunyikan: baris accepted berbeda dari data Overview.';
       }
 
       const allRowsAcceptedAndComplete = records.every(record =>
@@ -121,10 +146,10 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       );
       return allRowsAcceptedAndComplete
         ? ''
-        : 'Analisis Issue #44 disembunyikan: API tidak mengirim 556 baris accepted dengan variabel analisis lengkap.';
+        : 'Analisis Issue #44 disembunyikan: API tidak mengirim seluruh baris accepted dengan variabel analisis lengkap.';
     }
 
-    function setIssue44DataAvailability(isAvailable, message) {
+    function setIssue44DataAvailability(isAvailable, message, metadata = null) {
       ['issue44KecamatanChart', 'issue44KecamatanTable', 'issue44VillageTable']
         .forEach(id => document.getElementById(id).classList.toggle('hidden', !isAvailable));
       document.getElementById('issue44FactorPanels').classList.toggle('hidden', !isAvailable);
@@ -132,6 +157,13 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         const notice = document.getElementById(id);
         notice.textContent = message;
         notice.classList.toggle('hidden', isAvailable);
+      });
+      ['issue44GeographyProvenance', 'issue44FactorsProvenance'].forEach(id => {
+        const provenance = document.getElementById(id);
+        provenance.classList.toggle('hidden', !isAvailable);
+        if (isAvailable && metadata) {
+          provenance.textContent = `Dataset aktif ${metadata.source_raw_file}: ${metadata.raw_rows} raw, ${metadata.staging_rows} staging, ${metadata.accepted_rows} accepted digunakan oleh Overview dan analisis Issue #44.`;
+        }
       });
     }
 
@@ -179,12 +211,24 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         }
         const fresh = await res.json();
         if (!fresh || !Array.isArray(fresh.records)) throw new Error('Respons API tidak berisi daftar records yang valid.');
-        const issue44Warning = getIssue44DatasetWarning(fresh.records);
-        setIssue44DataAvailability(!issue44Warning, issue44Warning);
         APP_PAYLOAD = fresh;
         ALL_RECORDS = fresh.records;
         CURRENT_DATA_SOURCE = 'api';
         apiPayloadApplied = true;
+        try {
+          const issue44Response = await TobaKostApi.issue44();
+          if (!issue44Response.ok) {
+            throw new Error(`Endpoint snapshot Issue #44 merespons HTTP ${issue44Response.status}.`);
+          }
+          const issue44Data = await issue44Response.json();
+          const issue44Warning = getIssue44DatasetWarning(issue44Data, ALL_RECORDS);
+          if (issue44Warning) throw new Error(issue44Warning);
+          setIssue44DataAvailability(true, '', issue44Data);
+        } catch (issue44Error) {
+          const detail = issue44Error instanceof Error ? issue44Error.message : String(issue44Error);
+          setIssue44DataAvailability(false, `Analisis Issue #44 disembunyikan: kohort accepted aktif tidak dapat diverifikasi (${detail}).`);
+          console.error('Kohort accepted aktif tidak tersedia atau tidak valid; panel analisis disembunyikan.', issue44Error);
+        }
         populateGlobalFilterOptions();
         const bestAlgorithm = fresh.best_algorithm || Object.entries(fresh.metrics || {})
           .sort((a, b) => a[1].MAE - b[1].MAE)[0]?.[0];
@@ -208,7 +252,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
           ? apiPayloadApplied
             ? `Payload API diterima; data API (${count} sampel) tetap digunakan, tetapi pemrosesan lanjutan gagal. Analisis Issue #44 disembunyikan karena validitas pemrosesan tidak dapat dipastikan.`
             : `Pembaruan API gagal; data API sebelumnya (${count} sampel) tetap digunakan. Analisis Issue #44 disembunyikan sampai payload baru terverifikasi.`
-          : `Snapshot HTML lokal (${count} sampel) adalah fallback legacy dan bukan subset 556 accepted Issue #44. Analisis Issue #44 disembunyikan sampai API terhubung ke warehouse survei yang sesuai.`;
+          : `Snapshot HTML lokal (${count} sampel) adalah fallback legacy, bukan data accepted yang tervalidasi. Analisis Issue #44 disembunyikan sampai API terhubung ke warehouse survei terbaru.`;
         setIssue44DataAvailability(false, issue44Warning);
         if (CURRENT_DATA_SOURCE === 'api') {
           const label = apiPayloadApplied
@@ -535,17 +579,19 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       const maxPrice = Number(document.getElementById('filterHargaMax').value);
       const facility = document.getElementById('filterFasilitas').value;
 
-      FILTERED_RECORDS = ALL_RECORDS.filter(r => {
-        if (kec !== 'ALL' && r.kecamatan !== kec) return false;
-        if (kat !== 'ALL' && normalizeCategory(r.kategori_penghuni) !== kat) return false;
-        if (jenisKos !== 'ALL' && String(r.jenis_kos || '').toLowerCase() !== jenisKos) return false;
-        if (per !== 'ALL' && r.sewa_tahunan_bulanan !== per) return false;
-        if (tahun !== 'ALL' && String(r.tahun_mulai_sewa) !== tahun) return false;
-        if (document.getElementById('filterHargaMin').value !== '' && r.harga_bulanan_norm < minPrice) return false;
-        if (document.getElementById('filterHargaMax').value !== '' && r.harga_bulanan_norm > maxPrice) return false;
-        if (!matchesFacilityFilter(r, facility)) return false;
-        return true;
-      });
+      const filters = {
+        kec,
+        kat,
+        jenisKos,
+        per,
+        tahun,
+        minPrice,
+        maxPrice,
+        facility,
+        minPriceActive: document.getElementById('filterHargaMin').value !== '',
+        maxPriceActive: document.getElementById('filterHargaMax').value !== ''
+      };
+      FILTERED_RECORDS = ALL_RECORDS.filter(r => matchesGlobalFilters(r, filters));
 
       document.getElementById('filteredCount').textContent = FILTERED_RECORDS.length;
       document.getElementById('totalCount').textContent = ALL_RECORDS.length;
@@ -563,6 +609,18 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       setupPlotDownloads();
       if (!document.getElementById('tab4').classList.contains('hidden') && LEAFLET_MAP) initOrUpdateMap();
       scheduleSummaryRefresh();
+    }
+
+    function matchesGlobalFilters(r, filters) {
+      if (filters.kec !== 'ALL' && r.kecamatan !== filters.kec) return false;
+      if (filters.kat !== 'ALL' && normalizeCategory(r.kategori_penghuni) !== filters.kat) return false;
+      if (filters.jenisKos !== 'ALL' && String(r.jenis_kos || '').toLowerCase() !== filters.jenisKos) return false;
+      if (filters.per !== 'ALL' && r.sewa_tahunan_bulanan !== filters.per) return false;
+      if (filters.tahun !== 'ALL' && String(r.tahun_mulai_sewa) !== filters.tahun) return false;
+      if (filters.minPriceActive && r.harga_bulanan_norm < filters.minPrice) return false;
+      if (filters.maxPriceActive && r.harga_bulanan_norm > filters.maxPrice) return false;
+      if (!matchesFacilityFilter(r, filters.facility)) return false;
+      return true;
     }
 
     function resetGlobalFilter() {
@@ -681,7 +739,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       const prices = validPriceRows.map(r => positiveFiniteNumber(r.harga_bulanan_norm));
       const allPrices = ALL_RECORDS.map(r => positiveFiniteNumber(r.harga_bulanan_norm)).filter(price => price !== null);
       const years = rows.map(r => Number(String(r.tahun_mulai_sewa).match(/\d{4}/)?.[0])).filter(Number.isFinite);
-
            const fmtPct = (v) => Math.abs(v).toFixed(1) + '%';
                const rp = (v) => fmtRp(v).replace(/\s/g, '&nbsp;');
       const chip = (cls, html) => `<span class="kpi-chip ${cls}">${html}</span>`;
@@ -2781,7 +2838,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
     const TABLE_STATES = new WeakMap();
 
     window.addEventListener('DOMContentLoaded', () => {
-      setIssue44DataAvailability(false, 'Analisis Issue #44 menunggu verifikasi 556 baris accepted dari API.');
+      setIssue44DataAvailability(false, 'Analisis Issue #44 menunggu verifikasi dataset accepted aktif dari API.');
       setDataSourceStatus('Snapshot HTML · memeriksa API', `Snapshot HTML · ${ALL_RECORDS.length} sampel`, 'Memeriksa API data. Snapshot tertanam ditampilkan sementara.', 'offline');
       try {
         if (localStorage.getItem('tobakost-sidebar-collapsed') === '1') document.body.classList.add('sidebar-collapsed');

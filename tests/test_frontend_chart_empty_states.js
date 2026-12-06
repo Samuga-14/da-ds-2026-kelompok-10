@@ -64,7 +64,10 @@ function createContext() {
 
 function setRows(context, rows) {
   context.rowsForTest = rows;
-  vm.runInContext('ALL_RECORDS = rowsForTest; FILTERED_RECORDS = rowsForTest;', context);
+  vm.runInContext(
+    'ALL_RECORDS = rowsForTest; FILTERED_RECORDS = rowsForTest;',
+    context
+  );
 }
 
 function chartRow(overrides = {}) {
@@ -97,6 +100,28 @@ function chartRow(overrides = {}) {
   };
 }
 
+function activeRows(count) {
+  return Array.from({ length: count }, (_, index) =>
+    chartRow({
+      id_kost: `TOBA_${String(index + 1).padStart(3, '0')}`,
+      kode_unit_kos: `KOS_${String(index + 1).padStart(3, '0')}`
+    })
+  );
+}
+
+function activeMetadata(records) {
+  return {
+    status: 'ok',
+    dataset_id: 'survey_clean_v1',
+    source_raw_file: 'SurveyKosTobaNew.csv',
+    raw_rows: 594,
+    staging_rows: 569,
+    accepted_rows: records.length,
+    rejected_rows: 569 - records.length,
+    records
+  };
+}
+
 test('chart containers and Issue 44 status elements are unique in the HTML', () => {
   for (const id of chartIds) {
     assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `${id} is declared once`);
@@ -106,6 +131,8 @@ test('chart containers and Issue 44 status elements are unique in the HTML', () 
   for (const id of [
     'issue44GeographyUnavailable',
     'issue44FactorsUnavailable',
+    'issue44GeographyProvenance',
+    'issue44FactorsProvenance',
     'plotTipeTarifNote'
   ]) {
     assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `${id} is declared once`);
@@ -166,20 +193,54 @@ test('district and village price summaries render from the filtered records', ()
   assert.equal(elements.get('kpiKecamatanCount').textContent, '2');
 });
 
-test('Issue 44 analysis panels require the verified accepted dataset', () => {
+test('Overview and Issue 44 charts use the same active accepted rows', () => {
+  const { context, elements, calls } = createContext();
+  const rows = [
+    chartRow({ id_kost: 'I44_1', kode_unit_kos: 'I44_U1', kecamatan: 'Balige', harga_bulanan_norm: 300000 }),
+    chartRow({ id_kost: 'I44_2', kode_unit_kos: 'I44_U2', kecamatan: 'Balige', harga_bulanan_norm: 700000 })
+  ];
+  setRows(context, rows);
+
+  context.renderTab1();
+  assert.equal(elements.get('kpiTotalUnit').textContent, '2 Unit');
+  assert.equal(elements.get('kpiMedianHarga').textContent, 'Rp 500.000');
+  const districtChart = calls.find(call => call.id === 'plotKecamatanBar');
+  assert.deepEqual(Array.from(districtChart.data[0].x), ['Balige']);
+  assert.equal(districtChart.data[0].y[0], 500000);
+
+  context.renderTab2();
+  const treemap = calls.find(call => call.id === 'plotTreemapWilayah');
+  assert.equal(treemap.data[0].values[0], 2);
+});
+
+test('Issue 44 validation follows active metadata counts, not the retired 556-row snapshot', () => {
   const { context, elements } = createContext();
-  const acceptedRows = Array.from({ length: 556 }, () =>
-    chartRow({ accepted_for_analysis: 1 })
+  const acceptedRows = activeRows(557);
+  const metadata = activeMetadata(acceptedRows);
+  assert.equal(context.getIssue44DatasetWarning(metadata, acceptedRows), '');
+
+  const smallAcceptedCohort = activeRows(2);
+  assert.equal(
+    context.getIssue44DatasetWarning(activeMetadata(smallAcceptedCohort), smallAcceptedCohort),
+    '',
+    'the cohort gate uses verified metadata rather than a hard-coded row count'
   );
-  assert.equal(context.getIssue44DatasetWarning(acceptedRows), '');
+
   assert.match(
-    context.getIssue44DatasetWarning(Array.from({ length: 600 }, () => chartRow())),
-    /menerima 600 baris/
+    context.getIssue44DatasetWarning({ ...metadata, records: activeRows(600) }, acceptedRows),
+    /API mengirim 600 baris, tetapi metadata mencatat 557 accepted/
   );
 
   acceptedRows[0].accepted_for_analysis = 0;
-  assert.match(context.getIssue44DatasetWarning(acceptedRows), /tidak mengirim 556 baris accepted/);
-  assert.match(context.getIssue44DatasetWarning(acceptedRows.slice(1)), /harus menyediakan 556 baris/);
+  assert.match(context.getIssue44DatasetWarning(metadata, acceptedRows), /tidak mengirim seluruh baris accepted/);
+  assert.match(
+    context.getIssue44DatasetWarning({ ...metadata, records: acceptedRows.slice(1) }, acceptedRows),
+    /API mengirim 556 baris, tetapi metadata mencatat 557 accepted/
+  );
+  assert.match(
+    context.getIssue44DatasetWarning({ ...metadata, staging_rows: 594, accepted_rows: 581, rejected_rows: 12 }, acceptedRows),
+    /jumlah pada metadata raw, staging, accepted, dan rejected tidak konsisten/
+  );
 
   context.setIssue44DataAvailability(false, 'Snapshot legacy; bukan analisis Issue #44.');
   assert.equal(elements.get('issue44KecamatanChart').classList.contains('hidden'), true);
@@ -190,10 +251,12 @@ test('Issue 44 analysis panels require the verified accepted dataset', () => {
   assert.equal(elements.get('issue44KecamatanChart').classList.contains('hidden'), false);
   assert.equal(elements.get('issue44FactorPanels').classList.contains('hidden'), false);
   assert.equal(elements.get('issue44FactorsUnavailable').classList.contains('hidden'), true);
+  assert.equal(elements.get('issue44GeographyProvenance').classList.contains('hidden'), false);
 });
 
 test('API source status stays accurate when processing fails after records are loaded', async () => {
-  const records = Array.from({ length: 556 }, () => chartRow());
+  const records = activeRows(557);
+  const issue44Snapshot = activeMetadata(records);
   const createApiContext = () => {
     const dashboard = createContext();
     dashboard.context.TobaKostApi = {
@@ -202,6 +265,14 @@ test('API source status stays accurate when processing fails after records are l
           ok: true,
           async json() {
             return { records };
+          }
+        };
+      },
+      async issue44() {
+        return {
+          ok: true,
+          async json() {
+            return issue44Snapshot;
           }
         };
       }
@@ -214,7 +285,7 @@ test('API source status stays accurate when processing fails after records are l
 
   const successful = createApiContext();
   await successful.context.syncWithBackendApi();
-  assert.equal(successful.elements.get('apiBadge').textContent, 'SQLite API · 556 sampel');
+  assert.equal(successful.elements.get('apiBadge').textContent, 'SQLite API · 557 sampel');
   assert.equal(successful.elements.get('issue44KecamatanChart').classList.contains('hidden'), false);
 
   const failedAfterPayload = createApiContext();
@@ -223,7 +294,7 @@ test('API source status stays accurate when processing fails after records are l
   };
   await failedAfterPayload.context.syncWithBackendApi();
   assert.equal(failedAfterPayload.elements.get('apiBadge').textContent, 'API error · data API');
-  assert.match(failedAfterPayload.elements.get('dataSourceText').textContent, /SQLite API · 556 sampel/);
+  assert.match(failedAfterPayload.elements.get('dataSourceText').textContent, /SQLite API · 557 sampel/);
   assert.match(failedAfterPayload.elements.get('apiFallbackNotice').textContent, /data API.*tetap digunakan/i);
   assert.doesNotMatch(failedAfterPayload.elements.get('apiFallbackNotice').textContent, /snapshot HTML lokal/i);
   assert.equal(failedAfterPayload.elements.get('issue44KecamatanChart').classList.contains('hidden'), true);
@@ -239,6 +310,32 @@ test('API source status stays accurate when processing fails after records are l
   assert.equal(offline.elements.get('apiBadge').textContent, 'API offline · snapshot lokal');
   assert.match(offline.elements.get('apiFallbackNotice').textContent, /snapshot HTML lokal/i);
   assert.equal(offline.elements.get('issue44FactorPanels').classList.contains('hidden'), true);
+});
+
+test('Active accepted endpoint failure does not replace the API source or expose analysis panels', async () => {
+  const dashboard = createContext();
+  const records = activeRows(557);
+  dashboard.context.TobaKostApi = {
+    async analytics() {
+      return {
+        ok: true,
+        async json() {
+          return { records };
+        }
+      };
+    },
+    async issue44() {
+      return { ok: false, status: 500 };
+    }
+  };
+  dashboard.context.populateGlobalFilterOptions = () => {};
+  dashboard.context.applyGlobalFilter = () => {};
+  dashboard.context.runPredictionCalculator = async () => {};
+
+  await dashboard.context.syncWithBackendApi();
+  assert.equal(dashboard.elements.get('apiBadge').textContent, 'SQLite API · 557 sampel');
+  assert.equal(dashboard.elements.get('issue44FactorPanels').classList.contains('hidden'), true);
+  assert.match(dashboard.elements.get('issue44FactorsUnavailable').textContent, /kohort accepted aktif tidak dapat diverifikasi/);
 });
 
 test('treemap, period, year, and floor charts handle empty then valid data', () => {
