@@ -538,6 +538,40 @@
           <div id="plotScatterJarakEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
       </div>
+
+      <div class="card-dark space-y-4" aria-labelledby="issue30DistanceAnalysisTitle">
+        <div>
+          <h3 id="issue30DistanceAnalysisTitle" class="text-base font-semibold text-white">Analisis 7 Jarak Fasilitas terhadap Tarif Sewa</h3>
+          <p class="text-xs text-slate-400 mt-1">
+            Analisis menggunakan unit dengan <code>accepted_for_analysis = 1</code>.
+            Grafik merupakan snapshot laporan dan tidak berubah mengikuti filter global dashboard.
+          </p>
+        </div>
+        <div class="grid grid-cols-1 gap-5">
+          <figure class="rounded-lg bg-white p-2">
+            <img
+              class="w-full h-auto rounded"
+              src="/reports/figures/issue-30/01_korelasi_spearman_7_jarak_meter.png"
+              alt="Grafik korelasi Spearman antara tujuh jarak fasilitas dalam meter dan tarif sewa bulanan."
+              loading="lazy"
+            />
+            <figcaption class="px-2 py-2 text-sm text-slate-700">
+              Korelasi Spearman: arah negatif berarti jarak yang lebih jauh cenderung berkaitan dengan tarif lebih rendah; arah positif berarti sebaliknya. Korelasi tidak menunjukkan sebab-akibat.
+            </figcaption>
+          </figure>
+          <figure class="rounded-lg bg-white p-2">
+            <img
+              class="w-full h-auto rounded"
+              src="/reports/figures/issue-30/02_tarif_berdasarkan_klasifikasi_jarak.png"
+              alt="Perbandingan median tarif bulanan menurut empat klasifikasi jarak untuk tujuh fasilitas."
+              loading="lazy"
+            />
+            <figcaption class="px-2 py-2 text-sm text-slate-700">
+              Median tarif bulanan menurut klasifikasi jarak ke tujuh tujuan; garis menunjukkan rentang kuartil pertama hingga ketiga.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
     </section>
 
     <!-- HALAMAN 5 -->
