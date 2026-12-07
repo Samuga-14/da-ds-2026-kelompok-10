@@ -2251,7 +2251,10 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       }).join('');
     }
 
+    let predictionRequestId = 0;
+
     async function runPredictionCalculator() {
+      const requestId = ++predictionRequestId;
       const payload = {
         algorithm: document.getElementById('predAlgo').value,
         luas_kamar_m2: Number(document.getElementById('predLuas').value || 12),
@@ -2268,12 +2271,15 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       };
 
       const errorEl = document.getElementById('predictionError');
+      const loadingEl = document.getElementById('predictionLoading');
       errorEl.classList.add('hidden');
+      loadingEl.classList.remove('hidden');
       try {
         const res = await TobaKostApi.predict(payload);
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || `API prediksi merespons HTTP ${res.status}`);
         if (data.status === 'error') throw new Error(data.message || 'Model tidak dapat membuat prediksi.');
+        if (requestId !== predictionRequestId) return;
         updatePredictionUi(data);
         if (data.status === 'partial') {
           const selected = data.all_predictions?.[data.selected_algorithm];
@@ -2283,6 +2289,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
           errorEl.classList.remove('hidden');
         }
       } catch (e) {
+        if (requestId !== predictionRequestId) return;
         document.getElementById('outPredBulanan').textContent = 'Prediksi tidak tersedia';
         document.getElementById('outPredRange').textContent = '';
         document.getElementById('outPredTahunan').textContent = '';
@@ -2292,6 +2299,8 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         errorEl.textContent = `Tidak dapat menghubungi model. Pastikan server berjalan, lalu coba lagi. Detail: ${e.message}`;
         errorEl.classList.remove('hidden');
         console.warn('Permintaan prediksi gagal.', e);
+      } finally {
+        if (requestId === predictionRequestId) loadingEl.classList.add('hidden');
       }
     }
 
