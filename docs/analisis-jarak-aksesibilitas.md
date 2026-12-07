@@ -2,6 +2,9 @@
 
 Issue #30 / #20-B — analisis eksploratif; korelasi tidak membuktikan sebab-akibat.
 
+- **Visualisasi interaktif:** [Korelasi Spearman](../reports/figures/issue-30/01_korelasi_spearman_7_jarak_meter.html) · [Perbandingan tarif](../reports/figures/issue-30/02_tarif_berdasarkan_klasifikasi_jarak.html)
+- Grafik HTML memuat Plotly dari CDN; koneksi internet diperlukan saat membuka visualisasi.
+
 ## Data dan metode
 
 - **Sumber:** `data/staging/survey_clean_v1.csv` (keluaran normalisasi proyek).
@@ -37,7 +40,7 @@ Issue #30 / #20-B — analisis eksploratif; korelasi tidak membuktikan sebab-aki
 | `jarak_pasar_minimarket_m` (Pasar / minimarket) | 557 | 600 | +0.1405 | 0.000881944 | Korelasi lemah; jarak yang lebih jauh cenderung terkait dengan tarif lebih tinggi; signifikan secara statistik pada ambang 0,05 (p belum dikoreksi). |
 | `jarak_fasilitas_kesehatan_m` (Fasilitas kesehatan) | 557 | 1,000 | +0.1827 | 1.43151e-05 | Korelasi lemah; jarak yang lebih jauh cenderung terkait dengan tarif lebih tinggi; signifikan secara statistik pada ambang 0,05 (p belum dikoreksi). |
 
-![Korelasi Spearman tujuh jarak dalam meter](../reports/figures/issue-30/01_korelasi_spearman_7_jarak_meter.png)
+[Buka grafik interaktif korelasi Spearman tujuh jarak dalam meter](../reports/figures/issue-30/01_korelasi_spearman_7_jarak_meter.html)
 
 Korelasi negatif berarti jarak yang lebih jauh cenderung berpasangan dengan tarif lebih rendah; korelasi positif berarti jarak lebih jauh cenderung berpasangan dengan tarif lebih tinggi. Hubungan ini tidak mengisolasi pengaruh jarak dari lokasi, fasilitas, tipe penyewa, maupun faktor lain.
 
@@ -45,7 +48,7 @@ Korelasi negatif berarti jarak yang lebih jauh cenderung berpasangan dengan tari
 
 Setiap tabel menyajikan jumlah unit, median, rata-rata, dan rentang kuartil tarif pada empat klasifikasi. Kategori dengan nol sampel tetap dicantumkan sebagai `n=0`; data tanpa klasifikasi valid tidak masuk ke perbandingan kategori.
 
-![Tarif menurut klasifikasi jarak untuk tujuh tujuan](../reports/figures/issue-30/02_tarif_berdasarkan_klasifikasi_jarak.png)
+[Buka grafik interaktif perbandingan tarif menurut klasifikasi jarak untuk tujuh tujuan](../reports/figures/issue-30/02_tarif_berdasarkan_klasifikasi_jarak.html)
 
 ### Jalan raya utama (`klasifikasi_jarak_jalan_raya`)
 
@@ -126,7 +129,7 @@ Record accepted tanpa klasifikasi yang cocok: **0**.
 
 ## Pemeriksaan klaster Sitoluama
 
-Sebanyak **73** baris accepted berlokasi di desa/kelurahan yang memuat nama Sitoluama; sisanya **484**. Statistik ini adalah pemeriksaan deskriptif, bukan bukti bahwa klaster menyebabkan pola korelasi.
+Sebanyak **73** baris accepted berlokasi di desa/kelurahan yang memuat nama Sitoluama; sisanya **484**. Pemeriksaan ini menelaah pola pada `jarak_fasilitas_kesehatan_m` ($\rho = +0,1827$), `jarak_pasar_minimarket_m` ($\rho = +0,1405$), dan `jarak_pusat_kota_m` ($\rho = +0,1230$). Statistik ini adalah pemeriksaan deskriptif, bukan bukti bahwa klaster menyebabkan pola korelasi.
 
 | Kelompok | n | Median tarif/bulan | Median jarak kampus (m) | Median jarak pasar (m) | Median jarak kesehatan (m) |
 |---|---:|---:|---:|---:|---:|
@@ -149,7 +152,7 @@ Perubahan koefisien setelah subset Sitoluama dikeluarkan dapat menunjukkan sensi
 
 ## Kesimpulan
 
-Korelasi absolut terbesar pada data ini adalah `jarak_jalan_raya_m` (ρ=-0.2476, n=557, p=3.15e-09). Interpretasi arah: Korelasi lemah; jarak yang lebih jauh cenderung terkait dengan tarif lebih rendah (atau jarak lebih dekat dengan tarif lebih tinggi); signifikan secara statistik pada ambang 0,05 (p belum dikoreksi). Temuan ini bersifat asosiasional dan tidak menunjukkan bahwa jarak menyebabkan perubahan tarif.
+Korelasi absolut terbesar pada data ini adalah `jarak_jalan_raya_m` ($\rho = -0,2476$, n=557, p=3.15e-09). Interpretasi arah: Korelasi lemah; jarak yang lebih jauh cenderung terkait dengan tarif lebih rendah (atau jarak lebih dekat dengan tarif lebih tinggi); signifikan secara statistik pada ambang 0,05 (p belum dikoreksi). Temuan ini bersifat asosiasional dan tidak menunjukkan bahwa jarak menyebabkan perubahan tarif.
 
 Ringkasan ini tidak menetapkan efek kausal. Kesimpulan dibatasi pada data accepted yang tersedia; perbedaan komposisi kecamatan, kualitas fasilitas, tujuan penyewa, dan variabel lain dapat berhubungan dengan jarak sekaligus tarif.
 
@@ -157,4 +160,4 @@ Ringkasan ini tidak menetapkan efek kausal. Kesimpulan dibatasi pada data accept
 
 - Skrip: `reports/analisis_jarak_meter.py`
 - Ringkasan terstruktur: `reports/figures/issue-30/ringkasan_jarak_meter.json`
-- Gambar: `reports/figures/issue-30/`
+- Visualisasi interaktif: `reports/figures/issue-30/`
