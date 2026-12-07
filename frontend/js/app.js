@@ -91,6 +91,82 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       notice.className = message ? `api-notice api-notice-${status}` : 'api-notice hidden';
     }
 
+    let CURRENT_DATA_SOURCE = 'snapshot';
+    const ISSUE44_REQUIRED_FIELDS = [
+      'kecamatan',
+      'desa_kelurahan',
+      'kategori_penghuni',
+      'luas_kamar_m2',
+      'kategori_lantai',
+      'periode_sewa',
+      'harga_bulanan_norm'
+    ];
+
+    function getIssue44DatasetWarning(snapshot, currentRecords) {
+      if (!snapshot || snapshot.dataset_id !== 'survey_clean_v1' || !snapshot.source_raw_file) {
+        return 'Analisis Issue #44 disembunyikan: API tidak mengidentifikasi dataset aktif.';
+      }
+      const { raw_rows: rawRows, staging_rows: stagingRows, accepted_rows: acceptedRows, rejected_rows: rejectedRows } = snapshot;
+      if (
+        ![rawRows, stagingRows, acceptedRows, rejectedRows].every(Number.isInteger) ||
+        rawRows < stagingRows ||
+        stagingRows !== acceptedRows + rejectedRows
+      ) {
+        return 'Analisis Issue #44 disembunyikan: jumlah pada metadata raw, staging, accepted, dan rejected tidak konsisten.';
+      }
+      const records = snapshot.records;
+      if (!Array.isArray(records) || records.length !== acceptedRows) {
+        const count = Array.isArray(records) ? records.length : 0;
+        return `Analisis Issue #44 disembunyikan: API mengirim ${count} baris, tetapi metadata mencatat ${acceptedRows} accepted.`;
+      }
+      if (!Array.isArray(currentRecords) || currentRecords.length !== records.length) {
+        return 'Analisis Issue #44 disembunyikan: jumlah data analisis tidak sama dengan Overview.';
+      }
+
+      const recordIds = records.map(record => String(record.id_kost || ''));
+      const currentIds = currentRecords.map(record => String(record.id_kost || ''));
+      if (
+        recordIds.some(id => !id) ||
+        new Set(recordIds).size !== recordIds.length ||
+        new Set(currentIds).size !== currentIds.length ||
+        recordIds.some(id => !currentIds.includes(id))
+      ) {
+        return 'Analisis Issue #44 disembunyikan: baris accepted berbeda dari data Overview.';
+      }
+
+      const allRowsAcceptedAndComplete = records.every(record =>
+        Number(record.accepted_for_analysis) === 1 &&
+        ISSUE44_REQUIRED_FIELDS.every(field =>
+          record[field] !== null &&
+          record[field] !== undefined &&
+          String(record[field]).trim() !== ''
+        ) &&
+        Number.isFinite(Number(record.harga_bulanan_norm)) &&
+        Number(record.harga_bulanan_norm) > 0
+      );
+      return allRowsAcceptedAndComplete
+        ? ''
+        : 'Analisis Issue #44 disembunyikan: API tidak mengirim seluruh baris accepted dengan variabel analisis lengkap.';
+    }
+
+    function setIssue44DataAvailability(isAvailable, message, metadata = null) {
+      ['issue44KecamatanChart', 'issue44KecamatanTable', 'issue44VillageTable']
+        .forEach(id => document.getElementById(id).classList.toggle('hidden', !isAvailable));
+      document.getElementById('issue44FactorPanels').classList.toggle('hidden', !isAvailable);
+      ['issue44GeographyUnavailable', 'issue44FactorsUnavailable'].forEach(id => {
+        const notice = document.getElementById(id);
+        notice.textContent = message;
+        notice.classList.toggle('hidden', isAvailable);
+      });
+      ['issue44GeographyProvenance', 'issue44FactorsProvenance'].forEach(id => {
+        const provenance = document.getElementById(id);
+        provenance.classList.toggle('hidden', !isAvailable);
+        if (isAvailable && metadata) {
+          provenance.textContent = `Dataset aktif ${metadata.source_raw_file}: ${metadata.raw_rows} raw, ${metadata.staging_rows} staging, ${metadata.accepted_rows} accepted digunakan oleh Overview dan analisis Issue #44.`;
+        }
+      });
+    }
+
     function linearTrend(rows, xKey, yKey) {
       const points = rows
         .map(row => ({
@@ -115,6 +191,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
 
     async function syncWithBackendApi() {
       let apiResponded = false;
+      let apiPayloadApplied = false;
       setApiLoading(true);
       setApiFallbackNotice('', '');
       try {
@@ -136,6 +213,22 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         if (!fresh || !Array.isArray(fresh.records)) throw new Error('Respons API tidak berisi daftar records yang valid.');
         APP_PAYLOAD = fresh;
         ALL_RECORDS = fresh.records;
+        CURRENT_DATA_SOURCE = 'api';
+        apiPayloadApplied = true;
+        try {
+          const issue44Response = await TobaKostApi.issue44();
+          if (!issue44Response.ok) {
+            throw new Error(`Endpoint snapshot Issue #44 merespons HTTP ${issue44Response.status}.`);
+          }
+          const issue44Data = await issue44Response.json();
+          const issue44Warning = getIssue44DatasetWarning(issue44Data, ALL_RECORDS);
+          if (issue44Warning) throw new Error(issue44Warning);
+          setIssue44DataAvailability(true, '', issue44Data);
+        } catch (issue44Error) {
+          const detail = issue44Error instanceof Error ? issue44Error.message : String(issue44Error);
+          setIssue44DataAvailability(false, `Analisis Issue #44 disembunyikan: kohort accepted aktif tidak dapat diverifikasi (${detail}).`);
+          console.error('Kohort accepted aktif tidak tersedia atau tidak valid; panel analisis disembunyikan.', issue44Error);
+        }
         populateGlobalFilterOptions();
         const bestAlgorithm = fresh.best_algorithm || Object.entries(fresh.metrics || {})
           .sort((a, b) => a[1].MAE - b[1].MAE)[0]?.[0];
@@ -155,13 +248,32 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       } catch (e) {
         const count = ALL_RECORDS.length;
         const detail = e instanceof Error ? e.message : String(e);
-        if (apiResponded) {
+        const issue44Warning = CURRENT_DATA_SOURCE === 'api'
+          ? apiPayloadApplied
+            ? `Payload API diterima; data API (${count} sampel) tetap digunakan, tetapi pemrosesan lanjutan gagal. Analisis Issue #44 disembunyikan karena validitas pemrosesan tidak dapat dipastikan.`
+            : `Pembaruan API gagal; data API sebelumnya (${count} sampel) tetap digunakan. Analisis Issue #44 disembunyikan sampai payload baru terverifikasi.`
+          : `Snapshot HTML lokal (${count} sampel) adalah fallback legacy, bukan data accepted yang tervalidasi. Analisis Issue #44 disembunyikan sampai API terhubung ke warehouse survei terbaru.`;
+        setIssue44DataAvailability(false, issue44Warning);
+        if (CURRENT_DATA_SOURCE === 'api') {
+          const label = apiPayloadApplied
+            ? 'API error · data API'
+            : 'API refresh error · data API sebelumnya';
+          const sourceLabel = apiPayloadApplied
+            ? `SQLite API · ${count} sampel · pemrosesan gagal`
+            : `SQLite API · ${count} sampel · data sebelumnya digunakan`;
+          const notice = apiPayloadApplied
+            ? `API mengirim payload baru dan data API (${count} sampel) tetap digunakan, tetapi proses dashboard lanjutan gagal (${detail}). Analisis Issue #44 disembunyikan sampai validitas pemrosesan dapat dipastikan.`
+            : `Pembaruan API gagal (${detail}). Dashboard tetap menggunakan data API sebelumnya (${count} sampel), bukan snapshot HTML lokal. Analisis Issue #44 disembunyikan sampai payload baru terverifikasi.`;
+          setDataSourceStatus(label, sourceLabel, detail, 'error');
+          setApiFallbackNotice('error', notice);
+          console.error('Pemrosesan atau pembaruan API gagal; mempertahankan data API yang sudah dimuat.', e);
+        } else if (apiResponded) {
           setDataSourceStatus('API error · snapshot lokal', `Snapshot HTML · ${count} sampel · API merespons`, detail, 'error');
-          setApiFallbackNotice('error', `API merespons tetapi data terbaru gagal dimuat (${detail}). Dashboard tetap menggunakan snapshot lokal (${count} sampel).`);
+          setApiFallbackNotice('error', `API merespons tetapi data terbaru gagal dimuat (${detail}). Dashboard umum tetap menggunakan snapshot HTML lokal (${count} sampel); data ini bukan hasil analisis Issue #44.`);
           console.error('API dapat dijangkau tetapi gagal memuat data terbaru.', e);
         } else {
           setDataSourceStatus('API offline · snapshot lokal', `Snapshot HTML · ${count} sampel · API offline`, detail, 'offline');
-          setApiFallbackNotice('offline', `API tidak dapat dihubungi (${detail}). Dashboard tetap menggunakan snapshot lokal (${count} sampel).`);
+          setApiFallbackNotice('offline', `API tidak dapat dihubungi (${detail}). Dashboard umum tetap menggunakan snapshot HTML lokal (${count} sampel); data ini bukan hasil analisis Issue #44.`);
           console.warn('API tidak dapat dijangkau; menampilkan snapshot HTML yang tertanam.', e);
         }
       } finally {
@@ -316,11 +428,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       emptyState.classList.toggle('hidden', !message);
     }
 
-    function clearSummaryApiKpis() {
-      ['kpiTotalKos', 'kpiValidPriceCount', 'kpiMinimumHarga', 'kpiMaximumHarga']
-        .forEach(id => { document.getElementById(id).textContent = '—'; });
-    }
-
     function updateSummaryKpis(summary) {
       const priceStatistics = summary.price_statistics;
       const counts = [summary.total_data, summary.total_kos, summary.valid_price_count];
@@ -349,11 +456,8 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       const priceText = value => value === null ? '—' : fmtRp(value);
       document.getElementById('kpiTotalUnit').textContent = `${countText(summary.total_data)} Unit`;
       document.getElementById('kpiTotalKos').textContent = `${countText(summary.total_kos)} unit`;
-      document.getElementById('kpiValidPriceCount').textContent = `${countText(summary.valid_price_count)} harga`;
       document.getElementById('kpiMeanHarga').textContent = priceText(priceStatistics.mean);
       document.getElementById('kpiMedianHarga').textContent = priceText(priceStatistics.median);
-      document.getElementById('kpiMinimumHarga').textContent = priceText(priceStatistics.minimum);
-      document.getElementById('kpiMaximumHarga').textContent = priceText(priceStatistics.maximum);
 
       const emptyMessage = summary.total_data === 0
         ? summary.message || 'Tidak ada observasi yang cocok dengan filter aktif.'
@@ -368,7 +472,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       clearTimeout(SUMMARY_FILTER_TIMER);
       setSummaryApiError('');
       setSummaryEmptyState('');
-      clearSummaryApiKpis();
       SUMMARY_FILTER_TIMER = setTimeout(async () => {
         try {
           const response = await TobaKostApi.summary(getSummaryFilters());
@@ -393,7 +496,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         } catch (error) {
           if (requestId === SUMMARY_REQUEST_ID) {
             setSummaryApiError(
-              'Ringkasan API gagal dimuat untuk filter aktif. Statistik unit unik dan harga valid dikosongkan; KPI lokal tetap mengikuti filter.'
+              'Ringkasan API gagal dimuat untuk filter aktif. KPI tetap menampilkan perhitungan lokal dari data terfilter.'
             );
             console.warn('API ringkasan tidak tersedia; KPI lokal tetap mengikuti filter aktif.', error);
           }
@@ -476,17 +579,19 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       const maxPrice = Number(document.getElementById('filterHargaMax').value);
       const facility = document.getElementById('filterFasilitas').value;
 
-      FILTERED_RECORDS = ALL_RECORDS.filter(r => {
-        if (kec !== 'ALL' && r.kecamatan !== kec) return false;
-        if (kat !== 'ALL' && normalizeCategory(r.kategori_penghuni) !== kat) return false;
-        if (jenisKos !== 'ALL' && String(r.jenis_kos || '').toLowerCase() !== jenisKos) return false;
-        if (per !== 'ALL' && r.sewa_tahunan_bulanan !== per) return false;
-        if (tahun !== 'ALL' && String(r.tahun_mulai_sewa) !== tahun) return false;
-        if (document.getElementById('filterHargaMin').value !== '' && r.harga_bulanan_norm < minPrice) return false;
-        if (document.getElementById('filterHargaMax').value !== '' && r.harga_bulanan_norm > maxPrice) return false;
-        if (!matchesFacilityFilter(r, facility)) return false;
-        return true;
-      });
+      const filters = {
+        kec,
+        kat,
+        jenisKos,
+        per,
+        tahun,
+        minPrice,
+        maxPrice,
+        facility,
+        minPriceActive: document.getElementById('filterHargaMin').value !== '',
+        maxPriceActive: document.getElementById('filterHargaMax').value !== ''
+      };
+      FILTERED_RECORDS = ALL_RECORDS.filter(r => matchesGlobalFilters(r, filters));
 
       document.getElementById('filteredCount').textContent = FILTERED_RECORDS.length;
       document.getElementById('totalCount').textContent = ALL_RECORDS.length;
@@ -504,6 +609,18 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       setupPlotDownloads();
       if (!document.getElementById('tab4').classList.contains('hidden') && LEAFLET_MAP) initOrUpdateMap();
       scheduleSummaryRefresh();
+    }
+
+    function matchesGlobalFilters(r, filters) {
+      if (filters.kec !== 'ALL' && r.kecamatan !== filters.kec) return false;
+      if (filters.kat !== 'ALL' && normalizeCategory(r.kategori_penghuni) !== filters.kat) return false;
+      if (filters.jenisKos !== 'ALL' && String(r.jenis_kos || '').toLowerCase() !== filters.jenisKos) return false;
+      if (filters.per !== 'ALL' && r.sewa_tahunan_bulanan !== filters.per) return false;
+      if (filters.tahun !== 'ALL' && String(r.tahun_mulai_sewa) !== filters.tahun) return false;
+      if (filters.minPriceActive && r.harga_bulanan_norm < filters.minPrice) return false;
+      if (filters.maxPriceActive && r.harga_bulanan_norm > filters.maxPrice) return false;
+      if (!matchesFacilityFilter(r, filters.facility)) return false;
+      return true;
     }
 
     function resetGlobalFilter() {
@@ -621,13 +738,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       const validPriceRows = rows.filter(r => positiveFiniteNumber(r.harga_bulanan_norm) !== null);
       const prices = validPriceRows.map(r => positiveFiniteNumber(r.harga_bulanan_norm));
       const allPrices = ALL_RECORDS.map(r => positiveFiniteNumber(r.harga_bulanan_norm)).filter(price => price !== null);
-      const desaSet = new Set(rows.map(r => r.desa_kelurahan));
-      const bulananRows = rows.filter(r => r.sewa_tahunan_bulanan === 'bulanan').map(r => r.harga_sewa);
-      const tahunanRows = rows.filter(r => r.sewa_tahunan_bulanan === 'tahunan').map(r => r.harga_sewa);
-      const kmPct = rows.length ? (rows.filter(r => r.tipe_kamar_mandi === 'dalam').length / rows.length * 100).toFixed(1) : 0;
-      const wifiPct = rows.length ? (rows.filter(r => r.wifi_non_wifi === 'wifi').length / rows.length * 100).toFixed(1) : 0;
       const years = rows.map(r => Number(String(r.tahun_mulai_sewa).match(/\d{4}/)?.[0])).filter(Number.isFinite);
-
            const fmtPct = (v) => Math.abs(v).toFixed(1) + '%';
                const rp = (v) => fmtRp(v).replace(/\s/g, '&nbsp;');
       const chip = (cls, html) => `<span class="kpi-chip ${cls}">${html}</span>`;
@@ -640,20 +751,18 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         return s[lo] + (s[hi] - s[lo]) * (i - lo);
       };
       const setHtml = (id, html) => { document.getElementById(id).innerHTML = html; };
-      const kecSet = new Set(rows.map(r => r.kecamatan));
-      const acPct = rows.length ? (rows.filter(r => r.ac_non_ac === 'ac').length / rows.length * 100).toFixed(1) : 0;
-      const tahunanNorm = rows
-        .filter(r => r.sewa_tahunan_bulanan === 'tahunan')
-        .map(r => positiveFiniteNumber(r.harga_bulanan_norm))
-        .filter(price => price !== null);
-      const sharePct = ALL_RECORDS.length ? (rows.length / ALL_RECORDS.length * 100).toFixed(0) : 0;
+      const unitCodes = new Set(rows
+        .map(row => row.kode_unit_kos)
+        .filter(code => code !== null && code !== undefined));
+      const kecSet = new Set(rows
+        .map(row => String(row.kecamatan ?? '').trim())
+        .filter(Boolean));
 
-      // KPI 1: total sampel
+      // Core KPIs use the filtered rows; unit codes and districts are counted distinctly.
       document.getElementById('kpiTotalUnit').textContent = `${rows.length} Unit`;
-      setHtml('kpiSubDesa', rows.length
-        ? `Tersebar di ${desaSet.size} desa/kelurahan &middot; ${kecSet.size} kecamatan` +
-          (rows.length < ALL_RECORDS.length ? `<br/>${sharePct}% dari seluruh ${ALL_RECORDS.length} data` : '')
-        : 'Tidak ada sampel');
+      document.getElementById('kpiTotalKos').textContent = `${unitCodes.size} unit`;
+      document.getElementById('kpiKecamatanCount').textContent = `${kecSet.size}`;
+      setHtml('kpiSubDesa', rows.length ? 'Jumlah baris data pada filter aktif.' : 'Tidak ada observasi');
 
       // KPI 2 (utama): rata-rata tarif + pembanding median & seluruh data
       document.getElementById('kpiMeanHarga').textContent = prices.length ? fmtRp(mean(prices)) : '—';
@@ -676,17 +785,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       ? `Kisaran umum (P25-P75):<br/><strong>${rp(quant(prices, 0.25))} - ${rp(quant(prices, 0.75))}</strong><br/>Termurah ${rp(Math.min(...prices))}<br/>Termahal ${rp(Math.max(...prices))}`
         : 'Tidak ada sampel');
 
-      // KPI 4: sewa bulanan reguler + pembanding kontrak tahunan
-      document.getElementById('kpiMeanBulanan').textContent = bulananRows.length ? fmtRp(mean(bulananRows)) : '—';
-      document.getElementById('kpiMeanTahunan').textContent = tahunanRows.length ? `Kontrak Tahunan: ${fmtRp(mean(tahunanRows))} / thn` : 'Kontrak tahunan: —';
-      setHtml('kpiBulananCtx', rows.length
-        ? `${bulananRows.length} unit (${(bulananRows.length / rows.length * 100).toFixed(0)}%) berkontrak bulanan<br/>` +
-        (tahunanNorm.length ? `Kontrak tahunan setara <strong>${rp(mean(tahunanNorm))}</strong>/bln (${tahunanNorm.length} unit)` : 'Tidak ada kontrak tahunan')
-        : 'Tidak ada sampel');
-
-      // KPI 5: fasilitas
-      document.getElementById('kpiKmDalam').textContent = rows.length ? `${kmPct}%` : '—';
-      setHtml('kpiWifi', rows.length ? `Ber-Wi-Fi <strong>${wifiPct}%</strong> &middot; ber-AC <strong>${acPct}%</strong>` : 'Tidak ada sampel');
       document.getElementById('periodCakupan').textContent = years.length
         ? `Periode mulai sewa dalam data: ${Math.min(...years)}–${Math.max(...years)} · ${rows.length} sampel setelah filter`
         : `Tidak ada data periode untuk filter ini · ${rows.length} sampel`;
@@ -749,6 +847,42 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
           <td>${fmtRp(Math.max(...p))}</td>
         </tr>`;
       }).join('');
+
+      const villageGroups = new Map();
+      validPriceRows.forEach(row => {
+        const kecamatan = String(row.kecamatan ?? '').trim() || 'Tidak tercatat';
+        const desa = String(row.desa_kelurahan ?? '').trim() || 'Tidak tercatat';
+        const key = JSON.stringify([kecamatan, desa]);
+        if (!villageGroups.has(key)) villageGroups.set(key, { kecamatan, desa, prices: [] });
+        villageGroups.get(key).prices.push(positiveFiniteNumber(row.harga_bulanan_norm));
+      });
+      const villageSummaries = [...villageGroups.values()].map(group => ({
+        ...group,
+        mean: mean(group.prices),
+        median: median(group.prices),
+        minimum: Math.min(...group.prices),
+        maximum: Math.max(...group.prices)
+      })).sort((a, b) =>
+        a.kecamatan.localeCompare(b.kecamatan, 'id') ||
+        a.desa.localeCompare(b.desa, 'id')
+      );
+      const villageTbody = document.querySelector('#tableRingkasanDesa tbody');
+      const villageEmptyState = document.getElementById('tableRingkasanDesaEmpty');
+      villageEmptyState.textContent = villageSummaries.length
+        ? ''
+        : 'Tidak ada data harga valid untuk desa/kelurahan pada filter saat ini.';
+      villageEmptyState.classList.toggle('hidden', villageSummaries.length > 0);
+      villageTbody.innerHTML = villageSummaries.map(group => `
+        <tr>
+          <td class="font-semibold text-white">${group.kecamatan}</td>
+          <td>${group.desa}</td>
+          <td>${group.prices.length} unit</td>
+          <td>${fmtRp(group.mean)}</td>
+          <td>${fmtRp(group.median)}</td>
+          <td>${fmtRp(group.minimum)}</td>
+          <td>${fmtRp(group.maximum)}</td>
+        </tr>
+      `).join('');
     }
 
     function renderTab2() {
@@ -976,28 +1110,75 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         }), PLOTLY_CONFIG);
       }
 
-      const floors = [...new Set(validPriceRows
-        .map(r => finiteNumber(r.jumlah_lantai))
-        .filter(floor => Number.isFinite(floor) && floor > 0))]
-        .sort((a, b) => a - b);
-      const floorGroups = floors.map(floor => {
-        const floorRows = validPriceRows.filter(r => finiteNumber(r.jumlah_lantai) === floor);
-        return { floor, rows: floorRows };
+      const periodGroups = ['bulanan', 'tahunan'].map(period => {
+        const groupRows = validPriceRows.filter(row => row.sewa_tahunan_bulanan === period);
+        return {
+          period,
+          rows: groupRows,
+          median: groupRows.length ? chartMedian(groupRows.map(row => row.harga_bulanan_norm)) : null
+        };
+      }).filter(group => group.rows.length);
+      if (setPlotEmptyState(
+        'plotPeriodeSewa',
+        'plotPeriodeSewaEmpty',
+        periodGroups.length ? '' : 'Tidak ada harga valid untuk perbandingan periode sewa.'
+      )) {
+        Plotly.react('plotPeriodeSewa', [{
+          x: periodGroups.map(group => group.period === 'bulanan' ? 'Per bulan' : 'Per tahun'),
+          y: periodGroups.map(group => group.median),
+          customdata: periodGroups.map(group => group.rows.length),
+          type: 'bar',
+          marker: { color: periodGroups.map(group => group.period === 'bulanan' ? '#2563eb' : '#10b981') },
+          hovertemplate: '<b>%{x}</b><br>Median ekuivalen: Rp %{y:,.0f}/bln<br>Jumlah unit: %{customdata}<extra></extra>'
+        }], baseDarkLayout({
+          xaxis: { title: 'Periode sewa' },
+          yaxis: { title: 'Median Tarif (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f' }
+        }), PLOTLY_CONFIG);
+      }
+
+      const floorOrder = ['1', '2', '3', '4 - 5'];
+      const floorCategories = [...new Set(validPriceRows
+        .map(row => String(row.kategori_lantai ?? '').trim())
+        .filter(Boolean))]
+        .sort((a, b) => {
+          const aOrder = floorOrder.indexOf(a);
+          const bOrder = floorOrder.indexOf(b);
+          return (aOrder < 0 ? floorOrder.length : aOrder) -
+            (bOrder < 0 ? floorOrder.length : bOrder) ||
+            a.localeCompare(b, 'id', { numeric: true });
+        });
+      const floorGroups = floorCategories.map(category => {
+        const groupRows = validPriceRows.filter(row =>
+          String(row.kategori_lantai ?? '').trim() === category
+        );
+        return { category, rows: groupRows };
       }).filter(group => group.rows.length >= 2);
+      const hiddenFloorGroups = floorCategories
+        .map(category => ({
+          category,
+          count: validPriceRows.filter(row => String(row.kategori_lantai ?? '').trim() === category).length
+        }))
+        .filter(group => group.count < 2);
+      document.getElementById('plotTipeTarifNote').textContent = hiddenFloorGroups.length
+        ? `Kategori tidak ditampilkan karena n < 2: ${hiddenFloorGroups.map(group => `${group.category} (n=${group.count})`).join(', ')}.`
+        : floorCategories.length
+          ? 'Semua kategori lantai dengan data ditampilkan.'
+          : 'Tidak ada kategori lantai dengan harga valid.';
+      const floorLabels = floorGroups.map(group => `${group.category} lantai`);
       if (setPlotEmptyState(
         'plotTipeTarif',
         'plotTipeTarifEmpty',
-        floorGroups.length ? '' : 'Tidak ada kelompok jumlah lantai dengan minimal dua data harga valid.'
+        floorGroups.length ? '' : 'Tidak ada kategori lantai dengan minimal dua data harga valid.'
       )) {
         Plotly.react('plotTipeTarif', [{
-          x: floorGroups.map(group => `${group.floor} lantai`),
+          x: floorLabels,
           y: floorGroups.map(group => chartMedian(group.rows.map(r => r.harga_bulanan_norm))),
           customdata: floorGroups.map(group => group.rows.length),
           type: 'bar',
           marker: { color: '#2563eb' },
           hovertemplate: '<b>%{x}</b><br>Median tarif: Rp %{y:,.0f}/bln<br>Jumlah unit: %{customdata}<extra></extra>'
         }], baseDarkLayout({
-          xaxis: { title: 'Jumlah lantai' },
+          xaxis: { title: 'Kategori lantai', type: 'category' },
           yaxis: { title: 'Median Tarif (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f' }
         }), PLOTLY_CONFIG);
       }
@@ -2666,6 +2847,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
     const TABLE_STATES = new WeakMap();
 
     window.addEventListener('DOMContentLoaded', () => {
+      setIssue44DataAvailability(false, 'Analisis Issue #44 menunggu verifikasi dataset accepted aktif dari API.');
       setDataSourceStatus('Snapshot HTML · memeriksa API', `Snapshot HTML · ${ALL_RECORDS.length} sampel`, 'Memeriksa API data. Snapshot tertanam ditampilkan sementara.', 'offline');
       try {
         if (localStorage.getItem('tobakost-sidebar-collapsed') === '1') document.body.classList.add('sidebar-collapsed');
