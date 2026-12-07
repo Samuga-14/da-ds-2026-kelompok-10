@@ -8,12 +8,14 @@ const root = path.resolve(__dirname, '..');
 const appSource = fs.readFileSync(path.join(root, 'frontend/js/app.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'frontend/index.html'), 'utf8');
 const chartIds = [
-  'plotKategoriDonut',
-  'plotTreemapWilayah',
+  'plotFacilityPrevalence',
+  'plotBoxKecamatan',
+  'plotDistribusiLuasKamar',
   'plotTahunSewa',
   'plotTipeTarif',
   'plotHeatmapKorelasi',
-  'plotScatterJarak'
+  'plotScatterJarak',
+  'plotJarakTarif'
 ];
 
 function createElement() {
@@ -54,8 +56,8 @@ function createContext() {
   vm.createContext(context);
   vm.runInContext(appSource, context);
   context.Plotly = {
-    react(id, data) {
-      calls.push({ id, data });
+    react(id, data, layout) {
+      calls.push({ id, data, layout });
     }
   };
   return { context, elements, calls };
@@ -88,11 +90,18 @@ function chartRow(overrides = {}) {
     jarak_ke_pasar_km: 1,
     jarak_krusial_km: 0,
     jarak_ke_jalan_raya_m: 5,
+    jarak_kampus_sekolah_tempatkerja_m: 100,
+    jarak_pasar_minimarket_m: 1000,
+    jarak_fasilitas_kesehatan_m: 400,
+    jarak_tempat_ibadah_m: 500,
+    jarak_laundry_m: 300,
+    jarak_pusat_kota_m: 1000,
+    jarak_jalan_raya_m: 10,
     ...overrides
   };
 }
 
-test('all six chart containers and empty-state elements are unique in the HTML', () => {
+test('selected chart containers and empty-state elements are unique in the HTML', () => {
   for (const id of chartIds) {
     assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `${id} is declared once`);
     assert.equal((html.match(new RegExp(`id="${id}Empty"`, 'g')) || []).length, 1, `${id}Empty is declared once`);
@@ -108,30 +117,59 @@ test('Plotly targets are declared once and have one renderer', () => {
   }
 });
 
-test('the category chart switches between empty and valid filtered data', () => {
+test('duplicate chart copies and the duplicate insight panel are removed', () => {
+  for (const id of [
+    'plotTreemapWilayah',
+    'plotUkuranKamar',
+    'plotAreaDistribution',
+    'plotSkorFasilitasLine',
+    'plotKeamanan',
+    'plotSkorFasilitasTren',
+    'plotMissingValue',
+    'plotOutlierValue',
+    'plotDataQuality',
+    'insightList',
+    'overviewInsights'
+  ]) {
+    const exactIdentifier = new RegExp(`\\b${id}\\b`);
+    assert.doesNotMatch(html, exactIdentifier);
+    assert.doesNotMatch(appSource, exactIdentifier);
+  }
+  assert.doesNotMatch(appSource, /renderInsights/);
+});
+
+test('the dashboard facility chart shows availability proportions for filtered data', () => {
   const { context, elements, calls } = createContext();
   setRows(context, []);
   context.renderTab1();
-  assert.equal(elements.get('plotKategoriDonut').classList.contains('hidden'), true);
-  assert.ok(elements.get('plotKategoriDonutEmpty').textContent);
+  assert.equal(elements.get('plotFacilityPrevalence').classList.contains('hidden'), true);
+  assert.ok(elements.get('plotFacilityPrevalenceEmpty').textContent);
 
-  setRows(context, [chartRow({ ac_non_ac: 'ac' })]);
+  setRows(context, [
+    chartRow({ ac_non_ac: 'ac', wifi_non_wifi: 'wifi', tipe_kamar_mandi: 'dalam' }),
+    chartRow({ ac_non_ac: 'non-ac', wifi_non_wifi: 'non-wifi', tipe_kamar_mandi: 'luar' })
+  ]);
   context.renderTab1();
-  assert.equal(elements.get('plotKategoriDonut').classList.contains('hidden'), false);
-  assert.equal(elements.get('plotKategoriDonutEmpty').textContent, '');
-  assert.ok(calls.some(call => call.id === 'plotKategoriDonut'));
+  assert.equal(elements.get('plotFacilityPrevalence').classList.contains('hidden'), false);
+  assert.equal(elements.get('plotFacilityPrevalenceEmpty').textContent, '');
+  const chart = calls.find(call => call.id === 'plotFacilityPrevalence');
+  assert.ok(chart);
+  assert.equal(chart.data[0].y[0], 50);
+  assert.equal(chart.data[1].y[0], 50);
+  assert.equal(chart.data[0].name, 'Tersedia / Dalam');
+  assert.equal(chart.layout.yaxis.title, 'Proporsi sampel (%)');
 
-  setRows(context, [{ ...chartRow(), harga_bulanan_norm: NaN }]);
+  setRows(context, [chartRow({ ac_non_ac: 'unknown', wifi_non_wifi: '', tipe_kamar_mandi: '' })]);
   context.renderTab1();
-  assert.equal(elements.get('plotKategoriDonut').classList.contains('hidden'), true);
-  assert.ok(elements.get('plotKategoriDonutEmpty').textContent);
+  assert.equal(elements.get('plotFacilityPrevalence').classList.contains('hidden'), true);
+  assert.ok(elements.get('plotFacilityPrevalenceEmpty').textContent);
 });
 
-test('treemap, year, and floor charts handle empty then valid data', () => {
+test('district spread, area distribution, year, and floor charts handle empty then valid data', () => {
   const { context, elements, calls } = createContext();
   setRows(context, []);
   context.renderTab2();
-  for (const id of ['plotTreemapWilayah', 'plotTahunSewa', 'plotTipeTarif']) {
+  for (const id of ['plotBoxKecamatan', 'plotDistribusiLuasKamar', 'plotTahunSewa', 'plotTipeTarif']) {
     assert.equal(elements.get(id).classList.contains('hidden'), true, id);
     assert.ok(elements.get(`${id}Empty`).textContent, id);
   }
@@ -154,18 +192,18 @@ test('treemap, year, and floor charts handle empty then valid data', () => {
     })
   ]);
   context.renderTab2();
-  for (const id of ['plotTreemapWilayah', 'plotTahunSewa', 'plotTipeTarif']) {
+  for (const id of ['plotBoxKecamatan', 'plotDistribusiLuasKamar', 'plotTahunSewa', 'plotTipeTarif']) {
     assert.equal(elements.get(id).classList.contains('hidden'), false, id);
     assert.equal(elements.get(`${id}Empty`).textContent, '', id);
     assert.ok(calls.some(call => call.id === id), id);
   }
 
   setRows(context, [
-    chartRow({ harga_bulanan_norm: null, jumlah_lantai: Infinity }),
-    chartRow({ harga_bulanan_norm: 'not-a-number', jumlah_lantai: '' })
+    chartRow({ harga_bulanan_norm: null, jumlah_lantai: Infinity, luas_kamar_m2: null }),
+    chartRow({ harga_bulanan_norm: 'not-a-number', jumlah_lantai: '', luas_kamar_m2: 'invalid' })
   ]);
   context.renderTab2();
-  for (const id of ['plotTreemapWilayah', 'plotTahunSewa', 'plotTipeTarif']) {
+  for (const id of ['plotBoxKecamatan', 'plotDistribusiLuasKamar', 'plotTahunSewa', 'plotTipeTarif']) {
     assert.equal(elements.get(id).classList.contains('hidden'), true, id);
     assert.ok(elements.get(`${id}Empty`).textContent, id);
   }
@@ -175,7 +213,7 @@ test('heatmap keeps missing values missing and scatter filters invalid coordinat
   const { context, elements, calls } = createContext();
   setRows(context, []);
   context.renderTab4();
-  for (const id of ['plotHeatmapKorelasi', 'plotScatterJarak']) {
+  for (const id of ['plotHeatmapKorelasi', 'plotScatterJarak', 'plotJarakTarif']) {
     assert.equal(elements.get(id).classList.contains('hidden'), true, id);
     assert.ok(elements.get(`${id}Empty`).textContent, id);
   }
@@ -186,13 +224,15 @@ test('heatmap keeps missing values missing and scatter filters invalid coordinat
       harga_bulanan_norm: 600000,
       skor_kelengkapan_fasilitas: 2,
       ac_non_ac: 'ac',
-      jarak_ke_kampus_kantor_sekolah_terdekat_km: 0.5
+      jarak_ke_kampus_kantor_sekolah_terdekat_km: 0.5,
+      jarak_kampus_sekolah_tempatkerja_m: 500
     }),
     chartRow({
       harga_bulanan_norm: 700000,
       skor_kelengkapan_fasilitas: 'not-a-number',
       luas_kamar_m2: NaN,
-      jarak_ke_kampus_kantor_sekolah_terdekat_km: Infinity
+      jarak_ke_kampus_kantor_sekolah_terdekat_km: Infinity,
+      jarak_kampus_sekolah_tempatkerja_m: Infinity
     })
   ];
   assert.equal(context.pearsonCorr([
@@ -209,6 +249,7 @@ test('heatmap keeps missing values missing and scatter filters invalid coordinat
   context.renderTab4();
   assert.equal(elements.get('plotHeatmapKorelasi').classList.contains('hidden'), false);
   assert.equal(elements.get('plotScatterJarak').classList.contains('hidden'), false);
+  assert.equal(elements.get('plotJarakTarif').classList.contains('hidden'), false);
   const heatmap = calls.find(call => call.id === 'plotHeatmapKorelasi').data[0];
   assert.equal(heatmap.z[0][1], null, 'correlation uses only complete pairs, not zero imputation');
   const scatter = calls.find(call => call.id === 'plotScatterJarak').data;
@@ -218,6 +259,7 @@ test('heatmap keeps missing values missing and scatter filters invalid coordinat
   setRows(context, [chartRow({
     harga_bulanan_norm: null,
     jarak_ke_kampus_kantor_sekolah_terdekat_km: NaN,
+    jarak_kampus_sekolah_tempatkerja_m: NaN,
     skor_kelengkapan_fasilitas: undefined,
     luas_kamar_m2: Infinity,
     indeks_aksesibilitas_lokasi: 'invalid',
@@ -226,7 +268,7 @@ test('heatmap keeps missing values missing and scatter filters invalid coordinat
     jarak_ke_jalan_raya_m: NaN
   })]);
   context.renderTab4();
-  for (const id of ['plotHeatmapKorelasi', 'plotScatterJarak']) {
+  for (const id of ['plotHeatmapKorelasi', 'plotScatterJarak', 'plotJarakTarif']) {
     assert.equal(elements.get(id).classList.contains('hidden'), true, id);
     assert.ok(elements.get(`${id}Empty`).textContent, id);
   }
