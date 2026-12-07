@@ -64,34 +64,50 @@ function validSummary(overrides = {}) {
   };
 }
 
-test('summary KPI elements clarify unit-code counts and provide status states', () => {
+test('Overview has four distinct KPI cards and summary status elements', () => {
+  const gridStart = html.indexOf('<div id="overviewKpiGrid"');
+  const gridEnd = html.indexOf('<div id="summaryEmptyState"', gridStart);
+  assert.notEqual(gridStart, -1);
+  assert.notEqual(gridEnd, -1);
+  const overviewGrid = html.slice(gridStart, gridEnd);
+  assert.equal((overviewGrid.match(/class="kpi-card"/g) || []).length, 4);
+
   for (const id of [
     'kpiTotalKos',
-    'kpiValidPriceCount',
-    'kpiMinimumHarga',
-    'kpiMaximumHarga',
+    'kpiTotalUnit',
+    'kpiKecamatanCount',
+    'kpiMedianHarga',
     'summaryApiError',
     'summaryEmptyState'
   ]) {
     assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `${id} exists once`);
   }
-  assert.match(html, /Unit kos terdata \(kode unit unik\)/);
-  assert.match(html, /bukan jumlah properti fisik/);
+  for (const id of [
+    'kpiValidPriceCount',
+    'kpiMinimumHarga',
+    'kpiMaximumHarga',
+    'kpiMeanBulanan',
+    'kpiKmDalam'
+  ]) {
+    assert.doesNotMatch(html, new RegExp(`id="${id}"`), `${id} is not rendered as a KPI`);
+  }
+  assert.match(html, /Jumlah observasi/);
+  assert.match(html, /Jumlah unit kos unik/);
+  assert.match(html, /Jumlah kecamatan terdata/);
+  assert.match(html, /Median tarif sewa/);
+  assert.match(html, /Rata-rata ekuivalen: <span id="kpiMeanHarga">/);
   assert.match(html, /id="summaryApiError"[^>]*role="alert"/);
   assert.match(html, /id="summaryEmptyState"[^>]*role="status"/);
 });
 
-test('summary success renders counts and all price statistics; empty results use em dashes', () => {
+test('summary success renders observation, unique-unit, mean and median KPIs', () => {
   const { context, elements } = createDashboard();
   context.updateSummaryKpis(validSummary());
 
   assert.equal(elements.get('kpiTotalUnit').textContent, '7 Unit');
   assert.equal(elements.get('kpiTotalKos').textContent, '5 unit');
-  assert.equal(elements.get('kpiValidPriceCount').textContent, '3 harga');
   assert.equal(elements.get('kpiMeanHarga').textContent, 'Rp 300.000');
   assert.equal(elements.get('kpiMedianHarga').textContent, 'Rp 200.000');
-  assert.equal(elements.get('kpiMinimumHarga').textContent, 'Rp 100.000');
-  assert.equal(elements.get('kpiMaximumHarga').textContent, 'Rp 600.000');
   assert.equal(elements.get('summaryEmptyState').textContent, '');
 
   context.updateSummaryKpis(validSummary({
@@ -103,8 +119,7 @@ test('summary success renders counts and all price statistics; empty results use
   }));
   assert.equal(elements.get('kpiTotalUnit').textContent, '0 Unit');
   assert.equal(elements.get('kpiTotalKos').textContent, '0 unit');
-  assert.equal(elements.get('kpiValidPriceCount').textContent, '0 harga');
-  for (const id of ['kpiMeanHarga', 'kpiMedianHarga', 'kpiMinimumHarga', 'kpiMaximumHarga']) {
+  for (const id of ['kpiMeanHarga', 'kpiMedianHarga']) {
     assert.equal(elements.get(id).textContent, '—', id);
   }
   assert.equal(elements.get('summaryEmptyState').textContent, 'Tidak ada data yang cocok dengan filter.');
@@ -118,8 +133,7 @@ test('summary success renders counts and all price statistics; empty results use
     message: 'Tidak ada harga bulanan valid untuk dihitung.'
   }));
   assert.equal(elements.get('kpiTotalUnit').textContent, '2 Unit');
-  assert.equal(elements.get('kpiValidPriceCount').textContent, '0 harga');
-  for (const id of ['kpiMeanHarga', 'kpiMedianHarga', 'kpiMinimumHarga', 'kpiMaximumHarga']) {
+  for (const id of ['kpiMeanHarga', 'kpiMedianHarga']) {
     assert.equal(elements.get(id).textContent, '—', id);
   }
   assert.equal(
@@ -128,7 +142,7 @@ test('summary success renders counts and all price statistics; empty results use
   );
 });
 
-test('active filters reach the summary API and failure clears API-only values visibly', async () => {
+test('active filters reach the summary API and failure preserves filtered local KPIs', async () => {
   const { context, elements, timers } = createDashboard();
   const filters = {
     filterKecamatan: 'Balige',
@@ -144,7 +158,7 @@ test('active filters reach the summary API and failure clears API-only values vi
     context.document.getElementById(id).value = value;
   }
 
-  for (const id of ['kpiTotalKos', 'kpiValidPriceCount', 'kpiMinimumHarga', 'kpiMaximumHarga']) {
+  for (const id of ['kpiTotalUnit', 'kpiTotalKos', 'kpiKecamatanCount', 'kpiMedianHarga']) {
     context.document.getElementById(id).textContent = 'nilai filter sebelumnya';
   }
   let requestFilters;
@@ -156,8 +170,8 @@ test('active filters reach the summary API and failure clears API-only values vi
   };
 
   context.scheduleSummaryRefresh();
-  for (const id of ['kpiTotalKos', 'kpiValidPriceCount', 'kpiMinimumHarga', 'kpiMaximumHarga']) {
-    assert.equal(context.document.getElementById(id).textContent, '—', id);
+  for (const id of ['kpiTotalUnit', 'kpiTotalKos', 'kpiKecamatanCount', 'kpiMedianHarga']) {
+    assert.equal(context.document.getElementById(id).textContent, 'nilai filter sebelumnya', id);
   }
   assert.equal(elements.get('summaryApiError').classList.contains('hidden'), true);
 
@@ -174,7 +188,7 @@ test('active filters reach the summary API and failure clears API-only values vi
   });
   assert.equal(elements.get('summaryApiError').classList.contains('hidden'), false);
   assert.match(elements.get('summaryApiError').textContent, /gagal dimuat untuk filter aktif/);
-  assert.equal(context.document.getElementById('kpiTotalKos').textContent, '—');
+  assert.equal(context.document.getElementById('kpiTotalKos').textContent, 'nilai filter sebelumnya');
 });
 
 test('invalid API statistics are rejected instead of retaining old KPI values', () => {

@@ -6,14 +6,10 @@ import re
 import sys
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.ticker import FuncFormatter, LogLocator
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
@@ -48,12 +44,42 @@ def _short_label(value: str, limit: int = 48) -> str:
     return label if len(label) <= limit else f"{label[:limit - 1]}…"
 
 
-def _save_figure(fig, filename: str) -> Path:
+def _save_interactive_figure(fig, filename: str) -> Path:
     FIGURE_DIR.mkdir(parents=True, exist_ok=True)
     path = FIGURE_DIR / filename
-    fig.savefig(path, dpi=190, bbox_inches="tight", facecolor=fig.get_facecolor())
-    plt.close(fig)
+    fig.write_html(
+        path,
+        full_html=True,
+        include_plotlyjs="cdn",
+        config={"responsive": True, "displaylogo": False},
+    )
     return path
+
+
+def _style_report_figure(fig, title: str, footnote: str, height: int, margin: dict) -> None:
+    fig.update_layout(
+        template="plotly_white",
+        title={"text": title, "x": 0.03, "xanchor": "left", "font": {"size": 20, "color": PALETTE["navy"]}},
+        height=height,
+        margin=margin,
+        paper_bgcolor=PALETTE["pale"],
+        plot_bgcolor=PALETTE["white"],
+        font={"family": "Arial, sans-serif", "color": PALETTE["navy"], "size": 12},
+        hoverlabel={"bgcolor": PALETTE["white"]},
+    )
+    if footnote:
+        fig.add_annotation(
+            x=0.02,
+            y=-0.16,
+            xref="paper",
+            yref="paper",
+            xanchor="left",
+            yanchor="top",
+            text=footnote,
+            showarrow=False,
+            align="left",
+            font={"size": 10, "color": PALETTE["slate"]},
+        )
 
 
 def _plot_missingness(raw: pd.DataFrame, staging: pd.DataFrame, report: dict) -> Path:
@@ -65,192 +91,159 @@ def _plot_missingness(raw: pd.DataFrame, staging: pd.DataFrame, report: dict) ->
         if column != "rejection_reason" and count > 0
     }
 
-    fig, (raw_ax, stage_ax) = plt.subplots(
-        1,
-        2,
-        figsize=(18, max(7.5, 0.48 * max(len(raw_missing), len(stage_missing)))),
-        gridspec_kw={"width_ratios": [1.65, 1]},
+    raw_labels = [_short_label(label) for label in raw_missing.index]
+    raw_counts = raw_missing.astype(int).tolist()
+    raw_percentages = (raw_missing / len(raw) * 100).tolist()
+    stage_items = sorted(stage_missing.items(), key=lambda item: item[1])
+    stage_labels = [column.replace("_", " ") for column, _ in stage_items]
+    stage_counts = [int(count) for _, count in stage_items]
+    stage_percentages = [count / len(staging) * 100 for count in stage_counts]
+    fig = make_subplots(
+        rows=1,
+        cols=2,
+        column_widths=[0.62, 0.38],
+        horizontal_spacing=0.14,
+        subplot_titles=[
+            f"Kolom sumber Google Form · {len(raw_missing)} dari {len(raw.columns)} kolom",
+            "Kolom kanonik setelah normalisasi",
+        ],
     )
-    fig.patch.set_facecolor(PALETTE["pale"])
-    for ax in (raw_ax, stage_ax):
-        ax.set_facecolor(PALETTE["white"])
-        ax.grid(axis="x", color=PALETTE["pale"], linewidth=1)
-        ax.set_axisbelow(True)
-        ax.spines[["top", "right", "left"]].set_visible(False)
-        ax.spines["bottom"].set_color("#D5DEE8")
-
-    raw_pct = raw_missing / len(raw) * 100
     raw_colors = [
         PALETTE["coral"] if count == len(raw) else PALETTE["amber"]
-        for count in raw_missing
+        for count in raw_counts
     ]
-    raw_ax.barh(
-        [_short_label(label) for label in raw_missing.index],
-        raw_pct,
-        color=raw_colors,
-        height=0.68,
+    fig.add_trace(
+        go.Bar(
+            x=raw_percentages,
+            y=raw_labels,
+            orientation="h",
+            marker={"color": raw_colors},
+            text=[f"{count}/{len(raw)} · {percent:.1f}%" for count, percent in zip(raw_counts, raw_percentages)],
+            textposition="outside",
+            cliponaxis=False,
+            customdata=list(zip(raw_counts, raw_missing.index.astype(str))),
+            hovertemplate="<b>%{customdata[1]}</b><br>Respons kosong: %{customdata[0]} dari "
+            + str(len(raw))
+            + "<br>Persentase: %{x:.1f}%<extra></extra>",
+            name="Kolom sumber",
+        ),
+        row=1,
+        col=1,
     )
-    raw_ax.set_title(
-        f"Kolom sumber Google Form · {len(raw_missing)} dari {len(raw.columns)} kolom",
-        loc="left",
-        color=PALETTE["navy"],
-        fontweight="bold",
-        pad=14,
-    )
-    raw_ax.set_xlabel("Respons kosong (%)")
-    raw_ax.set_xlim(0, 130)
-    raw_ax.tick_params(axis="y", labelsize=9, length=0, pad=8)
-    raw_ax.tick_params(axis="x", colors=PALETTE["slate"])
-    for row, (count, pct) in enumerate(zip(raw_missing, raw_pct)):
-        raw_ax.text(pct + 1.5, row, f"{count}/{len(raw)} · {pct:.1f}%", va="center", fontsize=8)
-
-    stage_items = sorted(stage_missing.items(), key=lambda item: item[1])
     if stage_items:
-        stage_counts = [count for _, count in stage_items]
-        stage_labels = [column.replace("_", " ") for column, _ in stage_items]
-        stage_pct = np.array(stage_counts) / len(staging) * 100
         stage_colors = [
             PALETTE["coral"] if count == len(staging) else PALETTE["amber"]
             for count in stage_counts
         ]
-        stage_ax.barh(stage_labels, stage_pct, color=stage_colors, height=0.68)
-        stage_ax.set_xlim(0, 130)
-        for row, (count, pct) in enumerate(zip(stage_counts, stage_pct)):
-            stage_ax.text(pct + 1.5, row, f"{count}/{len(staging)} · {pct:.1f}%", va="center", fontsize=8)
+        fig.add_trace(
+            go.Bar(
+                x=stage_percentages,
+                y=stage_labels,
+                orientation="h",
+                marker={"color": stage_colors},
+                text=[f"{count}/{len(staging)} · {percent:.1f}%" for count, percent in zip(stage_counts, stage_percentages)],
+                textposition="outside",
+                cliponaxis=False,
+                customdata=list(zip(stage_counts, [column for column, _ in stage_items])),
+                hovertemplate="<b>%{customdata[1]}</b><br>Baris kosong: %{customdata[0]} dari "
+                + str(len(staging))
+                + "<br>Persentase: %{x:.1f}%<extra></extra>",
+                name="Kolom kanonik",
+            ),
+            row=1,
+            col=2,
+        )
     else:
-        stage_ax.text(0.5, 0.5, "Tidak ada nilai kosong", ha="center", va="center")
-        stage_ax.set_xlim(0, 100)
-    stage_ax.set_title(
-        "Kolom kanonik setelah normalisasi",
-        loc="left",
-        color=PALETTE["navy"],
-        fontweight="bold",
-        pad=14,
-    )
-    stage_ax.set_xlabel("Baris kosong (%)")
-    stage_ax.tick_params(axis="y", labelsize=9, length=0, pad=8)
-    stage_ax.tick_params(axis="x", colors=PALETTE["slate"])
-
-    fig.suptitle(
+        fig.add_annotation(
+            x=0.82,
+            y=0.5,
+            xref="paper",
+            yref="paper",
+            text="Tidak ada nilai kosong",
+            showarrow=False,
+        )
+    height = max(700, 24 * max(len(raw_labels), len(stage_labels), 1) + 230)
+    _style_report_figure(
+        fig,
         "Kelengkapan data survei",
-        x=0.06,
-        y=0.99,
-        ha="left",
-        fontsize=20,
-        fontweight="bold",
-        color=PALETTE["navy"],
+        "Merah = kolom kosong seluruhnya; amber = sebagian kosong. Kolom sumber kosong bisa bersifat opsional/tidak terisi, bukan otomatis respons tidak valid. `rejection_reason` tidak dihitung sebagai missing karena kosong berarti tidak ada alasan reject.",
+        height,
+        {"l": 190, "r": 130, "t": 125, "b": 145},
     )
-    fig.text(
-        0.06,
-        0.015,
-        "Merah = kolom kosong seluruhnya; amber = sebagian kosong. Kolom sumber yang kosong "
-        "bisa bersifat opsional/tidak terisi, bukan otomatis respons tidak valid. "
-        "`rejection_reason` tidak dihitung sebagai missing karena nilai kosong berarti tidak ada alasan reject.",
-        fontsize=9,
-        color=PALETTE["slate"],
-    )
-    fig.tight_layout(rect=(0.04, 0.06, 0.98, 0.95), w_pad=3)
-    return _save_figure(fig, "01_kelengkapan_data.png")
+    fig.update_xaxes(title_text="Persentase kosong (%)", range=[0, 130], gridcolor=PALETTE["pale"])
+    fig.update_yaxes(showgrid=False, automargin=True)
+    return _save_interactive_figure(fig, "01_kelengkapan_data.html")
 
 
-def _plot_quality_funnel(staging: pd.DataFrame, report: dict) -> Path:
-    raw_count = len(staging)
+def _plot_quality_funnel(raw: pd.DataFrame, staging: pd.DataFrame, report: dict) -> Path:
+    raw_count = len(raw)
+    staging_count = len(staging)
     accepted = int(staging["accepted_for_analysis"].sum())
     model_ready = int(staging["model_ready"].sum())
-    rejected = raw_count - accepted
-
-    fig, (flow_ax, flags_ax) = plt.subplots(
-        1, 2, figsize=(15, 6.5), gridspec_kw={"width_ratios": [1.1, 1]}
-    )
-    fig.patch.set_facecolor(PALETTE["pale"])
-    for ax in (flow_ax, flags_ax):
-        ax.set_facecolor(PALETTE["white"])
-        ax.grid(axis="y" if ax is flow_ax else "x", color=PALETTE["pale"], linewidth=1)
-        ax.set_axisbelow(True)
-        ax.spines[["top", "right", "left"]].set_visible(False)
-        ax.spines["bottom"].set_color("#D5DEE8")
+    rejected = staging_count - accepted
+    cleaning_actions = report["logical_cleaning_actions"]
 
     stages = [
-        ("Respons mentah", raw_count, PALETTE["blue"]),
+        ("Respons sumber", raw_count, PALETTE["blue"]),
+        ("Lolos normalisasi", staging_count, PALETTE["navy"]),
         ("Lolos validasi dasar", accepted, PALETTE["teal"]),
         ("Siap untuk baseline", model_ready, PALETTE["navy"]),
     ]
-    bars = flow_ax.bar(
-        [stage[0] for stage in stages],
-        [stage[1] for stage in stages],
-        color=[stage[2] for stage in stages],
-        width=0.64,
-    )
-    flow_ax.set_ylim(0, raw_count * 1.18)
-    flow_ax.set_ylabel("Jumlah baris")
-    flow_ax.set_title(
-        "Alur penyaringan",
-        loc="left",
-        color=PALETTE["navy"],
-        fontweight="bold",
-        pad=14,
-    )
-    flow_ax.tick_params(axis="x", labelsize=9, length=0)
-    flow_ax.tick_params(axis="y", colors=PALETTE["slate"])
-    for bar, (_, count, _) in zip(bars, stages):
-        flow_ax.text(
-            bar.get_x() + bar.get_width() / 2,
-            count + raw_count * 0.025,
-            f"{count}\n{count / raw_count:.1%} dari raw",
-            ha="center",
-            va="bottom",
-            color=PALETTE["navy"],
-            fontsize=10,
-            fontweight="bold",
-        )
-
     flags = [
-        ("Duplikasi logis", int(staging["duplicate_logis"].sum()), PALETTE["amber"]),
+        ("Duplikasi logis dikeluarkan", int(cleaning_actions["dropped_kos_duplicate_rows"]), PALETTE["amber"]),
         ("Kandidat outlier harga IQR", int(staging["price_anomaly_iqr"].sum()), PALETTE["coral"]),
         ("Gagal validasi dasar", rejected, PALETTE["slate"]),
-        ("Exact duplicate", int(staging["exact_duplicate"].sum()), PALETTE["blue"]),
+        ("Exact duplicate", int(report["exact_duplicates"]), PALETTE["blue"]),
     ]
     flags.sort(key=lambda item: item[1])
-    flag_bars = flags_ax.barh(
-        [flag[0] for flag in flags],
-        [flag[1] for flag in flags],
-        color=[flag[2] for flag in flags],
-        height=0.62,
+    fig = make_subplots(
+        rows=1,
+        cols=2,
+        column_widths=[0.52, 0.48],
+        horizontal_spacing=0.16,
+        subplot_titles=["Alur penyaringan", "Flag untuk ditinjau · dapat tumpang tindih"],
     )
-    flags_ax.set_xlim(0, max(max(flag[1] for flag in flags) * 1.42, 10))
-    flags_ax.set_xlabel("Baris dengan flag")
-    flags_ax.set_title(
-        "Flag untuk ditinjau · dapat tumpang tindih",
-        loc="left",
-        color=PALETTE["navy"],
-        fontweight="bold",
-        pad=14,
+    fig.add_trace(
+        go.Bar(
+            x=[stage[0] for stage in stages],
+            y=[stage[1] for stage in stages],
+            marker={"color": [stage[2] for stage in stages]},
+            text=[f"{stage[1]}<br>{stage[1] / raw_count:.1%} dari sumber" if raw_count else "0" for stage in stages],
+            textposition="outside",
+            cliponaxis=False,
+            customdata=[stage[1] for stage in stages],
+            hovertemplate="<b>%{x}</b><br>Jumlah baris: %{y}<br>Proporsi dari sumber: %{text}<extra></extra>",
+            name="Tahap",
+        ),
+        row=1,
+        col=1,
     )
-    flags_ax.tick_params(axis="y", labelsize=9, length=0, pad=8)
-    flags_ax.tick_params(axis="x", colors=PALETTE["slate"])
-    for bar, (_, count, _) in zip(flag_bars, flags):
-        flags_ax.text(count + 0.7, bar.get_y() + bar.get_height() / 2, str(count), va="center", fontweight="bold")
-
-    fig.suptitle(
+    fig.add_trace(
+        go.Bar(
+            x=[flag[1] for flag in flags],
+            y=[flag[0] for flag in flags],
+            orientation="h",
+            marker={"color": [flag[2] for flag in flags]},
+            text=[str(flag[1]) for flag in flags],
+            textposition="outside",
+            cliponaxis=False,
+            hovertemplate="<b>%{y}</b><br>Baris dengan flag: %{x}<extra></extra>",
+            name="Flag audit",
+        ),
+        row=1,
+        col=2,
+    )
+    _style_report_figure(
+        fig,
         "Dari respons survei ke subset analisis",
-        x=0.06,
-        y=0.99,
-        ha="left",
-        fontsize=20,
-        fontweight="bold",
-        color=PALETTE["navy"],
+        f"{raw_count - staging_count} respons tidak masuk staging saat pembersihan awal; {rejected} baris staging gagal validasi dasar; {accepted - model_ready} baris validasi dasar tidak masuk subset model_ready. Flag bisa tumpang tindih, jadi jangan dijumlahkan sebagai total baris unik.",
+        620,
+        {"l": 65, "r": 90, "t": 120, "b": 135},
     )
-    fig.text(
-        0.06,
-        0.015,
-        f"{rejected} baris tidak lolos validasi dasar; {accepted - model_ready} baris lain "
-        "tidak masuk subset model_ready. Flag duplikasi/outlier bisa mengenai baris yang sama, "
-        "jadi jumlah flag tidak boleh dijumlahkan untuk menghitung total baris unik.",
-        fontsize=9,
-        color=PALETTE["slate"],
-    )
-    fig.tight_layout(rect=(0.04, 0.07, 0.98, 0.94), w_pad=3)
-    return _save_figure(fig, "02_alur_kualitas.png")
+    fig.update_yaxes(title_text="Jumlah baris", range=[0, max(raw_count * 1.18, 1)], gridcolor=PALETTE["pale"], row=1, col=1)
+    fig.update_xaxes(title_text="Baris dengan flag", range=[0, max(max(flag[1] for flag in flags) * 1.42, 10)], gridcolor=PALETTE["pale"], row=1, col=2)
+    fig.update_yaxes(autorange="reversed", showgrid=False, row=1, col=2)
+    return _save_interactive_figure(fig, "02_alur_kualitas.html")
 
 
 def _plot_price_area(staging: pd.DataFrame, report: dict) -> Path:
@@ -266,60 +259,37 @@ def _plot_price_area(staging: pd.DataFrame, report: dict) -> Path:
     ].copy()
 
     anomaly = plot_data["price_anomaly_iqr"].eq(1)
-    fig, (ax, reject_ax) = plt.subplots(
-        1, 2, figsize=(15, 7.5), gridspec_kw={"width_ratios": [1.9, 1]}
+    fig = make_subplots(
+        rows=1,
+        cols=2,
+        column_widths=[0.66, 0.34],
+        horizontal_spacing=0.16,
+        subplot_titles=[
+            "Harga vs luas · baris lolos validasi dasar",
+            "Alasan penolakan",
+        ],
     )
-    fig.patch.set_facecolor(PALETTE["pale"])
-    for chart_ax in (ax, reject_ax):
-        chart_ax.set_facecolor(PALETTE["white"])
-        chart_ax.grid(axis="y" if chart_ax is ax else "x", color=PALETTE["pale"], linewidth=1)
-        chart_ax.set_axisbelow(True)
-        chart_ax.spines[["top", "right", "left"]].set_visible(False)
-        chart_ax.spines["bottom"].set_color("#D5DEE8")
-
     for label, mask, color in [
         ("Dalam rentang IQR", ~anomaly, PALETTE["teal"]),
         ("Kandidat outlier IQR", anomaly, PALETTE["coral"]),
     ]:
         subset = plot_data.loc[mask]
-        ax.scatter(
-            subset["luas_kamar_m2"],
-            subset["harga_bulanan_norm"],
-            label=f"{label} · n={len(subset)}",
-            color=color,
-            marker="o",
-            s=58,
-            alpha=0.78,
-            linewidths=0.7,
-            edgecolors=PALETTE["white"],
+        fig.add_trace(
+            go.Scatter(
+                x=subset["luas_kamar_m2"],
+                y=subset["harga_bulanan_norm"],
+                mode="markers",
+                name=f"{label} · n={len(subset)}",
+                marker={"color": color, "size": 9, "opacity": 0.78, "line": {"color": PALETTE["white"], "width": 1}},
+                hovertemplate="Luas kamar: %{x:.1f} m²<br>Tarif bulanan: Rp %{y:,.0f}<extra>%{fullData.name}</extra>",
+            ),
+            row=1,
+            col=1,
         )
 
     bounds = report["price_iqr_bounds"]
-    ax.axhline(bounds["lower"], color=PALETTE["coral"], linestyle="--", linewidth=1.3, alpha=0.9)
-    ax.axhline(bounds["upper"], color=PALETTE["coral"], linestyle="--", linewidth=1.3, alpha=0.9)
-    ax.set_yscale("log")
-    ax.yaxis.set_major_locator(LogLocator(base=10))
-    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"Rp{value:,.0f}"))
-    ax.set_xlim(left=0, right=max(10, float(plot_data["luas_kamar_m2"].max()) * 1.08))
-    ax.set_xlabel("Luas kamar hasil parsing (m²)")
-    ax.set_ylabel("Harga sewa setara bulanan (skala log)")
-    ax.set_title(
-        "Harga vs luas · baris lolos validasi dasar",
-        loc="left",
-        color=PALETTE["navy"],
-        fontsize=14,
-        fontweight="bold",
-        pad=16,
-    )
-    ax.text(
-        0.01,
-        1.015,
-        "Harga tahunan dinormalisasi ke bulanan. Garis putus = batas kandidat IQR.",
-        transform=ax.transAxes,
-        color=PALETTE["slate"],
-        fontsize=9,
-    )
-    ax.legend(frameon=False, loc="upper right", fontsize=9)
+    for bound in (bounds["lower"], bounds["upper"]):
+        fig.add_hline(y=bound, line_dash="dash", line_color=PALETTE["coral"], opacity=0.9, row=1, col=1)
 
     reasons = staging["rejection_reason"].fillna("")
     reason_labels = ["Harga/luas tidak valid", "Kos tidak beroperasi"]
@@ -327,49 +297,38 @@ def _plot_price_area(staging: pd.DataFrame, report: dict) -> Path:
         int(reasons.str.contains("harga atau luas kamar tidak valid", regex=False).sum()),
         int(reasons.str.contains("kos tidak beroperasi", regex=False).sum()),
     ]
-    reject_bars = reject_ax.barh(
-        reason_labels[::-1],
-        reason_counts[::-1],
-        color=[PALETTE["slate"], PALETTE["amber"]],
-        height=0.58,
+    ordered_reasons = list(zip(reason_labels[::-1], reason_counts[::-1], [PALETTE["slate"], PALETTE["amber"]]))
+    fig.add_trace(
+        go.Bar(
+            x=[item[1] for item in ordered_reasons],
+            y=[item[0] for item in ordered_reasons],
+            orientation="h",
+            marker={"color": [item[2] for item in ordered_reasons]},
+            text=[str(item[1]) for item in ordered_reasons],
+            textposition="outside",
+            cliponaxis=False,
+            hovertemplate="<b>%{y}</b><br>Baris dengan alasan: %{x}<extra></extra>",
+            name="Alasan",
+        ),
+        row=1,
+        col=2,
     )
-    reject_ax.set_xlim(0, max(reason_counts) * 1.45)
-    reject_ax.set_xlabel("Baris dengan alasan")
-    reject_ax.set_title(
-        "Alasan penolakan",
-        loc="left",
-        color=PALETTE["navy"],
-        fontsize=14,
-        fontweight="bold",
-        pad=16,
-    )
-    reject_ax.tick_params(axis="y", labelsize=9, length=0, pad=8)
-    reject_ax.tick_params(axis="x", colors=PALETTE["slate"])
-    for bar, count in zip(reject_bars, reason_counts[::-1]):
-        reject_ax.text(count + 0.4, bar.get_y() + bar.get_height() / 2, str(count), va="center", fontweight="bold")
     rejected_unique = int(staging["accepted_for_analysis"].eq(0).sum())
     overlap = sum(reason_counts) - rejected_unique
 
-    fig.suptitle(
+    _style_report_figure(
+        fig,
         "Review kualitas harga dan data unit",
-        x=0.06,
-        y=0.99,
-        ha="left",
-        fontsize=19,
-        fontweight="bold",
-        color=PALETTE["navy"],
+        f"Harga tahunan dinormalisasi ke bulanan. Garis putus = batas kandidat IQR. Kandidat perlu ditinjau bersama periode, lokasi, luas, dan fasilitas; bukan bukti nilai salah. Alasan penolakan dapat tumpang tindih ({overlap} baris); nama kos/responden tidak ditampilkan.",
+        720,
+        {"l": 80, "r": 75, "t": 125, "b": 135},
     )
-    fig.text(
-        0.06,
-        0.015,
-        f"Kandidat IQR perlu ditinjau bersama periode, lokasi, luas, dan fasilitas; "
-        f"bukan bukti nilai salah. Alasan penolakan dapat tumpang tindih ({overlap} baris); "
-        "nama kos/responden tidak ditampilkan.",
-        fontsize=9,
-        color=PALETTE["slate"],
-    )
-    fig.tight_layout(rect=(0.03, 0.07, 0.98, 0.94), w_pad=3)
-    return _save_figure(fig, "03_review_harga_luas.png")
+    fig.update_xaxes(title_text="Luas kamar hasil parsing (m²)", range=[0, max(10, float(plot_data["luas_kamar_m2"].max()) * 1.08)], gridcolor=PALETTE["pale"], row=1, col=1)
+    fig.update_yaxes(title_text="Harga sewa setara bulanan (skala log)", type="log", tickprefix="Rp ", tickformat=",.0f", gridcolor=PALETTE["pale"], row=1, col=1)
+    fig.update_xaxes(title_text="Baris dengan alasan", range=[0, max(max(reason_counts) * 1.45, 1)], gridcolor=PALETTE["pale"], row=1, col=2)
+    fig.update_yaxes(autorange="reversed", showgrid=False, automargin=True, row=1, col=2)
+    fig.update_layout(legend={"orientation": "h", "x": 0.02, "y": 1.01, "xanchor": "left", "yanchor": "bottom"})
+    return _save_interactive_figure(fig, "03_review_harga_luas.html")
 
 
 def _plot_floor_review(staging: pd.DataFrame) -> Path:
@@ -387,54 +346,34 @@ def _plot_floor_review(staging: pd.DataFrame) -> Path:
         counts.append(missing_count)
         colors.append(PALETTE["amber"])
 
-    fig, ax = plt.subplots(figsize=(10, 5.5))
-    fig.patch.set_facecolor(PALETTE["pale"])
-    ax.set_facecolor(PALETTE["white"])
-    ax.grid(axis="y", color=PALETTE["pale"], linewidth=1)
-    ax.set_axisbelow(True)
-    ax.spines[["top", "right", "left"]].set_visible(False)
-    ax.spines["bottom"].set_color("#D5DEE8")
-
-    bars = ax.bar(labels, counts, color=colors, width=0.62)
-    ax.set_ylabel("Jumlah respons")
-    ax.set_xlabel("Jumlah lantai yang tercatat")
-    ax.set_title(
-        "Pemeriksaan nilai lantai kos",
-        loc="left",
-        color=PALETTE["navy"],
-        fontsize=16,
-        fontweight="bold",
-        pad=14,
-    )
-    ax.tick_params(axis="x", length=0)
-    ax.tick_params(axis="y", colors=PALETTE["slate"])
-    ax.set_ylim(0, max(counts, default=0) * 1.2)
-    for bar, count in zip(bars, counts):
-        ax.text(
-            bar.get_x() + bar.get_width() / 2,
-            count + max(counts, default=1) * 0.025,
-            f"{count} · {count / len(staging):.1%}",
-            ha="center",
-            va="bottom",
-            color=PALETTE["navy"],
-            fontweight="bold",
-        )
-
     flagged = int(floor.notna().sum() - floor.isin([1, 2, 3]).sum())
-    fig.text(
-        0.08,
-        0.015,
-        f"Nilai 1–3 ditampilkan sebagai rentang wajar; {flagged} nilai di luar rentang perlu "
-        "dikonfirmasi (mis. lantai 9 dapat benar atau salah input). Flag ini belum otomatis "
-        "mengeluarkan baris dari `model_ready`.",
-        fontsize=9,
-        color=PALETTE["slate"],
+    percentages = [count / len(staging) * 100 if len(staging) else 0 for count in counts]
+    fig = go.Figure(
+        go.Bar(
+            x=labels,
+            y=counts,
+            marker={"color": colors},
+            text=[f"{count} · {percent:.1f}%" for count, percent in zip(counts, percentages)],
+            textposition="outside",
+            cliponaxis=False,
+            customdata=percentages,
+            hovertemplate="<b>%{x}</b><br>Jumlah respons: %{y}<br>Persentase: %{customdata:.1f}%<extra></extra>",
+            name="Jumlah respons",
+        )
     )
-    fig.tight_layout(rect=(0.04, 0.08, 0.98, 0.94))
-    return _save_figure(fig, "04_review_lantai.png")
+    _style_report_figure(
+        fig,
+        "Pemeriksaan nilai lantai kos",
+        f"Nilai 1–3 ditampilkan sebagai rentang wajar; {flagged} nilai di luar rentang perlu dikonfirmasi (mis. lantai 9 dapat benar atau salah input). Flag ini belum otomatis mengeluarkan baris dari `model_ready`.",
+        540,
+        {"l": 85, "r": 35, "t": 90, "b": 125},
+    )
+    fig.update_xaxes(title_text="Jumlah lantai yang tercatat", showgrid=False)
+    fig.update_yaxes(title_text="Jumlah respons", range=[0, max(max(counts, default=0) * 1.2, 1)], gridcolor=PALETTE["pale"])
+    return _save_interactive_figure(fig, "04_review_lantai.html")
 
 
-def _plot_ac_mapping(raw: pd.DataFrame, staging: pd.DataFrame) -> tuple[Path, int]:
+def _plot_ac_mapping(raw: pd.DataFrame, staging: pd.DataFrame) -> Path:
     source_column = next(
         column for column in raw.columns if "ada pendingin" in column.lower()
     )
@@ -446,71 +385,46 @@ def _plot_ac_mapping(raw: pd.DataFrame, staging: pd.DataFrame) -> tuple[Path, in
         int(staging["ac"].eq(1).sum()),
         int(staging["ac"].eq(0).sum()),
     ]
-    mismatch_count = int(
-        (source_flags.notna() & source_flags.ne(staging["ac"])).sum()
-    )
     unrecognized_count = int(source_flags.isna().sum())
 
-    fig, ax = plt.subplots(figsize=(10, 5.5))
-    fig.patch.set_facecolor(PALETTE["pale"])
-    ax.set_facecolor(PALETTE["white"])
-    ax.grid(axis="y", color=PALETTE["pale"], linewidth=1)
-    ax.set_axisbelow(True)
-    ax.spines[["top", "right", "left"]].set_visible(False)
-    ax.spines["bottom"].set_color("#D5DEE8")
-
-    x = np.arange(len(categories))
-    width = 0.34
-    source_bars = ax.bar(
-        x - width / 2, source_counts, width, label="Jawaban sumber", color=PALETTE["blue"]
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=categories,
+            y=source_counts,
+            name="Jawaban sumber",
+            marker={"color": PALETTE["blue"]},
+            text=source_counts,
+            textposition="outside",
+            hovertemplate="<b>%{x}</b><br>Jawaban sumber: %{y}<extra></extra>",
+        )
     )
-    canonical_bars = ax.bar(
-        x + width / 2,
-        canonical_counts,
-        width,
-        label="Flag kanonik",
-        color=PALETTE["teal"],
+    fig.add_trace(
+        go.Bar(
+            x=categories,
+            y=canonical_counts,
+            name="Flag kanonik",
+            marker={"color": PALETTE["teal"]},
+            text=canonical_counts,
+            textposition="outside",
+            hovertemplate="<b>%{x}</b><br>Flag kanonik: %{y}<extra></extra>",
+        )
     )
-    ax.set_xticks(x, categories)
-    ax.set_ylabel("Jumlah respons")
-    ax.set_title(
+    _style_report_figure(
+        fig,
         "Audit parsing fasilitas AC: sumber vs staging",
-        loc="left",
-        color=PALETTE["navy"],
-        fontsize=15,
-        fontweight="bold",
-        pad=14,
+        f"Jumlah respons sumber ({len(raw)}) dan staging ({len(staging)}) berbeda karena sebagian respons tidak masuk staging. Jawaban kosong/tidak dikenal: {unrecognized_count}. Jawaban “Tidak Ada” tidak boleh dihitung sebagai fasilitas tersedia.",
+        540,
+        {"l": 80, "r": 35, "t": 90, "b": 125},
     )
-    ax.legend(frameon=False, loc="upper center", ncol=2)
-    ax.tick_params(axis="x", length=0)
-    ax.tick_params(axis="y", colors=PALETTE["slate"])
-    ax.set_ylim(0, max(source_counts + canonical_counts, default=0) * 1.2)
-    for bars in (source_bars, canonical_bars):
-        for bar in bars:
-            ax.text(
-                bar.get_x() + bar.get_width() / 2,
-                bar.get_height() + len(staging) * 0.02,
-                f"{int(bar.get_height())}",
-                ha="center",
-                color=PALETTE["navy"],
-                fontweight="bold",
-            )
-
-    fig.text(
-        0.08,
-        0.015,
-        f"Selisih klasifikasi sumber–staging: {mismatch_count} baris; "
-        f"jawaban kosong/tidak dikenal: {unrecognized_count}. Jawaban “Tidak Ada” "
-        "tidak boleh dihitung sebagai fasilitas tersedia.",
-        fontsize=9,
-        color=PALETTE["slate"],
-    )
-    fig.tight_layout(rect=(0.04, 0.08, 0.98, 0.94))
-    return _save_figure(fig, "05_audit_parsing_ac.png"), mismatch_count
+    fig.update_layout(barmode="group", legend={"orientation": "h", "x": 0.5, "xanchor": "center", "y": 1.02})
+    fig.update_xaxes(title_text="Kategori AC", showgrid=False)
+    fig.update_yaxes(title_text="Jumlah respons", range=[0, max(source_counts + canonical_counts, default=0) * 1.2], gridcolor=PALETTE["pale"])
+    return _save_interactive_figure(fig, "05_audit_parsing_ac.html")
 
 
 def run_quality_eda() -> dict:
-    """Rebuild canonical survey data, generate figures, and return audit metrics."""
+    """Rebuild canonical survey data, generate interactive figures, and return audit metrics."""
     raw_path = PROJECT_ROOT / "data" / "raw" / "data_fix.csv"
     if not raw_path.exists():
         raise FileNotFoundError(f"Dataset survei tidak ditemukan: {raw_path}")
@@ -519,12 +433,11 @@ def run_quality_eda() -> dict:
     staging, report = normalize_survey(raw_path)
     figures = [
         _plot_missingness(raw, staging, report),
-        _plot_quality_funnel(staging, report),
+        _plot_quality_funnel(raw, staging, report),
         _plot_price_area(staging, report),
         _plot_floor_review(staging),
     ]
-    ac_figure, ac_mismatches = _plot_ac_mapping(raw, staging)
-    figures.append(ac_figure)
+    figures.append(_plot_ac_mapping(raw, staging))
 
     raw_missing = _missing_counts(raw)
     floor = pd.to_numeric(staging["jumlah_lantai"], errors="coerce")
@@ -549,7 +462,6 @@ def run_quality_eda() -> dict:
         "missing_floor_values": int(floor.isna().sum()),
         "ac_source_yes": int(source_ac.eq("ada").sum()),
         "ac_source_no": int(source_ac.eq("tidak ada").sum()),
-        "ac_mapping_mismatches": ac_mismatches,
         "figures": [str(path) for path in figures],
     }
     return metrics
@@ -558,5 +470,5 @@ def run_quality_eda() -> dict:
 if __name__ == "__main__":
     result = run_quality_eda()
     print(pd.Series(result).drop(labels=["figures"]).to_string())
-    print("Figures:")
+    print("Interactive charts:")
     print("\n".join(result["figures"]))

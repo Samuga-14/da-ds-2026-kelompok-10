@@ -161,7 +161,15 @@ def build_survey_warehouse():
         "tujuan_utama",
         "nama_tempat_krusial",
         "area_tempat_makan",
+        "tujuan_kampus_it_del",
+        "tujuan_kampus",
+        "tujuan_sekolah",
+        "tujuan_kantor",
+        "makan_sangat_dekat",
+        "makan_cukup_dekat",
+        "makan_jauh",
     ]
+    location_columns = [c for c in location_columns if c in df.columns]
     dim_location = df[location_columns].drop_duplicates().reset_index(drop=True)
     dim_location["id_lokasi"] = [f"LOK_{index:03d}" for index in range(1, len(dim_location) + 1)]
     dim_location = dim_location[["id_lokasi"] + location_columns]
@@ -172,6 +180,7 @@ def build_survey_warehouse():
         "jumlah_lantai",
         "kategori_lantai",
         "tipe_kamar_mandi",
+        "km_dalam",
         "kelengkapan_kamar_mandi",
         "ac",
         "ac_non_ac",
@@ -184,12 +193,20 @@ def build_survey_warehouse():
         "ada_tv",
         "ada_cermin",
         "ada_kulkas_pribadi",
+        "ada_ventilasi",
+        "ada_gorden",
+        "ada_rak_sepatu",
+        "ada_gantungan_baju",
         "kloset_duduk",
         "kloset_jongkok",
         "ada_shower",
         "ada_water_heater",
+        "ada_bak_mandi",
+        "ada_gayung",
+        "jumlah_fasilitas",
         "jenis_kos",
     ]
+    specification_columns = [c for c in specification_columns if c in df.columns]
     dim_specification = df[specification_columns].drop_duplicates().reset_index(drop=True)
     dim_specification["id_spesifikasi"] = [
         f"SPK_{index:03d}" for index in range(1, len(dim_specification) + 1)
@@ -199,24 +216,54 @@ def build_survey_warehouse():
     # 3. dim_fasilitas_aturan
     regulation_columns = [
         "kategori_penghuni",
+        "penghuni_putra",
+        "penghuni_putri",
+        "penghuni_campur",
         "status_penyewa",
+        "penyewa_mahasiswa",
+        "penyewa_pekerja",
+        "penyewa_pelajar",
+        "penyewa_keluarga",
         "sumber_air",
         "sumber_air_utama",
+        "air_pdam",
+        "air_sumur_bor",
+        "air_sumur_gali",
+        "air_gunung",
         "wifi",
         "wifi_non_wifi",
+        "is_wifi",
         "fasilitas_dapur",
         "fasilitas_dapur_kulkas",
         "dapur",
+        "dapur_pribadi",
+        "dapur_bersama",
+        "ada_kulkas",
         "fasilitas_cuci_jemur",
+        "ada_mesin_cuci",
+        "ada_area_jemur",
+        "ada_laundry_kos",
         "lahan_parkir",
+        "parkir_mobil",
+        "parkir_motor",
         "keamanan_kos",
+        "ada_penjaga",
+        "ada_cctv",
         "aturan_jam_malam",
         "aturan_jam_malam_masuk",
+        "bebas_24_jam",
         "kapasitas_kamar",
+        "kapasitas_1_orang",
+        "kapasitas_2_orang",
+        "kapasitas_3_lebih",
         "skema_listrik",
         "skema_biaya_listrik",
         "listrik_termasuk",
+        "termasuk_air",
+        "termasuk_kebersihan",
+        "is_biaya_tambahan",
     ]
+    regulation_columns = [c for c in regulation_columns if c in df.columns]
     dim_regulation = df[regulation_columns].drop_duplicates().reset_index(drop=True)
     dim_regulation["id_aturan"] = [
         f"ATR_{index:03d}" for index in range(1, len(dim_regulation) + 1)
@@ -301,64 +348,28 @@ def build_survey_warehouse():
         dim_contract.to_sql("dim_kontrak_sewa", conn, index=False, if_exists="replace")
         fact_table.to_sql("fact_sewa_kos", conn, index=False, if_exists="replace")
 
-        conn.execute("""
-        CREATE VIEW vw_mart_kos_lengkap AS
-        SELECT
-            f.*,
-            l.kecamatan,
-            l.desa_kelurahan,
-            l.tujuan_utama,
-            l.nama_tempat_krusial,
-            s.luas_kamar_m2,
-            s.jumlah_lantai,
-            s.kategori_lantai,
-            s.tipe_kamar_mandi,
-            s.kelengkapan_kamar_mandi,
-            s.ac,
-            s.ac_non_ac,
-            s.fasilitas,
-            s.fasilitas_kamar_detail,
-            s.ada_dipan,
-            s.ada_kasur,
-            s.ada_lemari,
-            s.ada_meja_belajar,
-            s.ada_tv,
-            s.ada_cermin,
-            s.ada_kulkas_pribadi,
-            s.kloset_duduk,
-            s.kloset_jongkok,
-            s.ada_shower,
-            s.ada_water_heater,
-            s.jenis_kos,
-            a.kategori_penghuni,
-            a.status_penyewa,
-            a.sumber_air,
-            a.sumber_air_utama,
-            a.wifi,
-            a.wifi_non_wifi,
-            a.fasilitas_dapur,
-            a.fasilitas_dapur_kulkas,
-            a.dapur,
-            a.fasilitas_cuci_jemur,
-            a.lahan_parkir,
-            a.keamanan_kos,
-            a.aturan_jam_malam,
-            a.aturan_jam_malam_masuk,
-            a.kapasitas_kamar,
-            a.skema_listrik,
-            a.skema_biaya_listrik,
-            a.listrik_termasuk,
-            k.periode_sewa,
-            k.sewa_tahunan,
-            k.sewa_tahunan_bulanan,
-            k.is_tahunan,
-            k.tahun_mulai_sewa
-        FROM fact_sewa_kos f
-        JOIN dim_lokasi l ON f.id_lokasi = l.id_lokasi
-        JOIN dim_spesifikasi_kamar s ON f.id_spesifikasi = s.id_spesifikasi
-        JOIN dim_fasilitas_aturan a ON f.id_aturan = a.id_aturan
-        JOIN dim_kontrak_sewa k ON f.id_kontrak = k.id_kontrak
-        """)
+        extra_loc = [c for c in location_columns if c not in fact_columns and c != "nama_kost"]
+        extra_spec = [c for c in specification_columns if c not in fact_columns]
+        extra_reg = [c for c in regulation_columns if c not in fact_columns]
+        extra_con = [c for c in contract_columns if c not in fact_columns]
+
+        select_parts = (
+            ["f.*"]
+            + [f"l.{c}" for c in extra_loc]
+            + [f"s.{c}" for c in extra_spec]
+            + [f"a.{c}" for c in extra_reg]
+            + [f"k.{c}" for c in extra_con]
+        )
+        view_sql = (
+            "CREATE VIEW vw_mart_kos_lengkap AS\nSELECT\n    "
+            + ",\n    ".join(select_parts)
+            + "\nFROM fact_sewa_kos f\n"
+            "JOIN dim_lokasi l ON f.id_lokasi = l.id_lokasi\n"
+            "JOIN dim_spesifikasi_kamar s ON f.id_spesifikasi = s.id_spesifikasi\n"
+            "JOIN dim_fasilitas_aturan a ON f.id_aturan = a.id_aturan\n"
+            "JOIN dim_kontrak_sewa k ON f.id_kontrak = k.id_kontrak"
+        )
+        conn.execute(view_sql)
         conn.commit()
 
     # Synchronize active warehouse DB so API and ML read the exact same 923-row survey warehouse
