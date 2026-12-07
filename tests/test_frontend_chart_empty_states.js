@@ -100,6 +100,18 @@ test('all six chart containers and empty-state elements are unique in the HTML',
   }
 });
 
+test('Issue 30 distance analysis figures are present and served from generated report assets', () => {
+  const figurePaths = [
+    'reports/figures/issue-30/01_korelasi_spearman_7_jarak_meter.png',
+    'reports/figures/issue-30/02_tarif_berdasarkan_klasifikasi_jarak.png'
+  ];
+  assert.match(html, /id="issue30DistanceAnalysisTitle"/);
+  for (const figurePath of figurePaths) {
+    assert.ok(fs.existsSync(path.join(root, figurePath)), `${figurePath} exists`);
+    assert.ok(html.includes(`src="/${figurePath}"`), `${figurePath} is embedded in the product UI`);
+  }
+});
+
 test('Plotly targets are declared once and have one renderer', () => {
   const targets = [...appSource.matchAll(/Plotly\.react\('([^']+)'/g)].map(([, id]) => id);
   assert.equal(new Set(targets).size, targets.length, 'Plotly target IDs are not duplicated');
