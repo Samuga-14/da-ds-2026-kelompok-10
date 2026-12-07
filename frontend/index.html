@@ -678,7 +678,7 @@
             </select>
           </div>
           <div>
-            <label class="text-xs text-slate-300 block mb-1">Luas Kamar (m)</label>
+            <label class="text-xs text-slate-300 block mb-1">Luas Kamar (m²)</label>
             <input type="number" id="predLuas" value="12" min="6" max="36" class="input-dark" oninput="runPredictionCalculator()" />
           </div>
           <div>
@@ -752,6 +752,7 @@
           <div>
             <div class="text-xs uppercase font-semibold tracking-wider text-blue-400">Hasil Estimasi Harga Wajar ML</div>
             <div class="text-3xl font-extrabold text-white mt-2" id="outPredBulanan">Menunggu respons model...</div>
+            <div id="predictionLoading" class="hidden mt-2 text-xs text-blue-300" role="status" aria-live="polite">Sedang memproses prediksi...</div>
             <div class="text-xs text-emerald-400 mt-1" id="outPredRange"></div>
             <div class="text-xs text-slate-400 mt-1" id="outPredTahunan"></div>
             <div id="predictionError" class="hidden mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800" role="status"></div>
