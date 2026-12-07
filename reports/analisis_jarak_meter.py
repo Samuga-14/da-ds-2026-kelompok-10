@@ -2,10 +2,10 @@
 Issue #30 (#20-B): Analisis Hubungan 7 Jarak Fasilitas (Satuan Meter `_m`)
 dan Klasifikasi Jarak (`klasifikasi_jarak_*`) terhadap Tarif Sewa Kos Kabupaten Toba.
 
-Membaca subset valid `accepted_for_analysis == 1` (581 baris) dari
-`data/staging/survey_clean_v1.csv`, menghitung korelasi peringkat Spearman (rho),
-membandingkan median tarif antar 4 kelas jarak, menghasilkan 2 grafik pada
-`reports/figures/issue-30/`, dan menulis laporan `docs/analisis-jarak-aksesibilitas.md`.
+Membaca baris `accepted_for_analysis == 1` dari
+`data/staging/survey_clean_v1.csv`, menghitung korelasi Spearman dan perbandingan median
+antar kelas jarak, lalu menghasilkan dua grafik HTML interaktif di `reports/figures/issue-30/`
+serta laporan `docs/analisis-jarak-aksesibilitas.md`.
 """
 
 from __future__ import annotations
@@ -13,11 +13,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 from scipy.stats import spearmanr
 
 
@@ -91,54 +90,83 @@ def run_analysis():
         agg["mean"] = agg["mean"].round(0)
         tier_tables[key] = agg
 
-    # 3. Chart 1: Spearman correlation horizontal bar chart
-    fig, ax = plt.subplots(figsize=(9, 4.8))
-    colors = ["#c0392b" if v < 0 else "#2980b9" for v in corr_df["spearman_rho"]]
-    bars = ax.barh(corr_df["label"], corr_df["spearman_rho"], color=colors, edgecolor="#2c3e50", height=0.6)
-    ax.axvline(0, color="#2c3e50", linewidth=1)
-    ax.set_xlabel("Koefisien Korelasi Peringkat Spearman (ρ) terhadap Tarif Bulanan")
-    ax.set_title(f"Korelasi 7 Variabel Jarak (Satuan Meter) vs Harga Sewa Kos (n = {len(valid)} Unit Valid)")
-    ax.set_xlim(-0.35, 0.28)
-    ax.grid(axis="x", linestyle="--", alpha=0.4)
-    for bar, val in zip(bars, corr_df["spearman_rho"]):
-        offset = -0.012 if val < 0 else 0.012
-        ha = "right" if val < 0 else "left"
-        ax.text(val + offset, bar.get_y() + bar.get_height() / 2, f"{val:+.4f}", va="center", ha=ha, fontsize=9, fontweight="bold")
-    fig.tight_layout()
-    fig1_path = FIG_DIR / "01_korelasi_spearman_7_jarak_meter.png"
-    fig.savefig(fig1_path, dpi=150)
-    plt.close(fig)
+    # 3. Interactive Spearman correlation chart
+    correlation_colors = [
+        "#c0392b" if value < 0 else "#2980b9"
+        for value in corr_df["spearman_rho"]
+    ]
+    fig = go.Figure(
+        go.Bar(
+            x=corr_df["spearman_rho"],
+            y=corr_df["label"],
+            orientation="h",
+            marker={"color": correlation_colors, "line": {"color": "#2c3e50", "width": 1}},
+            text=[f"{value:+.4f}" for value in corr_df["spearman_rho"]],
+            textposition="outside",
+            cliponaxis=False,
+            customdata=np.column_stack((corr_df["p_value"], corr_df["median_m"])),
+            hovertemplate="<b>%{y}</b><br>Spearman ρ: %{x:.4f}<br>p-value: %{customdata[0]:.4g}<br>Median jarak: %{customdata[1]:,.0f} m<extra></extra>",
+            name="Spearman ρ",
+        )
+    )
+    fig.add_vline(x=0, line_color="#2c3e50", line_width=1)
+    fig.update_layout(
+        template="plotly_white",
+        title=f"Korelasi 7 Variabel Jarak (Satuan Meter) vs Harga Sewa Kos (n = {len(valid)} Unit Valid)",
+        xaxis={"title": "Koefisien Korelasi Peringkat Spearman (ρ) terhadap Tarif Bulanan", "range": [-0.35, 0.28], "zeroline": False, "gridcolor": "#dfe6ee"},
+        yaxis={"automargin": True, "categoryorder": "array", "categoryarray": corr_df["label"].tolist()},
+        height=560,
+        margin={"l": 190, "r": 55, "t": 85, "b": 85},
+        showlegend=False,
+    )
+    fig1_path = FIG_DIR / "01_korelasi_spearman_7_jarak_meter.html"
+    fig.write_html(fig1_path, full_html=True, include_plotlyjs="cdn", config={"responsive": True, "displaylogo": False})
 
-    # 4. Chart 2: Median rent by accessibility tier (Jalan Raya vs Kampus/Kantor)
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6), sharey=True)
-    for ax, (title, tbl, color) in zip(
-        axes,
-        [
-            ("Berdasarkan Jarak ke Jalan Raya Utama", tier_tables["jalan_raya"], "#16a085"),
-            ("Berdasarkan Jarak ke Kampus / Sekolah / Kantor", tier_tables["kampus"], "#8e44ad"),
+    # 4. Interactive median rent comparison by distance tier
+    fig = make_subplots(
+        rows=1,
+        cols=2,
+        shared_yaxes=True,
+        horizontal_spacing=0.12,
+        subplot_titles=[
+            "Berdasarkan Jarak ke Jalan Raya Utama",
+            "Berdasarkan Jarak ke Kampus / Sekolah / Kantor",
         ],
+    )
+    for column, (key, color) in enumerate(
+        [("jalan_raya", "#16a085"), ("kampus", "#8e44ad")],
+        start=1,
     ):
-        short_labels = [lbl.replace(" (", "\n(") for lbl in tbl.iloc[:, 0]]
-        bars = ax.bar(short_labels, tbl["median"] / 1000.0, color=color, alpha=0.88, edgecolor="#2c3e50")
-        ax.set_title(title, fontsize=11, fontweight="bold")
-        ax.grid(axis="y", linestyle="--", alpha=0.4)
-        ax.set_ylim(0, 900)
-        for bar, (_, r) in zip(bars, tbl.iterrows()):
-            ax.text(
-                bar.get_x() + bar.get_width() / 2,
-                bar.get_height() + 18,
-                f"Rp{int(r['median']/1000)}rb\n(n={int(r['n'])})",
-                ha="center",
-                va="bottom",
-                fontsize=8.5,
-                fontweight="bold",
-            )
-    axes[0].set_ylabel("Median Tarif Sewa Bulanan (Ribu Rupiah)")
-    fig.suptitle(f"Perbandingan Median Tarif Kos Menurut Klasifikasi Jarak Meter (n = {len(valid)})", fontsize=12, fontweight="bold")
-    fig.tight_layout()
-    fig2_path = FIG_DIR / "02_tarif_berdasarkan_klasifikasi_jarak.png"
-    fig.savefig(fig2_path, dpi=150)
-    plt.close(fig)
+        table = tier_tables[key]
+        tiers = table.iloc[:, 0].tolist()
+        short_labels = [str(label).split(" (", maxsplit=1)[0] for label in tiers]
+        fig.add_trace(
+            go.Bar(
+                x=short_labels,
+                y=table["median"] / 1000.0,
+                marker={"color": color, "opacity": 0.88, "line": {"color": "#2c3e50", "width": 1}},
+                text=[f"Rp{int(median / 1000)}rb<br>(n={int(count)})" for median, count in zip(table["median"], table["n"])],
+                textposition="outside",
+                cliponaxis=False,
+                customdata=np.column_stack((table["n"], table["mean"])),
+                hovertemplate="<b>%{x}</b><br>Median tarif: Rp %{y:,.0f} ribu/bulan<br>Jumlah unit: %{customdata[0]:.0f}<br>Rata-rata: Rp %{customdata[1]:,.0f}/bulan<extra></extra>",
+                name=key,
+            ),
+            row=1,
+            col=column,
+        )
+    fig.update_layout(
+        template="plotly_white",
+        title=f"Perbandingan Median Tarif Kos Menurut Klasifikasi Jarak Meter (n = {len(valid)})",
+        height=520,
+        margin={"l": 85, "r": 35, "t": 100, "b": 100},
+        showlegend=False,
+    )
+    fig.update_yaxes(title_text="Median tarif sewa bulanan (ribu rupiah)", range=[0, 900], gridcolor="#dfe6ee", row=1, col=1)
+    fig.update_yaxes(range=[0, 900], gridcolor="#dfe6ee", row=1, col=2)
+    fig.update_xaxes(tickangle=-15, showgrid=False)
+    fig2_path = FIG_DIR / "02_tarif_berdasarkan_klasifikasi_jarak.html"
+    fig.write_html(fig2_path, full_html=True, include_plotlyjs="cdn", config={"responsive": True, "displaylogo": False})
 
     # 5. Sitoluama vs non-Sitoluama cluster check
     sitoluama = valid.loc[valid["desa_kelurahan"].str.contains("Sitoluama", case=False, na=False)]
@@ -149,6 +177,13 @@ def run_analysis():
         "median_jarak_kesehatan_m": round(float(sitoluama["jarak_fasilitas_kesehatan_m"].median()), 0) if len(sitoluama) else 0,
         "median_jarak_kampus_m": round(float(sitoluama["jarak_kampus_sekolah_tempatkerja_m"].median()), 0) if len(sitoluama) else 0,
     }
+    correlations = {row["kolom"]: row for row in corr_rows}
+    health_rho = f"{correlations['jarak_fasilitas_kesehatan_m']['spearman_rho']:+.4f}".replace(".", ",")
+    market_rho = f"{correlations['jarak_pasar_minimarket_m']['spearman_rho']:+.4f}".replace(".", ",")
+    downtown_rho = f"{correlations['jarak_pusat_kota_m']['spearman_rho']:+.4f}".replace(".", ",")
+    road_rho = f"{correlations['jarak_jalan_raya_m']['spearman_rho']:+.4f}".replace(".", ",")
+    road_p = correlations["jarak_jalan_raya_m"]["p_value"]
+    road_p_text = "< 0,0001" if road_p < 0.0001 else f"= {road_p:.4f}".replace(".", ",")
 
     summary = {
         "n_valid": int(len(valid)),
@@ -165,7 +200,8 @@ def run_analysis():
         "",
         f"- **Dataset sumber:** `data/staging/survey_clean_v1.csv` (`accepted_for_analysis = 1`, **n = {len(valid)} unit kos valid**)",
         "- **Skrip analisis reproducible:** `reports/analisis_jarak_meter.py`",
-        "- **Visualisasi:** `reports/figures/issue-30/01_korelasi_spearman_7_jarak_meter.png` & `02_tarif_berdasarkan_klasifikasi_jarak.png`",
+        "- **Visualisasi interaktif:** [Korelasi Spearman](../reports/figures/issue-30/01_korelasi_spearman_7_jarak_meter.html) · [Perbandingan tarif](../reports/figures/issue-30/02_tarif_berdasarkan_klasifikasi_jarak.html)",
+        "- Grafik HTML memuat Plotly dari CDN; koneksi internet diperlukan saat membuka visualisasi.",
         "",
         "---",
         "",
@@ -183,7 +219,7 @@ def run_analysis():
 
     lines += [
         "",
-        "![Korelasi Spearman 7 Jarak Meter](../reports/figures/issue-30/01_korelasi_spearman_7_jarak_meter.png)",
+        "[Buka grafik interaktif korelasi Spearman 7 jarak meter](../reports/figures/issue-30/01_korelasi_spearman_7_jarak_meter.html)",
         "",
         "---",
         "",
@@ -209,20 +245,20 @@ def run_analysis():
 
     lines += [
         "",
-        "![Perbandingan Tarif Berdasarkan Klasifikasi Jarak](../reports/figures/issue-30/02_tarif_berdasarkan_klasifikasi_jarak.png)",
+        "[Buka grafik interaktif perbandingan tarif berdasarkan klasifikasi jarak](../reports/figures/issue-30/02_tarif_berdasarkan_klasifikasi_jarak.html)",
         "",
         "---",
         "",
         "## 3. Penjelasan Fenomena Lokal: Efek Klaster Mahasiswa Sitoluama (Laguboti)",
         "",
-        f"Mengapa `jarak_fasilitas_kesehatan_m` ($\\rho = +0,1839$), `jarak_pasar_minimarket_m` ($\\rho = +0,1511$), dan `jarak_pusat_kota_m` ($\\rho = +0,1317$) justru berkorelasi positif lemah dengan harga? Berdasarkan data lapangan di **Desa Sitoluama (sekitar Kampus IT Del, Kec. Laguboti)** dengan **`n = {sitoluama_stats['n']}` unit kos**:",
+        f"Mengapa `jarak_fasilitas_kesehatan_m` ($\\rho = {health_rho}$), `jarak_pasar_minimarket_m` ($\\rho = {market_rho}$), dan `jarak_pusat_kota_m` ($\\rho = {downtown_rho}$) berkorelasi positif lemah dengan harga? Berdasarkan data lapangan di **Desa Sitoluama (sekitar Kampus IT Del, Kec. Laguboti)** dengan **`n = {sitoluama_stats['n']}` unit kos**:",
         f"- Median tarif kos di Sitoluama tergolong tinggi (**Rp{int(sitoluama_stats['median_harga']):,}/bulan**),",
         f"- Median jaraknya ke kampus sangat dekat (**{int(sitoluama_stats['median_jarak_kampus_m']):,} m**),",
         f"- Namun jaraknya ke pasar (**{int(sitoluama_stats['median_jarak_pasar_m']):,} m**) dan fasilitas kesehatan (**{int(sitoluama_stats['median_jarak_kesehatan_m']):,} m**) lebih jauh dibanding kos di pusat Balige.",
         "",
         "## 4. Kesimpulan Utama (Issue #30)",
         "",
-        "1. **Faktor Aksesibilitas Paling Kuat:** Kedekatan dengan **jalan raya utama (`jarak_jalan_raya_m`, $\\rho = -0,2484$, $p < 0,0001$)** adalah variabel jarak paling signifikan yang menaikkan harga sewa kos di Kabupaten Toba.",
+        f"1. **Faktor Aksesibilitas Paling Kuat:** Jalan raya utama memiliki asosiasi negatif terkuat di antara variabel jarak (`jarak_jalan_raya_m`, $\\rho = {road_rho}$, $p {road_p_text}$); dalam data, kos yang lebih dekat ke jalan raya cenderung memiliki tarif lebih tinggi.",
         "2. **Efek Klaster Aktivitas Utama:** Permintaan tinggi di sekitar Kampus IT Del (Sitoluama) menjaga tarif tetap premium meskipun jaraknya relatif jauh dari pasar dan puskesmas kota.",
         "3. **Implikasi Pemodelan ML:** Fitur jarak tidak bersifat linear tunggal terhadap harga; model berbasis pohon (*Random Forest* & *Gradient Boosting*) lebih tepat menangkap interaksi antara `kecamatan` dan `jarak_*_m`.",
     ]

@@ -1,11 +1,11 @@
 {
-  "n_valid": 581,
+  "n_valid": 557,
   "spearman_table": [
     {
       "kolom": "jarak_jalan_raya_m",
       "label": "Jalan Raya Utama",
       "median_m": 50.0,
-      "spearman_rho": -0.2484,
+      "spearman_rho": -0.2476,
       "p_value": 0.0,
       "interpretasi": "Negatif signifikan (p < 0,05): semakin dekat ke jalan raya utama, tarif kos semakin mahal"
     },
@@ -13,63 +13,63 @@
       "kolom": "jarak_tempat_ibadah_m",
       "label": "Tempat Ibadah",
       "median_m": 400.0,
-      "spearman_rho": -0.0444,
-      "p_value": 0.285109,
+      "spearman_rho": -0.0421,
+      "p_value": 0.320883,
       "interpretasi": "Negatif lemah (tidak signifikan secara statistik): unit lebih dekat cenderung sedikit lebih mahal"
     },
     {
       "kolom": "jarak_kampus_sekolah_tempatkerja_m",
       "label": "Kampus / Sekolah / Kantor",
       "median_m": 500.0,
-      "spearman_rho": -0.0366,
-      "p_value": 0.378696,
+      "spearman_rho": -0.0421,
+      "p_value": 0.321297,
       "interpretasi": "Negatif lemah (tidak signifikan secara statistik): unit lebih dekat cenderung sedikit lebih mahal"
     },
     {
       "kolom": "jarak_laundry_m",
       "label": "Laundry Terdekat",
       "median_m": 300.0,
-      "spearman_rho": 0.003,
-      "p_value": 0.941829,
+      "spearman_rho": 0.012,
+      "p_value": 0.777155,
       "interpretasi": "Mendekati nol (tidak signifikan secara statistik): jarak tidak menjadi pembeda tarif utama"
     },
     {
       "kolom": "jarak_pusat_kota_m",
       "label": "Pusat Kota",
       "median_m": 700.0,
-      "spearman_rho": 0.1317,
-      "p_value": 0.001467,
+      "spearman_rho": 0.123,
+      "p_value": 0.003647,
       "interpretasi": "Positif lemah (signifikan (p < 0,05)): dipengaruhi klaster kos mahasiswa Sitoluama (Laguboti) yang berjarak ~2\u20133 km dari pusat kota/pasar/puskesmas namun bertarif tinggi"
     },
     {
       "kolom": "jarak_pasar_minimarket_m",
       "label": "Pasar / Minimarket",
       "median_m": 600.0,
-      "spearman_rho": 0.1511,
-      "p_value": 0.000258,
+      "spearman_rho": 0.1405,
+      "p_value": 0.000882,
       "interpretasi": "Positif lemah (signifikan (p < 0,05)): dipengaruhi klaster kos mahasiswa Sitoluama (Laguboti) yang berjarak ~2\u20133 km dari pusat kota/pasar/puskesmas namun bertarif tinggi"
     },
     {
       "kolom": "jarak_fasilitas_kesehatan_m",
       "label": "Fasilitas Kesehatan",
       "median_m": 1000.0,
-      "spearman_rho": 0.1839,
-      "p_value": 8e-06,
+      "spearman_rho": 0.1827,
+      "p_value": 1.4e-05,
       "interpretasi": "Positif lemah (signifikan (p < 0,05)): dipengaruhi klaster kos mahasiswa Sitoluama (Laguboti) yang berjarak ~2\u20133 km dari pusat kota/pasar/puskesmas namun bertarif tinggi"
     }
   ],
   "tier_jalan_raya": [
     {
       "klasifikasi_jarak_jalan_raya": "Sangat Dekat (<= 500 m)",
-      "n": 557,
+      "n": 535,
       "median": 675000.0,
-      "mean": 688654.0
+      "mean": 689900.0
     },
     {
       "klasifikasi_jarak_jalan_raya": "Dekat (501 - 1000 m)",
-      "n": 17,
-      "median": 666667.0,
-      "mean": 621569.0
+      "n": 16,
+      "median": 683334.0,
+      "mean": 622917.0
     },
     {
       "klasifikasi_jarak_jalan_raya": "Sedang (1001 - 3000 m)",
@@ -79,29 +79,29 @@
     },
     {
       "klasifikasi_jarak_jalan_raya": "Jauh (> 3000 m)",
-      "n": 2,
-      "median": 425000.0,
-      "mean": 425000.0
+      "n": 1,
+      "median": 600000.0,
+      "mean": 600000.0
     }
   ],
   "tier_kampus": [
     {
       "klasifikasi_jarak_kampus_sekolah_tempatkerja": "Sangat Dekat (<= 500 m)",
-      "n": 303,
+      "n": 285,
       "median": 675000.0,
-      "mean": 698812.0
+      "mean": 700754.0
     },
     {
       "klasifikasi_jarak_kampus_sekolah_tempatkerja": "Dekat (501 - 1000 m)",
-      "n": 198,
-      "median": 670834.0,
-      "mean": 670518.0
+      "n": 193,
+      "median": 675000.0,
+      "mean": 672042.0
     },
     {
       "klasifikasi_jarak_kampus_sekolah_tempatkerja": "Sedang (1001 - 3000 m)",
-      "n": 74,
+      "n": 73,
       "median": 700000.0,
-      "mean": 701160.0
+      "mean": 707340.0
     },
     {
       "klasifikasi_jarak_kampus_sekolah_tempatkerja": "Jauh (> 3000 m)",
@@ -111,8 +111,8 @@
     }
   ],
   "sitoluama_cluster": {
-    "n": 75,
-    "median_harga": 791667.0,
+    "n": 73,
+    "median_harga": 775000.0,
     "median_jarak_pasar_m": 3200.0,
     "median_jarak_kesehatan_m": 3450.0,
     "median_jarak_kampus_m": 500.0
