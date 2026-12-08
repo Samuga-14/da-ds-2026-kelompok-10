@@ -838,11 +838,17 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                 HTTPStatus.INTERNAL_SERVER_ERROR
             )
 
-    def _send_frontend_file(self, file_path, content_type):
-        frontend_root = os.path.realpath(os.path.join(BASE_DIR, "frontend"))
+    def _send_static_file(self, file_path, content_type):
         resolved_path = os.path.realpath(file_path)
+        allowed_roots = (
+            os.path.realpath(os.path.join(BASE_DIR, "frontend")),
+            os.path.realpath(os.path.join(BASE_DIR, "reports", "figures", "issue-30")),
+        )
         try:
-            if os.path.commonpath((frontend_root, resolved_path)) != frontend_root:
+            if not any(
+                os.path.commonpath((root, resolved_path)) == root
+                for root in allowed_roots
+            ):
                 self._send_json({"error": "File tidak ditemukan"}, HTTPStatus.NOT_FOUND)
                 return
         except ValueError:
@@ -853,10 +859,10 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
             with open(resolved_path, "rb") as f:
                 content = f.read()
         except (FileNotFoundError, IsADirectoryError):
-            self._send_json({"error": "File frontend tidak ditemukan"}, HTTPStatus.NOT_FOUND)
+            self._send_json({"error": "File statis tidak ditemukan"}, HTTPStatus.NOT_FOUND)
             return
         except OSError as exc:
-            LOGGER.exception("Gagal menyajikan file frontend")
+            LOGGER.exception("Gagal menyajikan file statis")
             self._send_json({"status": "error", "message": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
             return
 
@@ -883,6 +889,16 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                 os.path.join(BASE_DIR, "frontend", "js", "app.js"),
                 "text/javascript; charset=utf-8",
             ),
+            "/reports/figures/issue-30/ringkasan_jarak_meter.json": (
+                os.path.join(
+                    BASE_DIR,
+                    "reports",
+                    "figures",
+                    "issue-30",
+                    "ringkasan_jarak_meter.json",
+                ),
+                "application/json; charset=utf-8",
+            ),
         }
 
     def do_OPTIONS(self):
@@ -904,7 +920,7 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
         static_file = self._static_files().get(path)
         if static_file:
             file_path, content_type = static_file
-            self._send_frontend_file(file_path, content_type)
+            self._send_static_file(file_path, content_type)
             return
 
         if path == "/api/health":
@@ -1002,7 +1018,7 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
         static_file = self._static_files().get(path)
         if static_file:
             file_path, content_type = static_file
-            self._send_frontend_file(file_path, content_type)
+            self._send_static_file(file_path, content_type)
             return
         self._send_json({"error": "Endpoint atau file tidak ditemukan"}, HTTPStatus.NOT_FOUND)
 

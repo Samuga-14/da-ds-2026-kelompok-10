@@ -4,6 +4,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
     let KOST_TYPE_FILTER = 'ALL';
     let LEAFLET_MAP = null;
     let LEAFLET_LAYER = null;
+    let ISSUE30_DISTANCE_REPORT_PROMISE = null;
     const PLOTLY_CONFIG = { responsive: true, displayModeBar: false, doubleClick: 'reset' };
     const CATEGORY_META = [
       { key: 'putra', label: 'Putra', color: '#2563eb' },
@@ -1916,6 +1917,159 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       );
     }
 
+    const ISSUE30_DISTANCE_SPECS = [
+      { key: 'klasifikasi_jarak_jalan_raya', label: 'Jalan raya utama', color: '#2563eb' },
+      { key: 'klasifikasi_jarak_tempat_ibadah', label: 'Tempat ibadah', color: '#0f766e' },
+      { key: 'klasifikasi_jarak_kampus_sekolah_tempatkerja', label: 'Kampus / sekolah / tempat kerja', color: '#f59e0b' },
+      { key: 'klasifikasi_jarak_laundry', label: 'Laundry', color: '#8b5cf6' },
+      { key: 'klasifikasi_jarak_pusat_kota', label: 'Pusat kota', color: '#ef4444' },
+      { key: 'klasifikasi_jarak_pasar_minimarket', label: 'Pasar / minimarket', color: '#0891b2' },
+      { key: 'klasifikasi_jarak_fasilitas_kesehatan', label: 'Fasilitas kesehatan', color: '#64748b' }
+    ];
+    const ISSUE30_DISTANCE_TIERS = [
+      { key: 'Sangat Dekat (<= 500 m)', label: 'Sangat dekat' },
+      { key: 'Dekat (501 - 1000 m)', label: 'Dekat' },
+      { key: 'Sedang (1001 - 3000 m)', label: 'Sedang' },
+      { key: 'Jauh (> 3000 m)', label: 'Jauh' }
+    ];
+
+    function renderIssue30DistanceCharts(report) {
+      if (!report || !Array.isArray(report.spearman_correlations) || !report.tier_statistics) {
+        throw new Error('Struktur ringkasan analisis jarak tidak valid.');
+      }
+
+      const correlations = report.spearman_correlations.filter(row =>
+        row && row.spearman_rho !== null && row.spearman_rho !== undefined &&
+        Number.isFinite(Number(row.spearman_rho))
+      );
+      if (setPlotEmptyState(
+        'plotIssue30Spearman',
+        'plotIssue30SpearmanEmpty',
+        correlations.length ? '' : 'Tidak tersedia data valid untuk korelasi Spearman.'
+      )) {
+        const rho = correlations.map(row => Number(row.spearman_rho));
+        Plotly.react('plotIssue30Spearman', [{
+          x: rho,
+          y: correlations.map(row => row.label),
+          type: 'bar',
+          orientation: 'h',
+          marker: { color: rho.map(value => value < 0 ? '#ef4444' : '#2563eb') },
+          text: rho.map(value => `${value > 0 ? '+' : ''}${value.toFixed(4)}`),
+          textposition: 'outside',
+          customdata: correlations.map(row => [
+            row.n,
+            row.p_value,
+            row.distance_median_m
+          ]),
+          hovertemplate: '<b>%{y}</b><br>Spearman ρ: %{x:.4f}<br>Jumlah unit: %{customdata[0]}<br>p-value: %{customdata[1]:.4g}<br>Median jarak: %{customdata[2]:,.0f} m<extra></extra>'
+        }], baseDarkLayout({
+          margin: { t: 20, r: 35, b: 55, l: 190 },
+          xaxis: {
+            title: 'Korelasi Spearman terhadap tarif bulanan',
+            zeroline: true,
+            zerolinecolor: '#64748b'
+          },
+          yaxis: { automargin: true }
+        }), PLOTLY_CONFIG);
+      }
+
+      const tierTraces = ISSUE30_DISTANCE_SPECS.map(spec => {
+        const rows = Array.isArray(report.tier_statistics[spec.key])
+          ? report.tier_statistics[spec.key]
+          : [];
+        const populated = ISSUE30_DISTANCE_TIERS.map(tier =>
+          rows.find(row => row.classification === tier.key)
+        ).filter(row =>
+          row && Number(row.n) > 0 &&
+          row.median !== null && row.median !== undefined &&
+          row.q1 !== null && row.q1 !== undefined &&
+          row.q3 !== null && row.q3 !== undefined &&
+          Number.isFinite(Number(row.median)) &&
+          Number.isFinite(Number(row.q1)) &&
+          Number.isFinite(Number(row.q3))
+        );
+        if (!populated.length) return null;
+        const medians = populated.map(row => Number(row.median) / 1000);
+        return {
+          name: spec.label,
+          type: 'bar',
+          x: populated.map(row =>
+            ISSUE30_DISTANCE_TIERS.find(tier => tier.key === row.classification).label
+          ),
+          y: medians,
+          marker: { color: spec.color },
+          error_y: {
+            type: 'data',
+            symmetric: false,
+            array: populated.map((row, index) => Math.max(0, Number(row.q3) / 1000 - medians[index])),
+            arrayminus: populated.map((row, index) => Math.max(0, medians[index] - Number(row.q1) / 1000)),
+            visible: true
+          },
+          customdata: populated.map(row => [
+            Number(row.median),
+            Number(row.q1),
+            Number(row.q3),
+            Number(row.n)
+          ]),
+          hovertemplate: '<b>%{fullData.name}</b><br>%{x}<br>Median: Rp %{customdata[0]:,.0f}/bulan<br>Rentang kuartil: Rp %{customdata[1]:,.0f}–%{customdata[2]:,.0f}<br>Jumlah unit: %{customdata[3]}<extra></extra>'
+        };
+      }).filter(Boolean);
+
+      if (setPlotEmptyState(
+        'plotIssue30DistanceTiers',
+        'plotIssue30DistanceTiersEmpty',
+        tierTraces.length ? '' : 'Tidak tersedia data median tarif berdasarkan klasifikasi jarak.'
+      )) {
+        Plotly.react('plotIssue30DistanceTiers', tierTraces, baseDarkLayout({
+          barmode: 'group',
+          margin: { t: 20, r: 20, b: 105, l: 80 },
+          legend: { orientation: 'h', y: -0.32, x: 0 },
+          xaxis: { title: 'Klasifikasi jarak', categoryorder: 'array', categoryarray: ISSUE30_DISTANCE_TIERS.map(tier => tier.label) },
+          yaxis: { title: 'Median tarif bulanan (ribu Rp)', rangemode: 'tozero' },
+          hovermode: 'closest'
+        }), PLOTLY_CONFIG);
+      }
+    }
+
+    function loadIssue30DistanceReport() {
+      if (ISSUE30_DISTANCE_REPORT_PROMISE) return ISSUE30_DISTANCE_REPORT_PROMISE;
+      if (typeof fetch !== 'function') {
+        ['Spearman', 'DistanceTiers'].forEach(name => {
+          setPlotEmptyState(
+            `plotIssue30${name}`,
+            `plotIssue30${name}Empty`,
+            'Ringkasan analisis jarak tidak dapat dimuat pada lingkungan ini.'
+          );
+        });
+        return null;
+      }
+
+      ['Spearman', 'DistanceTiers'].forEach(name => {
+        setPlotEmptyState(
+          `plotIssue30${name}`,
+          `plotIssue30${name}Empty`,
+          'Memuat visualisasi analisis jarak...'
+        );
+      });
+      ISSUE30_DISTANCE_REPORT_PROMISE = fetch('/reports/figures/issue-30/ringkasan_jarak_meter.json')
+        .then(response => {
+          if (!response.ok) throw new Error(`Ringkasan analisis jarak merespons HTTP ${response.status}.`);
+          return response.json();
+        })
+        .then(renderIssue30DistanceCharts)
+        .catch(error => {
+          console.error('Visualisasi analisis jarak gagal dimuat.', error);
+          ['Spearman', 'DistanceTiers'].forEach(name => {
+            setPlotEmptyState(
+              `plotIssue30${name}`,
+              `plotIssue30${name}Empty`,
+              'Visualisasi analisis jarak gagal dimuat. Muat ulang halaman atau periksa koneksi ke server.'
+            );
+          });
+        });
+      return ISSUE30_DISTANCE_REPORT_PROMISE;
+    }
+
     function renderTab4() {
       const rows = FILTERED_RECORDS;
       const vars = [
@@ -2010,6 +2164,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
           xaxis: { title: 'Korelasi Spearman', zeroline: true, zerolinecolor: '#334155' }
         }), PLOTLY_CONFIG);
       }
+      loadIssue30DistanceReport();
     }
 
     function runKostFinder() {

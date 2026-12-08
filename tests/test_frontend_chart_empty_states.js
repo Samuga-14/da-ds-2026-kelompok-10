@@ -16,7 +16,9 @@ const chartIds = [
   'plotTipeTarif',
   'plotHeatmapKorelasi',
   'plotScatterJarak',
-  'plotJarakTarif'
+  'plotJarakTarif',
+  'plotIssue30Spearman',
+  'plotIssue30DistanceTiers'
 ];
 
 function createElement() {
@@ -148,16 +150,73 @@ test('selected chart containers and Issue 44 status elements are unique in the H
   }
 });
 
-test('Issue 30 distance analysis figures are present and served from generated report assets', () => {
-  const figurePaths = [
-    'reports/figures/issue-30/01_korelasi_spearman_7_jarak_meter.png',
-    'reports/figures/issue-30/02_tarif_berdasarkan_klasifikasi_jarak.png'
-  ];
+test('Issue 30 distance report uses interactive Plotly targets and served summary data', () => {
   assert.match(html, /id="issue30DistanceAnalysisTitle"/);
-  for (const figurePath of figurePaths) {
-    assert.ok(fs.existsSync(path.join(root, figurePath)), `${figurePath} exists`);
-    assert.ok(html.includes(`src="/${figurePath}"`), `${figurePath} is embedded in the product UI`);
+  for (const id of ['plotIssue30Spearman', 'plotIssue30DistanceTiers']) {
+    assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `${id} is declared once`);
+    assert.equal((html.match(new RegExp(`id="${id}Empty"`, 'g')) || []).length, 1, `${id} empty state is declared once`);
   }
+  assert.doesNotMatch(html, /<img[^>]+issue-30/i);
+  assert.ok(fs.existsSync(path.join(root, 'reports/figures/issue-30/ringkasan_jarak_meter.json')));
+  assert.ok(appSource.includes("fetch('/reports/figures/issue-30/ringkasan_jarak_meter.json')"));
+});
+
+test('Issue 30 report renders Spearman and tier median charts with quartile ranges', () => {
+  const { context, elements, calls } = createContext();
+  context.renderIssue30DistanceCharts({
+    spearman_correlations: [
+      { label: 'Jalan raya utama', spearman_rho: -0.25, n: 4, p_value: 0.1, distance_median_m: 50 },
+      { label: 'Laundry', spearman_rho: 0.12, n: 4, p_value: 0.2, distance_median_m: 300 },
+      { label: 'Kosong', spearman_rho: null, n: 0 }
+    ],
+    tier_statistics: {
+      klasifikasi_jarak_jalan_raya: [
+        { classification: 'Sangat Dekat (<= 500 m)', n: 3, median: 600000, q1: 500000, q3: 700000 },
+        { classification: 'Dekat (501 - 1000 m)', n: 1, median: 800000, q1: 800000, q3: 800000 },
+        { classification: 'Sedang (1001 - 3000 m)', n: 0, median: null, q1: null, q3: null }
+      ]
+    }
+  });
+
+  const correlations = calls.find(call => call.id === 'plotIssue30Spearman');
+  assert.deepEqual(Array.from(correlations.data[0].x), [-0.25, 0.12]);
+  assert.equal(elements.get('plotIssue30Spearman').classList.contains('hidden'), false);
+
+  const tiers = calls.find(call => call.id === 'plotIssue30DistanceTiers');
+  assert.equal(tiers.data.length, 1);
+  assert.deepEqual(Array.from(tiers.data[0].x), ['Sangat dekat', 'Dekat']);
+  assert.deepEqual(Array.from(tiers.data[0].y), [600, 800]);
+  assert.deepEqual(Array.from(tiers.data[0].error_y.array), [100, 0]);
+  assert.deepEqual(Array.from(tiers.data[0].error_y.arrayminus), [100, 0]);
+  assert.equal(elements.get('plotIssue30DistanceTiers').classList.contains('hidden'), false);
+});
+
+test('Issue 30 generated report data renders all seven facilities', () => {
+  const { context, calls } = createContext();
+  const report = JSON.parse(fs.readFileSync(
+    path.join(root, 'reports/figures/issue-30/ringkasan_jarak_meter.json'),
+    'utf8'
+  ));
+  context.renderIssue30DistanceCharts(report);
+
+  const correlationChart = calls.find(call => call.id === 'plotIssue30Spearman');
+  const tierChart = calls.find(call => call.id === 'plotIssue30DistanceTiers');
+  assert.equal(correlationChart.data[0].x.length, 7);
+  assert.equal(tierChart.data.length, 7);
+  assert.ok(tierChart.data.every(trace => trace.error_y.visible));
+});
+
+test('Issue 30 report loading failure is visible in both chart empty states', async () => {
+  const { context, elements } = createContext();
+  const errors = [];
+  context.console = { ...console, error: (...args) => errors.push(args) };
+  context.fetch = () => Promise.resolve({ ok: false, status: 404 });
+
+  await context.loadIssue30DistanceReport();
+  for (const id of ['plotIssue30SpearmanEmpty', 'plotIssue30DistanceTiersEmpty']) {
+    assert.match(elements.get(id).textContent, /gagal dimuat/i);
+  }
+  assert.equal(errors.length, 1);
 });
 
 test('Plotly targets are declared once and have one renderer', () => {
