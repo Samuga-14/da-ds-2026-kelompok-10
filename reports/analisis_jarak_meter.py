@@ -6,7 +6,7 @@ Generates:
 - Interactive Plotly HTML charts (`01_korelasi_spearman_7_jarak_meter.html`,
   `02_tarif_berdasarkan_klasifikasi_jarak.html`) linked from `docs/analisis-jarak-aksesibilitas.md`
 - Static PNG snapshots (`01_korelasi_spearman_7_jarak_meter.png`,
-  `02_tarif_berdasarkan_klasifikasi_jarak.png`) for dashboard & scientific manuscript assets
+  `02_tarif_berdasarkan_klasifikasi_jarak.png`) for scientific manuscript assets
 - Structured summary `reports/figures/issue-30/ringkasan_jarak_meter.json`
 """
 
