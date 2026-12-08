@@ -1,0 +1,11 @@
+nama_kost,kecamatan,harga_aktual,harga_prediksi,residual,kategori_residual
+Kos Marimar,Balige,1000000.0,644616.7011834963,355383.2988165037,Lebih mahal dari estimasi
+Griya Pesona Danau,Balige,975000.0,782262.2901927024,192737.70980729756,Lebih mahal dari estimasi
+Lia Kost / Homestay,Balige,1025000.0,833022.8487342636,191977.15126573644,Lebih mahal dari estimasi
+Kos Bapak Pane,Habinsaran,550000.0,362276.4340215278,187723.56597847218,Lebih mahal dari estimasi
+Kos Anugerah,Laguboti,500000.0,331206.2687862977,168793.7312137023,Lebih mahal dari estimasi
+Martha Naibaho,Balige,250000.0,674306.5447114299,-424306.54471142986,Lebih murah dari estimasi
+Pondok Jaya Mandiri,Laguboti,600000.0,780785.9802642397,-180785.9802642397,Lebih murah dari estimasi
+Kos GKPI Tanding,Laguboti,666667.0,839180.3252290599,-172513.3252290599,Lebih murah dari estimasi
+Kos Ros Saragih,Balige,750000.0,879213.4986945386,-129213.4986945386,Lebih murah dari estimasi
+Kos Batu Ginting,Laguboti,600000.0,727943.6656184559,-127943.66561845585,Lebih murah dari estimasi
