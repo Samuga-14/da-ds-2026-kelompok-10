@@ -801,7 +801,12 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                 result["model_error"] = str(exc)
             if result["database"] != "connected" or result["model"] != "loaded":
                 result["status"] = "degraded"
-            self._send_json(result)
+            status_code = (
+                HTTPStatus.SERVICE_UNAVAILABLE
+                if result["status"] == "degraded"
+                else HTTPStatus.OK
+            )
+            self._send_json(result, status_code)
             return
 
         if path == "/api/capabilities":
