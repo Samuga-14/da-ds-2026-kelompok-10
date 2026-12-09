@@ -22,7 +22,7 @@ Key preprocessing & logical cleaning steps:
      `jarak_fasilitas_kesehatan_m`, `jarak_tempat_ibadah_m`, `jarak_pusat_kota_m`), `0` m is treated as a missing
      placeholder (`NaN`) and imputed with the same-kecamatan median (whereas `0` m for `jarak_jalan_raya_m` is valid).
 4. Room Floor (`jumlah_lantai` & `kategori_lantai`):
-   - Maps `'bawah tanah'` -> `1`, caps floors `> 5` (e.g. `9`) to numeric `4` with label `'4 - 5'`.
+   - Maps `'bawah tanah'` -> `1`, caps floors `> 5` (e.g. `9`) to numeric `4` with pure numeric label `'4'` (avoids Excel auto-converting `'4 - 5'` into a date).
 5. Rent Price (`harga_sewa` & `harga_bulanan_norm`):
    - Strips thousand separators (`750.000` -> `750000`), scales shorthand entries (`7` Per Tahun -> `7000000`,
      `250`/`500`/`700`/`900` -> `250000`–`900000`, `10000`/`60000`/`70000` -> `100000`–`700000`).
@@ -289,7 +289,7 @@ def classify_distance_meters(meters: float) -> str:
 
 
 def parse_floor(value) -> tuple[float, str]:
-    """Normalize floor: 'bawah tanah' -> 1, > 5 -> numeric 4 with category '4 - 5'."""
+    """Normalize floor: 'bawah tanah' -> 1, >= 4 or > 5 -> numeric 4 with label '4' (date-safe in Excel)."""
     if pd.isna(value):
         return np.nan, "Tidak Diketahui"
     raw = text_value(value).lower()
@@ -300,10 +300,8 @@ def parse_floor(value) -> tuple[float, str]:
     val = numeric_value(raw)
     if pd.isna(val) or val < 1:
         return 1.0, "1"
-    if val > 5:
-        return 4.0, "4 - 5"
     if val >= 4:
-        return float(int(round(val))), "4 - 5"
+        return 4.0, "4"
     return float(int(round(val))), str(int(round(val)))
 
 

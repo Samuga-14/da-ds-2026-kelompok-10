@@ -505,15 +505,15 @@ test('floor chart groups by category and explains groups hidden for n below two'
     chartRow({ kategori_lantai: '2', harga_bulanan_norm: 500000 }),
     chartRow({ kategori_lantai: '2', harga_bulanan_norm: 600000 }),
     chartRow({ kategori_lantai: '3', harga_bulanan_norm: 700000 }),
-    chartRow({ kategori_lantai: '4 - 5', harga_bulanan_norm: 800000 }),
-    chartRow({ kategori_lantai: '4 - 5', harga_bulanan_norm: 1000000 })
+    chartRow({ kategori_lantai: '4', harga_bulanan_norm: 800000 }),
+    chartRow({ kategori_lantai: '4', harga_bulanan_norm: 1000000 })
   ]);
 
   context.renderTab2();
 
   const floorChartCall = calls.find(call => call.id === 'plotTipeTarif');
   const floorChart = floorChartCall.data[0];
-  assert.deepEqual(Array.from(floorChart.x), ['2 lantai', '4 - 5 lantai']);
+  assert.deepEqual(Array.from(floorChart.x), ['2 lantai', '4 lantai']);
   assert.deepEqual(Array.from(floorChart.y), [550000, 900000]);
   assert.equal(floorChartCall.layout.xaxis.type, 'category');
   assert.ok(Array.from(floorChart.x).every(label => typeof label === 'string'));
