@@ -137,6 +137,7 @@ Frontend memanggil backend melalui REST API JSON, bukan membaca SQLite secara la
 | Service | Endpoint | Tanggung jawab |
 |---|---|---|
 | Analytics | `GET /api/data` | Dataset dashboard, metrik, peta, korelasi, dan ringkasan visualisasi |
+| Issue #44 accepted data | `GET /api/issue44/data` | Seluruh kohort accepted dari staging dan warehouse aktif; metadata diverifikasi terhadap manifest dan `/api/data` |
 | Machine Learning | `POST /api/predict` | Prediksi harga dengan model Linear, Ridge, Random Forest, dan Gradient Boosting |
 | Warehouse | `GET /api/warehouse?table=...` | Preview tabel star schema yang sudah di-whitelist |
 | Capabilities | `GET /api/capabilities` | Menentukan role user/admin dan izin UI |

@@ -25,6 +25,13 @@ class StaticFileSecurityTest(unittest.TestCase):
         (frontend / "css" / "app.css").write_text("body { color: black; }", encoding="utf-8")
         (frontend / "js" / "services" / "api.js").write_text("const api = true;", encoding="utf-8")
         (frontend / "js" / "app.js").write_text("const app = true;", encoding="utf-8")
+        report_figures = cls.root / "reports" / "figures" / "issue-30"
+        report_figures.mkdir(parents=True)
+        (report_figures / "ringkasan_jarak_meter.json").write_text(
+            json.dumps({"accepted_n": 557, "spearman_correlations": []}),
+            encoding="utf-8",
+        )
+        (report_figures / "unpublished.png").write_bytes(b"not-public")
 
         sensitive_files = {
             "data/tobakost_warehouse.db": b"sqlite-secret",
@@ -106,6 +113,18 @@ class StaticFileSecurityTest(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertIn(content, body)
                 self.assertEqual(headers.get_content_type(), content_type)
+
+    def test_distance_report_summary_is_served_as_json(self):
+        status, body, headers = self.request(
+            "/reports/figures/issue-30/ringkasan_jarak_meter.json"
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get_content_type(), "application/json")
+        self.assertEqual(json.loads(body)["accepted_n"], 557)
+
+    def test_unlisted_report_assets_are_not_served(self):
+        status, _, _ = self.request("/reports/figures/issue-30/unpublished.png")
+        self.assertEqual(status, 404)
 
     def test_sensitive_repository_files_are_not_served(self):
         paths = (
