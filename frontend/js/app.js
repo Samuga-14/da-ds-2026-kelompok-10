@@ -973,7 +973,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         }), PLOTLY_CONFIG);
       }
 
-      const floorOrder = ['1', '2', '3', '4 - 5'];
+      const floorOrder = ['1', '2', '3', '4'];
       const floorCategories = [...new Set(validPriceRows
         .map(row => String(row.kategori_lantai ?? '').trim())
         .filter(Boolean))]
