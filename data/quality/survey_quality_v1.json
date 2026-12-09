@@ -77,5 +77,36 @@
     "harga bulanan tidak logis (< Rp150rb atau > Rp5jt)": 4,
     "harga bulanan tidak logis (< Rp150rb atau > Rp5jt); luas kamar tidak logis (< 4 m2 atau > 36 m2); kos tidak beroperasi": 1,
     "kos tidak beroperasi": 1
+  },
+  "etl_execution": {
+    "status": "ok",
+    "pipeline": "normalize_survey",
+    "executed_at_utc": "2026-12-09T14:30:12.279521+00:00",
+    "steps": [
+      {
+        "step": "extract_raw_csv",
+        "status": "ok",
+        "rows": 594
+      },
+      {
+        "step": "normalize_and_deduplicate",
+        "status": "ok",
+        "rows": 569
+      },
+      {
+        "step": "quality_gate_validation",
+        "status": "ok",
+        "accepted_for_analysis": 557,
+        "model_ready": 523
+      },
+      {
+        "step": "build_star_schema",
+        "status": "ok",
+        "fact_rows": 557,
+        "model_ready": 523,
+        "db_path": "D:\\DASI DALIS\\dasi-dalis-10\\data\\tobakost_survey_warehouse.db"
+      }
+    ],
+    "warehouse_updated_at_utc": "2026-12-09T14:30:52.349231+00:00"
   }
 }
