@@ -45,6 +45,7 @@ Key preprocessing & logical cleaning steps:
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import json
 import re
 from pathlib import Path
@@ -957,6 +958,21 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         },
         "missing_cells_by_column": missing_after,
         "rejection_counts": canonical["rejection_reason"].value_counts().to_dict(),
+        "etl_execution": {
+            "status": "ok",
+            "pipeline": "normalize_survey",
+            "executed_at_utc": datetime.now(timezone.utc).isoformat(),
+            "steps": [
+                {"step": "extract_raw_csv", "status": "ok", "rows": raw_count},
+                {"step": "normalize_and_deduplicate", "status": "ok", "rows": len(canonical)},
+                {
+                    "step": "quality_gate_validation",
+                    "status": "ok",
+                    "accepted_for_analysis": int(canonical["accepted_for_analysis"].sum()),
+                    "model_ready": int(canonical["model_ready"].sum()),
+                },
+            ],
+        },
     }
     REPORT_PATH.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
