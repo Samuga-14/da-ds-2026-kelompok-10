@@ -60,6 +60,12 @@
           </select>
         </div>
         <div>
+          <label class="text-xs text-slate-300 block mb-1">Status Penyewa</label>
+          <select id="filterStatusPenyewa" class="input-dark" onchange="applyGlobalFilter()">
+            <option value="ALL">Semua Status Penyewa</option>
+          </select>
+        </div>
+        <div>
           <label class="text-xs text-slate-300 block mb-1">Jenis Kos</label>
           <select id="filterJenisKos" class="input-dark" onchange="applyGlobalFilter()">
             <option value="ALL">Semua Jenis Kos</option>
@@ -169,7 +175,7 @@
           </select>
         </div>
         <div class="text-xs text-slate-400 pt-1">
-          Cocok dengan filter: <span id="filteredCount" class="font-bold text-blue-400">600</span> / <span id="totalCount">600</span> sampel
+          Cocok dengan filter: <span id="filteredCount" class="font-bold text-blue-400">—</span> / <span id="totalCount">—</span> sampel
         </div>
         <div class="text-[11px] leading-relaxed text-slate-500">
           Sumber data: <span id="dataSourceText">Memuat snapshot lokal...</span>
@@ -200,7 +206,7 @@
     </div>
     <div id="apiLoadingNotice" class="api-notice api-notice-loading hidden" role="status" aria-live="polite">
       <span class="api-spinner" aria-hidden="true"></span>
-      <span>Memeriksa API data terbaru. Dashboard tetap dapat digunakan dengan snapshot lokal.</span>
+      <span>Memeriksa API warehouse aktif. Snapshot lokal lama tidak digunakan sebagai data analisis.</span>
     </div>
     <div id="apiFallbackNotice" class="api-notice hidden" role="alert" aria-live="assertive"></div>
     <div id="summaryApiError" class="api-notice api-notice-error hidden" role="alert" aria-live="assertive"></div>
@@ -254,6 +260,44 @@
           <span class="text-xs text-slate-500">Deskriptif, bukan hubungan sebab-akibat</span>
         </div>
         <div id="overviewInsights" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </div>
+
+      <div class="card-dark">
+        <div class="mb-4">
+          <h3 class="text-base font-semibold text-white">Harga berdasarkan status penyewa dan kecamatan</h3>
+          <p class="text-xs text-slate-400 mt-1">Gunakan filter Status Penyewa untuk membandingkan semua status atau Mahasiswa. Hover menampilkan jumlah observasi; penanda abu-abu berarti n &lt; 5.</p>
+        </div>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div>
+            <h4 class="text-sm font-semibold text-slate-700 mb-1">Median harga sewa bulanan</h4>
+            <div id="plotStatusMedian" class="plot-box"></div>
+            <div id="plotStatusMedianEmpty" class="chart-empty-state hidden" role="status"></div>
+          </div>
+          <div>
+            <h4 class="text-sm font-semibold text-slate-700 mb-1">Rata-rata harga sewa bulanan</h4>
+            <div id="plotStatusMean" class="plot-box"></div>
+            <div id="plotStatusMeanEmpty" class="chart-empty-state hidden" role="status"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-dark">
+        <div class="mb-4">
+          <h3 class="text-base font-semibold text-white">Harga berdasarkan kategori penghuni dan kecamatan</h3>
+          <p class="text-xs text-slate-400 mt-1">Statistik dihitung dari record API accepted yang sedang terfilter. Hover menampilkan jumlah observasi; penanda abu-abu berarti n &lt; 5.</p>
+        </div>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div>
+            <h4 class="text-sm font-semibold text-slate-700 mb-1">Median harga sewa bulanan</h4>
+            <div id="plotKategoriKecamatanMedian" class="plot-box"></div>
+            <div id="plotKategoriKecamatanMedianEmpty" class="chart-empty-state hidden" role="status"></div>
+          </div>
+          <div>
+            <h4 class="text-sm font-semibold text-slate-700 mb-1">Rata-rata harga sewa bulanan</h4>
+            <div id="plotKategoriKecamatanMean" class="plot-box"></div>
+            <div id="plotKategoriKecamatanMeanEmpty" class="chart-empty-state hidden" role="status"></div>
+          </div>
+        </div>
       </div>
 
       <div id="issue44GeographyUnavailable" class="chart-empty-state" role="status" aria-live="polite">
@@ -798,7 +842,7 @@
         <div class="card-dark space-y-4">
           <h3 class="text-lg font-bold text-white">A. Evaluasi Kewajaran Harga Kos</h3>
           <div>
-            <label class="text-xs text-slate-300 block mb-1">Pilih Kos dari Database (600 Unit):</label>
+            <label class="text-xs text-slate-300 block mb-1">Pilih Kos dari Database:</label>
             <select id="evalSelectKos" class="input-dark" onchange="updateEvalKosSelection()"></select>
           </div>
           <div>

@@ -291,8 +291,22 @@ def _read_summary_filters(query):
         ]
         resident_categories = [
             row[0] for row in conn.execute(
-                "SELECT DISTINCT kategori_penghuni FROM dim_fasilitas_aturan "
-                "WHERE kategori_penghuni IS NOT NULL ORDER BY kategori_penghuni"
+                "SELECT DISTINCT a.kategori_penghuni "
+                "FROM fact_sewa_kos AS f "
+                "JOIN dim_fasilitas_aturan AS a ON f.id_aturan = a.id_aturan "
+                "WHERE f.accepted_for_analysis = 1 "
+                "AND a.kategori_penghuni IS NOT NULL "
+                "ORDER BY a.kategori_penghuni"
+            ).fetchall()
+        ]
+        tenant_statuses = [
+            row[0] for row in conn.execute(
+                "SELECT DISTINCT a.status_penyewa "
+                "FROM fact_sewa_kos AS f "
+                "JOIN dim_fasilitas_aturan AS a ON f.id_aturan = a.id_aturan "
+                "WHERE f.accepted_for_analysis = 1 "
+                "AND a.status_penyewa IS NOT NULL "
+                "ORDER BY a.status_penyewa"
             ).fetchall()
         ]
         kos_types = [
@@ -320,6 +334,10 @@ def _read_summary_filters(query):
         "kategori_penghuni": (
             [str(value).lower() for value in resident_categories],
             resident_categories,
+        ),
+        "status_penyewa": (
+            [str(value).lower() for value in tenant_statuses],
+            tenant_statuses,
         ),
         "jenis_kos": (
             [str(value).lower() for value in kos_types],

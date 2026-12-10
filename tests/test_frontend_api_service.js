@@ -15,6 +15,7 @@ test('Issue 44 API service is globally available and requests the active accepte
   const requests = [];
   const response = { ok: true, status: 200 };
   const context = {
+    URLSearchParams,
     fetch(url) {
       requests.push(url);
       return Promise.resolve(response);
@@ -27,6 +28,29 @@ test('Issue 44 API service is globally available and requests the active accepte
   assert.equal(typeof context.TobaKostApi.issue44, 'function');
   assert.equal(await context.TobaKostApi.issue44(), response);
   assert.deepEqual(requests, ['/api/issue44/data']);
+});
+
+test('summary API serializes tenant status together with other active filters', async () => {
+  const requests = [];
+  const context = {
+    URLSearchParams,
+    fetch(url) {
+      requests.push(url);
+      return Promise.resolve({ ok: true });
+    }
+  };
+  context.window = context;
+  vm.createContext(context);
+  vm.runInContext(serviceSource, context);
+
+  await context.TobaKostApi.summary({
+    kecamatan: 'Balige',
+    kategori_penghuni: 'Putri',
+    status_penyewa: 'Mahasiswa'
+  });
+  assert.deepEqual(requests, [
+    '/api/summary?kecamatan=Balige&kategori_penghuni=Putri&status_penyewa=Mahasiswa'
+  ]);
 });
 
 test('API service script loads before the dashboard app', () => {
