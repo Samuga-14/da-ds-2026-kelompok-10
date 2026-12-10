@@ -121,10 +121,10 @@ untuk membandingkan tarif menghasilkan:
 | 1 | 389 | 625.000 | 649.503 |
 | 2 | 166 | 750.000 | 781.667 |
 | 3 | 1 | 666.667 | 666.667 |
-| 4 - 5 | 1 | 600.000 | 600.000 |
+| 4 | 1 | 600.000 | 600.000 |
 
 Visualisasi median lantai hanya menampilkan kategori dengan sedikitnya 2 observasi, sehingga
-kategori 3 dan 4 - 5 tidak digambar dan jumlah observasinya dicatat sebagai kategori yang
+kategori 3 dan 4 tidak digambar dan jumlah observasinya dicatat sebagai kategori yang
 disembunyikan. Perbedaan tarif antarlantai dan kelompok luas adalah asosiasi sampel, bukan sebab
 akibat.
 

@@ -202,6 +202,40 @@ class StaticFileSecurityTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body), {"status": "ok"})
 
+    def test_health_returns_service_unavailable_when_database_fails(self):
+        with (
+            mock.patch.object(server, "_validate_database", side_effect=RuntimeError("database unavailable")),
+            mock.patch.object(
+                server,
+                "load_model_bundle",
+                return_value={"sklearn_version": "test", "best_algorithm": "test-model"},
+            ),
+        ):
+            status, body, _ = self.request("/api/health")
+
+        payload = json.loads(body)
+        self.assertEqual(status, 503)
+        self.assertEqual(payload["status"], "degraded")
+        self.assertEqual(payload["database"], "error")
+        self.assertEqual(payload["model"], "loaded")
+
+    def test_health_returns_service_unavailable_when_model_fails(self):
+        with (
+            mock.patch.object(server, "_validate_database", return_value=3),
+            mock.patch.object(
+                server,
+                "load_model_bundle",
+                side_effect=server.ModelUnavailableError("model unavailable"),
+            ),
+        ):
+            status, body, _ = self.request("/api/health")
+
+        payload = json.loads(body)
+        self.assertEqual(status, 503)
+        self.assertEqual(payload["status"], "degraded")
+        self.assertEqual(payload["database"], "connected")
+        self.assertEqual(payload["model"], "error")
+
     def test_storytelling_and_warehouse_routes_remain_available(self):
         connection = mock.MagicMock()
         connection.__enter__.return_value = connection

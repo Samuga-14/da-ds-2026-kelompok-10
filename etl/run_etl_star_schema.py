@@ -109,7 +109,20 @@ def normalize_input_schema(df):
     return df
 
 def run_etl():
-    csv_path = GFORM_CSV_PATH
+    custom_source = os.getenv("TOBAKOST_SOURCE_CSV")
+    survey_raw_exists = any(
+        os.path.exists(os.path.join(RAW_DATA_DIR, name))
+        for name in ("SurveyKosTobaNew.csv", "Survey_Kos_Fix.csv")
+    )
+    if not custom_source and survey_raw_exists:
+        try:
+            from etl.run_survey_star_schema import run_full_pipeline
+        except ImportError:
+            from run_survey_star_schema import run_full_pipeline
+        print("[ETL] Mendelegasikan ke pipeline survei aktif (normalize_survey + run_survey_star_schema)...")
+        return run_full_pipeline()
+
+    csv_path = custom_source or GFORM_CSV_PATH
     if not os.path.exists(csv_path):
         csv_path = LEGACY_GFORM_CSV_PATH if os.path.exists(LEGACY_GFORM_CSV_PATH) else FALLBACK_CSV_PATH
     print("[1/4] EXTRACT: Membaca dataset Google Form dari:", csv_path)
