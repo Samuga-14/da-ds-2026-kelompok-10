@@ -2,13 +2,17 @@
  * FE service boundary. Components call these domain methods instead of
  * constructing endpoint URLs throughout the dashboard.
  */
-const TobaKostApi = {
+window.TobaKostApi = {
   capabilities() {
     return fetch('/api/capabilities');
   },
 
   analytics() {
     return fetch('/api/data');
+  },
+
+  issue44() {
+    return fetch('/api/issue44/data');
   },
 
   summary(filters = {}) {

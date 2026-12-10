@@ -1,4 +1,14 @@
-"""Reproducible analysis of meter-based accessibility and monthly kos prices."""
+"""
+Issue #30 (#20-B): Reproducible analysis of meter-based accessibility (`jarak_*_m`)
+and distance classifications (`klasifikasi_jarak_*`) against monthly kos prices.
+
+Generates:
+- Interactive Plotly HTML charts (`01_korelasi_spearman_7_jarak_meter.html`,
+  `02_tarif_berdasarkan_klasifikasi_jarak.html`) linked from `docs/analisis-jarak-aksesibilitas.md`
+- Static PNG snapshots (`01_korelasi_spearman_7_jarak_meter.png`,
+  `02_tarif_berdasarkan_klasifikasi_jarak.png`) for scientific manuscript assets
+- Structured summary `reports/figures/issue-30/ringkasan_jarak_meter.json`
+"""
 
 from __future__ import annotations
 
@@ -12,7 +22,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import plotly.graph_objects as go
 from matplotlib.ticker import FuncFormatter
+from plotly.subplots import make_subplots
 from scipy.stats import spearmanr
 
 
@@ -107,33 +119,6 @@ def _describe(values: pd.Series) -> dict[str, int | float | None]:
     }
 
 
-def _correlation_record(
-    frame: pd.DataFrame,
-    distance_column: str,
-    label: str,
-) -> dict[str, int | float | str | bool | None]:
-    pairs = frame[[distance_column, TARGET]].dropna()
-    if len(pairs) < 2 or pairs[distance_column].nunique() < 2 or pairs[TARGET].nunique() < 2:
-        rho = p_value = raw_rho = None
-    else:
-        result = spearmanr(pairs[distance_column], pairs[TARGET])
-        raw_rho = float(result.statistic)
-        p_value = float(result.pvalue)
-        rho = _round_or_none(raw_rho, 4)
-    return {
-        "distance_column": distance_column,
-        "label": label,
-        "n": int(len(pairs)),
-        "distance_median_m": _round_or_none(pairs[distance_column].median()),
-        "spearman_rho": rho,
-        "p_value": p_value,
-        "p_value_significant_0_05_unadjusted": (
-            bool(p_value < 0.05) if p_value is not None else None
-        ),
-        "interpretation": interpret_spearman(raw_rho, p_value),
-    }
-
-
 def interpret_spearman(rho: float | None, p_value: float | None) -> str:
     if rho is None:
         return "Korelasi tidak dapat dihitung dari pasangan data yang tersedia."
@@ -164,6 +149,33 @@ def interpret_spearman(rho: float | None, p_value: float | None) -> str:
     return f"Korelasi {strength}; {direction}; {significance}."
 
 
+def _correlation_record(
+    frame: pd.DataFrame,
+    distance_column: str,
+    label: str,
+) -> dict[str, int | float | str | bool | None]:
+    pairs = frame[[distance_column, TARGET]].dropna()
+    if len(pairs) < 2 or pairs[distance_column].nunique() < 2 or pairs[TARGET].nunique() < 2:
+        rho = p_value = raw_rho = None
+    else:
+        result = spearmanr(pairs[distance_column], pairs[TARGET])
+        raw_rho = float(result.statistic)
+        p_value = float(result.pvalue)
+        rho = _round_or_none(raw_rho, 4)
+    return {
+        "distance_column": distance_column,
+        "label": label,
+        "n": int(len(pairs)),
+        "distance_median_m": _round_or_none(pairs[distance_column].median()),
+        "spearman_rho": rho,
+        "p_value": p_value,
+        "p_value_significant_0_05_unadjusted": (
+            bool(p_value < 0.05) if p_value is not None else None
+        ),
+        "interpretation": interpret_spearman(raw_rho, p_value),
+    }
+
+
 def _tier_table(frame: pd.DataFrame, class_column: str) -> list[dict[str, object]]:
     grouped = frame.loc[
         frame[class_column].isin(TIER_ORDER) & frame[TARGET].notna(),
@@ -176,15 +188,18 @@ def _tier_table(frame: pd.DataFrame, class_column: str) -> list[dict[str, object
     return rows
 
 
-def _render_correlation_figure(correlations: list[dict[str, object]], n_valid: int) -> Path:
+def _render_correlation_figures(correlations: list[dict[str, object]], n_valid: int) -> tuple[Path, Path]:
     plot_rows = [row for row in correlations if row["spearman_rho"] is not None]
     plot_rows.sort(key=lambda row: float(row["spearman_rho"]))
     labels = [str(row["label"]) for row in plot_rows]
     values = [float(row["spearman_rho"]) for row in plot_rows]
-    colors = ["#C65353" if value < 0 else "#2D779E" for value in values]
+    p_values = [float(row["p_value"] or 1.0) for row in plot_rows]
+    medians = [float(row["distance_median_m"] or 0.0) for row in plot_rows]
 
-    fig, ax = plt.subplots(figsize=(10.5, 6.2))
-    bars = ax.barh(labels, values, color=colors, height=0.64, edgecolor="#263746")
+    # 1. Static PNG figure
+    colors_png = ["#C65353" if value < 0 else "#2D779E" for value in values]
+    fig_png, ax = plt.subplots(figsize=(10.5, 6.2))
+    bars = ax.barh(labels, values, color=colors_png, height=0.64, edgecolor="#263746")
     ax.axvline(0, color="#263746", linewidth=1)
     limit = max(0.15, max((abs(value) for value in values), default=0) + 0.10)
     ax.set_xlim(-limit, limit)
@@ -207,24 +222,64 @@ def _render_correlation_figure(correlations: list[dict[str, object]], n_valid: i
             fontsize=9,
             fontweight="bold",
         )
-    fig.tight_layout()
-    path = FIG_DIR / "01_korelasi_spearman_7_jarak_meter.png"
-    fig.savefig(path, dpi=220, bbox_inches="tight", facecolor="white")
-    plt.close(fig)
-    return path
+    fig_png.tight_layout()
+    png_path = FIG_DIR / "01_korelasi_spearman_7_jarak_meter.png"
+    fig_png.savefig(png_path, dpi=220, bbox_inches="tight", facecolor="white")
+    plt.close(fig_png)
+
+    # 2. Interactive Plotly HTML figure
+    colors_html = ["#c0392b" if value < 0 else "#2980b9" for value in values]
+    fig_html = go.Figure(
+        go.Bar(
+            x=values,
+            y=labels,
+            orientation="h",
+            marker={"color": colors_html, "line": {"color": "#2c3e50", "width": 1}},
+            text=[f"{value:+.4f}" for value in values],
+            textposition="outside",
+            cliponaxis=False,
+            customdata=np.column_stack((p_values, medians)) if plot_rows else None,
+            hovertemplate="<b>%{y}</b><br>Spearman ρ: %{x:.4f}<br>p-value: %{customdata[0]:.4g}<br>Median jarak: %{customdata[1]:,.0f} m<extra></extra>",
+            name="Spearman ρ",
+        )
+    )
+    fig_html.add_vline(x=0, line_color="#2c3e50", line_width=1)
+    fig_html.update_layout(
+        template="plotly_white",
+        title=f"Korelasi 7 Variabel Jarak (Satuan Meter) vs Harga Sewa Kos (n = {n_valid} Unit Valid)",
+        xaxis={
+            "title": "Koefisien Korelasi Peringkat Spearman (ρ) terhadap Tarif Bulanan",
+            "range": [-limit, limit],
+            "zeroline": False,
+            "gridcolor": "#dfe6ee",
+        },
+        yaxis={"automargin": True, "categoryorder": "array", "categoryarray": labels},
+        height=560,
+        margin={"l": 190, "r": 55, "t": 85, "b": 85},
+        showlegend=False,
+    )
+    html_path = FIG_DIR / "01_korelasi_spearman_7_jarak_meter.html"
+    fig_html.write_html(
+        html_path,
+        full_html=True,
+        include_plotlyjs="cdn",
+        config={"responsive": True, "displaylogo": False},
+    )
+    return png_path, html_path
 
 
-def _render_tier_figure(
+def _render_tier_figures(
     valid: pd.DataFrame, n_valid: int
-) -> tuple[Path, dict[str, list[dict[str, object]]]]:
+) -> tuple[Path, Path, dict[str, list[dict[str, object]]]]:
     tier_tables = {}
-    for distance_column, class_column, _ in DISTANCE_SPECS:
+    for _, class_column, _ in DISTANCE_SPECS:
         tier_tables[class_column] = _tier_table(valid, class_column)
 
-    fig, axes = plt.subplots(4, 2, figsize=(15, 13), sharey=True)
+    # 1. Static PNG figure (all 7 destinations)
+    fig_png, axes = plt.subplots(4, 2, figsize=(15, 13), sharey=True)
     flat_axes = axes.ravel()
     max_price = float(valid[TARGET].max()) if valid[TARGET].notna().any() else 1.0
-    for index, (distance_column, class_column, label) in enumerate(DISTANCE_SPECS):
+    for index, (_, class_column, label) in enumerate(DISTANCE_SPECS):
         ax = flat_axes[index]
         table = tier_tables[class_column]
         populated = [row for row in table if row["n"] > 0]
@@ -271,18 +326,67 @@ def _render_tier_figure(
         ax.yaxis.set_major_formatter(
             FuncFormatter(lambda value, _: f"{value / 1000:,.0f}".replace(",", "."))
         )
-    fig.suptitle(
+    fig_png.suptitle(
         f"Tarif bulanan menurut klasifikasi jarak ke tujuh tujuan (n valid = {n_valid})\n"
         "Batang menunjukkan median; garis menunjukkan rentang kuartil 1–3",
         fontsize=14,
         fontweight="bold",
         y=0.995,
     )
-    fig.tight_layout(rect=(0, 0, 1, 0.96))
-    path = FIG_DIR / "02_tarif_berdasarkan_klasifikasi_jarak.png"
-    fig.savefig(path, dpi=220, bbox_inches="tight", facecolor="white")
-    plt.close(fig)
-    return path, tier_tables
+    fig_png.tight_layout(rect=(0, 0, 1, 0.96))
+    png_path = FIG_DIR / "02_tarif_berdasarkan_klasifikasi_jarak.png"
+    fig_png.savefig(png_path, dpi=220, bbox_inches="tight", facecolor="white")
+    plt.close(fig_png)
+
+    # 2. Interactive Plotly HTML figure
+    fig_html = make_subplots(
+        rows=4,
+        cols=2,
+        shared_yaxes=True,
+        horizontal_spacing=0.08,
+        vertical_spacing=0.10,
+        subplot_titles=[label for _, _, label in DISTANCE_SPECS],
+    )
+    for index, (_, class_column, label) in enumerate(DISTANCE_SPECS):
+        row_idx = index // 2 + 1
+        col_idx = index % 2 + 1
+        populated = [row for row in tier_tables[class_column] if row["n"] > 0]
+        short_labels = [TIER_SHORT_LABELS[str(row["classification"])] for row in populated]
+        med_k = [float(row["median"]) / 1000.0 for row in populated]
+        counts = [int(row["n"]) for row in populated]
+        means = [float(row["mean"]) for row in populated]
+        fig_html.add_trace(
+            go.Bar(
+                x=short_labels,
+                y=med_k,
+                marker={"color": COLORS[index], "opacity": 0.9, "line": {"color": "#263746", "width": 1}},
+                text=[f"Rp{int(round(m))}rb (n={c})" for m, c in zip(med_k, counts)],
+                textposition="outside",
+                cliponaxis=False,
+                customdata=np.column_stack((counts, means)) if populated else None,
+                hovertemplate="<b>%{x}</b><br>Median: Rp %{y:,.0f} ribu/bulan<br>n: %{customdata[0]:.0f}<br>Rata-rata: Rp %{customdata[1]:,.0f}/bulan<extra></extra>",
+                name=label,
+            ),
+            row=row_idx,
+            col=col_idx,
+        )
+    fig_html.update_layout(
+        template="plotly_white",
+        title=f"Perbandingan Median Tarif Kos Menurut Klasifikasi Jarak Meter (n = {n_valid})",
+        height=1050,
+        margin={"l": 80, "r": 35, "t": 95, "b": 70},
+        showlegend=False,
+    )
+    fig_html.update_yaxes(range=[0, max(900.0, (max_price / 1000.0) * 1.25)], gridcolor="#dfe6ee")
+    fig_html.update_yaxes(title_text="Median tarif (ribu Rp)", col=1)
+    html_path = FIG_DIR / "02_tarif_berdasarkan_klasifikasi_jarak.html"
+    fig_html.write_html(
+        html_path,
+        full_html=True,
+        include_plotlyjs="cdn",
+        config={"responsive": True, "displaylogo": False},
+    )
+    return png_path, html_path, tier_tables
 
 
 def _currency(value: object) -> str:
@@ -291,17 +395,31 @@ def _currency(value: object) -> str:
     return f"Rp{int(round(float(value))):,}".replace(",", ".")
 
 
+def _fmt_number(value: object) -> str:
+    return "—" if value is None or pd.isna(value) else f"{float(value):,.0f}".replace(",", ".")
+
+
+def _fmt_rho_comma(value: object) -> str:
+    if value is None or pd.isna(value):
+        return "—"
+    return f"{float(value):+.4f}".replace(".", ",")
+
+
 def _markdown_report(summary: dict[str, object]) -> str:
     valid_n = int(summary["accepted_n"])
     correlations = summary["spearman_correlations"]
+    corr_map = {row["distance_column"]: row for row in correlations}
     lines = [
         "# Analisis Hubungan Jarak dan Aksesibilitas terhadap Tarif Kos",
         "",
         "Issue #30 / #20-B — analisis eksploratif; korelasi tidak membuktikan sebab-akibat.",
         "",
+        "- **Visualisasi interaktif:** [Korelasi Spearman](../reports/figures/issue-30/01_korelasi_spearman_7_jarak_meter.html) · [Perbandingan tarif](../reports/figures/issue-30/02_tarif_berdasarkan_klasifikasi_jarak.html)",
+        "- Grafik HTML memuat Plotly dari CDN; koneksi internet diperlukan saat membuka visualisasi.",
+        "",
         "## Data dan metode",
         "",
-        f"- **Sumber:** `data/staging/survey_clean_v1.csv` (keluaran normalisasi proyek).",
+        "- **Sumber:** `data/staging/survey_clean_v1.csv` (keluaran normalisasi proyek).",
         f"- **Populasi analisis:** tepat baris dengan `accepted_for_analysis = 1`, sebanyak **{valid_n}** dari {summary['staging_n']} baris staging.",
         f"- **Target bulanan:** `{TARGET}` (Rupiah per bulan).",
         "- **Fitur jarak:** seluruh tujuh kolom `jarak_*_m` yang ada pada staging; satuan meter.",
@@ -345,7 +463,7 @@ def _markdown_report(summary: dict[str, object]) -> str:
 
     lines += [
         "",
-        "![Korelasi Spearman tujuh jarak dalam meter](../reports/figures/issue-30/01_korelasi_spearman_7_jarak_meter.png)",
+        "[Buka grafik interaktif korelasi Spearman tujuh jarak dalam meter](../reports/figures/issue-30/01_korelasi_spearman_7_jarak_meter.html)",
         "",
         "Korelasi negatif berarti jarak yang lebih jauh cenderung berpasangan dengan tarif lebih rendah; korelasi positif berarti jarak lebih jauh cenderung berpasangan dengan tarif lebih tinggi. Hubungan ini tidak mengisolasi pengaruh jarak dari lokasi, fasilitas, tipe penyewa, maupun faktor lain.",
         "",
@@ -353,7 +471,7 @@ def _markdown_report(summary: dict[str, object]) -> str:
         "",
         "Setiap tabel menyajikan jumlah unit, median, rata-rata, dan rentang kuartil tarif pada empat klasifikasi. Kategori dengan nol sampel tetap dicantumkan sebagai `n=0`; data tanpa klasifikasi valid tidak masuk ke perbandingan kategori.",
         "",
-        "![Tarif menurut klasifikasi jarak untuk tujuh tujuan](../reports/figures/issue-30/02_tarif_berdasarkan_klasifikasi_jarak.png)",
+        "[Buka grafik interaktif perbandingan tarif menurut klasifikasi jarak untuk tujuh tujuan](../reports/figures/issue-30/02_tarif_berdasarkan_klasifikasi_jarak.html)",
     ]
     for _, class_column, label in DISTANCE_SPECS:
         lines += [
@@ -372,11 +490,16 @@ def _markdown_report(summary: dict[str, object]) -> str:
         lines.append(f"\nRecord accepted tanpa klasifikasi yang cocok: **{missing_n}**.")
 
     cluster = summary["sitoluama_comparison"]
+    health_rho = _fmt_rho_comma(corr_map["jarak_fasilitas_kesehatan_m"]["spearman_rho"])
+    market_rho = _fmt_rho_comma(corr_map["jarak_pasar_minimarket_m"]["spearman_rho"])
+    downtown_rho = _fmt_rho_comma(corr_map["jarak_pusat_kota_m"]["spearman_rho"])
     lines += [
         "",
         "## Pemeriksaan klaster Sitoluama",
         "",
-        f"Sebanyak **{cluster['sitoluama']['n']}** baris accepted berlokasi di desa/kelurahan yang memuat nama Sitoluama; sisanya **{cluster['other_locations']['n']}**. Statistik ini adalah pemeriksaan deskriptif, bukan bukti bahwa klaster menyebabkan pola korelasi.",
+        f"Sebanyak **{cluster['sitoluama']['n']}** baris accepted berlokasi di desa/kelurahan yang memuat nama Sitoluama; sisanya **{cluster['other_locations']['n']}**. "
+        f"Pemeriksaan ini menelaah pola pada `jarak_fasilitas_kesehatan_m` ($\\rho = {health_rho}$), `jarak_pasar_minimarket_m` ($\\rho = {market_rho}$), dan `jarak_pusat_kota_m` ($\\rho = {downtown_rho}$). "
+        "Statistik ini adalah pemeriksaan deskriptif, bukan bukti bahwa klaster menyebabkan pola korelasi.",
         "",
         "| Kelompok | n | Median tarif/bulan | Median jarak kampus (m) | Median jarak pasar (m) | Median jarak kesehatan (m) |",
         "|---|---:|---:|---:|---:|---:|",
@@ -419,9 +542,10 @@ def _markdown_report(summary: dict[str, object]) -> str:
     if strongest is None:
         lines.append("Tidak ada korelasi yang dapat dihitung dari pasangan numerik yang tersedia.")
     else:
+        strongest_rho = _fmt_rho_comma(strongest["spearman_rho"])
         lines.append(
             f"Korelasi absolut terbesar pada data ini adalah `{strongest['distance_column']}` "
-            f"(ρ={strongest['spearman_rho']:+.4f}, n={strongest['n']}, p={strongest['p_value']:.3g}). "
+            f"($\\rho = {strongest_rho}$, n={strongest['n']}, p={strongest['p_value']:.3g}). "
             f"Interpretasi arah: {strongest['interpretation']} "
             "Temuan ini bersifat asosiasional dan tidak menunjukkan bahwa jarak menyebabkan perubahan tarif."
         )
@@ -433,14 +557,10 @@ def _markdown_report(summary: dict[str, object]) -> str:
         "",
         "- Skrip: `reports/analisis_jarak_meter.py`",
         "- Ringkasan terstruktur: `reports/figures/issue-30/ringkasan_jarak_meter.json`",
-        "- Gambar: `reports/figures/issue-30/`",
+        "- Visualisasi interaktif: `reports/figures/issue-30/`",
         "",
     ]
     return "\n".join(lines)
-
-
-def _fmt_number(value: object) -> str:
-    return "—" if value is None or pd.isna(value) else f"{float(value):,.0f}".replace(",", ".")
 
 
 def run_analysis() -> dict[str, object]:
@@ -534,7 +654,11 @@ def run_analysis() -> dict[str, object]:
         }
 
     summary = {
-        "source": str(STAGING_PATH.relative_to(BASE_DIR)),
+        "source": (
+            str(STAGING_PATH.relative_to(BASE_DIR))
+            if STAGING_PATH.is_relative_to(BASE_DIR)
+            else str(STAGING_PATH)
+        ),
         "quality_reference": (
             str(QUALITY_PATH.relative_to(BASE_DIR)) if QUALITY_PATH.exists() else None
         ),
@@ -556,8 +680,8 @@ def run_analysis() -> dict[str, object]:
         },
     }
 
-    _render_correlation_figure(correlations, len(accepted))
-    _, summary["tier_statistics"] = _render_tier_figure(cleaned, len(accepted))
+    _render_correlation_figures(correlations, len(accepted))
+    _, _, summary["tier_statistics"] = _render_tier_figures(cleaned, len(accepted))
     JSON_PATH.write_text(
         json.dumps(summary, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
         encoding="utf-8",

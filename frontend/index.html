@@ -31,8 +31,8 @@
         <button class="sidebar-btn" onclick="switchTab('tab3', this)" title="Faktor yang memengaruhi harga kos"><span class="nav-icon">3</span><span class="nav-label">Faktor harga kos</span></button>
         <button class="sidebar-btn" onclick="switchTab('tab4', this)" title="Peta dan aksesibilitas"><span class="nav-icon">4</span><span class="nav-label">Peta & aksesibilitas</span></button>
         <button class="sidebar-btn" onclick="switchTab('tab5', this)" title="Pencarian kos dan perbandingan"><span class="nav-icon">5</span><span class="nav-label">Pencarian kos</span></button>
-        <div class="nav-group-label">Insight</div>
-        <button class="sidebar-btn" onclick="switchTab('tab6', this)" title="Data storytelling dan rekomendasi"><span class="nav-icon">*</span><span class="nav-label">Insight & rekomendasi</span></button>
+        <div class="nav-group-label">Pendukung Keputusan</div>
+        <button class="sidebar-btn" onclick="switchTab('tab6', this)" title="Rekomendasi dan statistik deskriptif"><span class="nav-icon">*</span><span class="nav-label">Rekomendasi & statistik</span></button>
         <div class="nav-group-label">Machine Learning</div>
         <button class="sidebar-btn" onclick="switchTab('tab7', this)" title="Prediksi harga"><span class="nav-icon">ML</span><span class="nav-label">Prediksi harga</span></button>
         <button class="sidebar-btn" onclick="switchTab('tab8', this)" title="Evaluasi dan simulasi"><span class="nav-icon">ML</span><span class="nav-label">Evaluasi & simulasi</span></button>
@@ -217,87 +217,55 @@
         <button class="filter-reset self-start lg:self-auto" type="button" onclick="resetGlobalFilter()">Reset filter</button>
       </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6 gap-4">
-        <!-- KPI UTAMA -->
-        <div class="kpi-card kpi-hero sm:col-span-2 lg:col-span-4 2xl:col-span-2">
-          <span class="metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
-          <div class="kpi-label">Rata-rata tarif ekuivalen per bulan</div>
-          <div class="kpi-value" id="kpiMeanHarga">Rp 782.000</div>
-          <div class="kpi-ctx" id="kpiMeanCtx"></div>
-        </div>
+      <div id="overviewKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="kpi-card">
           <span class="metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-7h6v7"/></svg></span>
-          <div class="kpi-label">Total sampel survei</div>
-          <div class="kpi-value" id="kpiTotalUnit">600 Unit</div>
-          <div class="kpi-ctx" id="kpiSubDesa"></div>
+          <div class="kpi-label">Jumlah observasi</div>
+          <div class="kpi-value" id="kpiTotalUnit">—</div>
+          <div class="kpi-ctx" id="kpiSubDesa">Jumlah baris data pada filter aktif.</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Jumlah unit kos unik</div>
+          <div class="kpi-value" id="kpiTotalKos">—</div>
+          <div class="kpi-ctx">Dihitung dari kode unit kos yang berbeda.</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Jumlah kecamatan terdata</div>
+          <div class="kpi-value" id="kpiKecamatanCount">—</div>
+          <div class="kpi-ctx">Kecamatan unik pada data terfilter.</div>
         </div>
         <div class="kpi-card">
           <span class="metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/></svg></span>
           <div class="kpi-label">Median tarif sewa</div>
-          <div class="kpi-value" id="kpiMedianHarga">Rp 750.000</div>
+          <div class="kpi-value" id="kpiMedianHarga">—</div>
           <div class="kpi-ctx" id="kpiMedianCtx"></div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Unit kos terdata (kode unit unik)</div>
-          <div class="kpi-value" id="kpiTotalKos">—</div>
-          <div class="kpi-ctx">Jumlah kode unit unik, bukan jumlah properti fisik.</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Harga bulanan valid</div>
-          <div class="kpi-value" id="kpiValidPriceCount">—</div>
-          <div class="kpi-ctx">Harga numerik positif yang digunakan untuk statistik.</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Harga minimum</div>
-          <div class="kpi-value" id="kpiMinimumHarga">—</div>
-          <div class="kpi-ctx">Dari harga bulanan valid pada filter aktif.</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Harga maksimum</div>
-          <div class="kpi-value" id="kpiMaximumHarga">—</div>
-          <div class="kpi-ctx">Dari harga bulanan valid pada filter aktif.</div>
-        </div>
-        <div class="kpi-card">
-          <span class="metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-          <div class="kpi-label">Rata-rata sewa bulanan reguler</div>
-          <div class="kpi-value" id="kpiMeanBulanan">Rp 799.394</div>
-          <div class="kpi-ctx" id="kpiBulananCtx"></div>
-        </div>
-        <div class="kpi-card">
-          <span class="metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span>
-          <div class="kpi-label">Unit dengan kamar mandi dalam</div>
-          <div class="kpi-value" id="kpiKmDalam">68.5%</div>
-          <div class="kpi-ctx" id="kpiWifi"></div>
+          <div class="kpi-ctx mt-2">Rata-rata ekuivalen: <span id="kpiMeanHarga">—</span></div>
+          <div class="kpi-ctx" id="kpiMeanCtx"></div>
         </div>
       </div>
       <div id="summaryEmptyState" class="chart-empty-state hidden" role="status" aria-live="polite"></div>
-      <div id="kpiMeanTahunan" class="hidden"></div>
 
-      <div class="card-dark">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
-          <div>
-            <h3 class="text-base font-semibold text-white">Insight utama pada data terfilter</h3>
-            <p class="text-xs text-slate-400 mt-1">Ringkasan dihitung ulang dari sampel yang sedang dipilih.</p>
-          </div>
-          <span class="text-xs text-slate-500">Deskriptif, bukan hubungan sebab-akibat</span>
-        </div>
-        <div id="overviewInsights" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      <div id="issue44GeographyUnavailable" class="chart-empty-state" role="status" aria-live="polite">
+        Analisis Issue #44 menunggu verifikasi dataset dari API.
       </div>
+      <p id="issue44GeographyProvenance" class="text-xs text-slate-400 hidden">
+        Analisis Issue #44 menggunakan kohort accepted dari dataset aktif yang sama dengan Overview.
+      </p>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="card-dark">
+        <div id="issue44KecamatanChart" class="card-dark hidden">
           <h3 class="text-base font-semibold text-white mb-2">Rata-rata dan Median Tarif per Kecamatan</h3>
           <div id="plotKecamatanBar" class="plot-box"></div>
           <div id="plotKecamatanBarEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">Median Tarif Berdasarkan Fasilitas Utama</h3>
-          <div id="plotKategoriDonut" class="plot-box"></div>
-          <div id="plotKategoriDonutEmpty" class="chart-empty-state hidden" role="status"></div>
+          <h3 class="text-base font-semibold text-white mb-2">Proporsi Sampel Berdasarkan Fasilitas Utama</h3>
+          <div id="plotFacilityPrevalence" class="plot-box"></div>
+          <div id="plotFacilityPrevalenceEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
       </div>
 
-      <div class="card-dark">
+      <div id="issue44KecamatanTable" class="card-dark hidden">
         <h3 class="text-base font-semibold text-white mb-3">Tabel Ringkasan Statistik Tarif per Kecamatan</h3>
         <div class="overflow-x-auto">
           <table id="tableRingkasanKec">
@@ -317,33 +285,50 @@
         </div>
         <div id="tableRingkasanKecEmpty" class="chart-empty-state hidden" role="status"></div>
       </div>
+
+      <div id="issue44VillageTable" class="card-dark hidden">
+        <h3 class="text-base font-semibold text-white mb-3">Tabel Distribusi Tarif per Desa/Kelurahan</h3>
+        <p class="text-xs text-slate-400 mb-3">Harga diringkas per pasangan kecamatan dan desa/kelurahan; n menunjukkan jumlah unit analisis.</p>
+        <div class="overflow-x-auto" style="max-height: 480px;">
+          <table id="tableRingkasanDesa">
+            <thead>
+              <tr>
+                <th>Kecamatan</th>
+                <th>Desa/Kelurahan</th>
+                <th>Jumlah Unit</th>
+                <th>Rata-rata (Rp/Bln)</th>
+                <th>Median (Rp/Bln)</th>
+                <th>Minimum (Rp/Bln)</th>
+                <th>Maksimum (Rp/Bln)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="tableRingkasanDesaEmpty" class="chart-empty-state hidden" role="status"></div>
+      </div>
     </section>
 
     <!-- HALAMAN 2 -->
     <section id="tab2" class="tab-section hidden space-y-6">
       <div>
-        <h2 class="text-2xl font-bold text-white">Analisis Faktor yang Memengaruhi Tarif Kos</h2>
-        <p class="text-sm text-slate-400 mt-1">Visualisasi difokuskan pada lokasi, luas kamar, lantai, tipe kamar mandi, dan fasilitas yang dapat digunakan sebagai variabel prediksi.</p>
+        <h2 class="text-2xl font-bold text-white">Distribusi dan Perbedaan Tarif Sewa</h2>
+        <p class="text-sm text-slate-400 mt-1">Ringkasan variasi tarif menurut sebaran, tipe kamar mandi, periode mulai sewa, dan jumlah lantai. Analisis lokasi rinci tersedia pada Dashboard dan Peta.</p>
       </div>
 
+      <div id="issue44FactorsUnavailable" class="chart-empty-state" role="status" aria-live="polite">
+        Visualisasi analisis Issue #44 menunggu verifikasi dataset dari API.
+      </div>
+
+      <div id="issue44FactorPanels" class="hidden space-y-6">
+      <p id="issue44FactorsProvenance" class="text-xs text-slate-400">
+        Analisis Issue #44 menggunakan kohort accepted dari dataset aktif yang sama dengan Overview.
+      </p>
       <div class="card-dark">
-        <h3 class="text-base font-semibold text-white mb-2">Treemap Hierarki Wilayah: Kabupaten Toba â†’ Kecamatan â†’ Desa/Kelurahan</h3>
-        <p class="text-xs text-slate-400 mb-2">Warna terang menunjukkan tarif rata-rata lebih rendah; warna gelap menunjukkan tarif rata-rata lebih tinggi. Klik area untuk drill-down.</p>
-        <div id="plotTreemapWilayah" style="width:100%; height:420px;"></div>
-        <div id="plotTreemapWilayahEmpty" class="chart-empty-state hidden" role="status"></div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">Box Plot Distribusi Tarif per Kecamatan & Tipe Kamar Mandi</h3>
-          <div id="plotBoxKecamatan" class="plot-box"></div>
-          <div id="plotBoxKecamatanEmpty" class="chart-empty-state hidden" role="status"></div>
-        </div>
-        <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">Scatter Plot Luas Kamar vs Tarif Bulanan</h3>
-          <div id="plotUkuranKamar" class="plot-box"></div>
-          <div id="plotUkuranKamarEmpty" class="chart-empty-state hidden" role="status"></div>
-        </div>
+        <h3 class="text-base font-semibold text-white mb-2">Sebaran Tarif per Kecamatan dan Tipe Kamar Mandi</h3>
+        <p class="text-xs text-slate-400 mb-2">Box plot menampilkan median, rentang antarkuartil, dan variasi harga dalam tiap kecamatan; ini melengkapi ringkasan rata-rata dan median Dashboard.</p>
+        <div id="plotBoxKecamatan" class="plot-box"></div>
+        <div id="plotBoxKecamatanEmpty" class="chart-empty-state hidden" role="status"></div>
       </div>
 
       <div class="card-dark">
@@ -359,41 +344,42 @@
       </div>
 
       <div class="card-dark">
-        <h3 class="text-base font-semibold text-white mb-2">Median Tarif Berdasarkan Jumlah Lantai</h3>
-        <p class="text-xs text-slate-400 mb-2">Menunjukkan pola hubungan jumlah lantai bangunan kos terhadap tarif.</p>
+        <h3 class="text-base font-semibold text-white mb-2">Median Tarif menurut Periode Sewa</h3>
+        <p class="text-xs text-slate-400 mb-2">Harga kontrak tahunan ditampilkan sebagai ekuivalen bulanan.</p>
+        <div id="plotPeriodeSewa" style="width:100%; height:320px;"></div>
+        <div id="plotPeriodeSewaEmpty" class="chart-empty-state hidden" role="status"></div>
+      </div>
+
+      <div class="card-dark">
+        <h3 class="text-base font-semibold text-white mb-2">Median Tarif Berdasarkan Kategori Lantai</h3>
+        <p id="plotTipeTarifNote" class="text-xs text-slate-400 mb-2">Kelompok kategori lantai dengan n kurang dari 2 tidak ditampilkan.</p>
         <div id="plotTipeTarif" style="width:100%; height:320px;"></div>
         <div id="plotTipeTarifEmpty" class="chart-empty-state hidden" role="status"></div>
+      </div>
       </div>
     </section>
 
     <!-- HALAMAN 3 -->
     <section id="tab3" class="tab-section hidden space-y-6">
       <div>
-        <h2 class="text-2xl font-bold text-white">EDA & Kualitas Data Survei Kos Toba</h2>
-        <p class="text-sm text-slate-400 mt-1">Eksplorasi tarif, lokasi, luas kamar, fasilitas, jarak, outlier, missing value, dan kesiapan data model.</p>
+        <h2 class="text-2xl font-bold text-white">Analisis Faktor Harga dan Kualitas Data</h2>
+        <p class="text-sm text-slate-400 mt-1">Menelaah hubungan karakteristik kamar, penghuni, fasilitas, dan aksesibilitas dengan tarif, serta ringkasan kualitas data.</p>
+      </div>
+
+      <div class="card-dark">
+        <h3 class="text-base font-semibold text-white mb-2">Distribusi Tarif Bulanan Ekuivalen</h3>
+        <div id="plotPriceDistribution" class="plot-box"></div>
+        <p class="text-xs text-slate-400 mt-2">Median ditandai untuk menunjukkan tarif tipikal; distribusi ini melengkapi statistik ringkasan Dashboard.</p>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">1. Distribusi Harga Bulanan Normalisasi</h3>
-          <div id="plotPriceDistribution" class="plot-box"></div>
-          <p class="text-xs text-slate-400 mt-2">Interpretasi: grafik menunjukkan rentang tarif yang paling banyak muncul. Median digunakan sebagai tarif tipikal karena lebih tahan terhadap harga ekstrem.</p>
-        </div>
-        <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">2. Distribusi Luas Kamar</h3>
-          <div id="plotAreaDistribution" class="plot-box"></div>
-          <p class="text-xs text-slate-400 mt-2">Interpretasi: grafik menunjukkan ukuran kamar yang paling umum dan membantu membaca apakah variasi luas dapat menjelaskan variasi tarif.</p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">3. Harga Berdasarkan Kecamatan dan Kategori Penghuni</h3>
+          <h3 class="text-base font-semibold text-white mb-2">Tarif Berdasarkan Kategori Penghuni</h3>
           <div id="plotCategoryPrice" class="plot-box"></div>
-          <p class="text-xs text-slate-400 mt-2">Interpretasi: median tarif dibandingkan antar kecamatan dan kategori putra, putri, serta campur. Perbedaan ini bersifat deskriptif dan juga dapat dipengaruhi fasilitas serta luas kamar.</p>
+          <p class="text-xs text-slate-400 mt-2">Median tarif dibandingkan antar kategori putra, putri, dan campur. Perbedaan ini bersifat deskriptif, bukan bukti sebab-akibat.</p>
         </div>
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">4. Luas Kamar dan Tarif Bulanan</h3>
+          <h3 class="text-base font-semibold text-white mb-2">Luas Kamar dan Tarif Bulanan</h3>
           <div id="plotFurnitur" class="plot-box"></div>
           <p class="text-xs text-slate-400 mt-2"><strong>Interpretasi:</strong> setiap titik mewakili satu unit kos; garis putus-putus merangkum tren linear dan nilai r menunjukkan korelasi Pearson pada data terfilter. Pola ini bersifat deskriptif, bukan bukti sebab-akibat.</p>
         </div>
@@ -401,53 +387,17 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">5. Median Tarif per Jumlah Lantai</h3>
-          <div id="plotSkorFasilitasLine" class="plot-box"></div>
-          <p class="text-xs text-slate-400 mt-2">Interpretasi: grafik membandingkan tarif tipikal berdasarkan jumlah lantai. Kelompok dengan sedikit unit harus dianggap sebagai indikasi awal.</p>
-        </div>
-        <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">6. Hubungan Fasilitas dengan Harga</h3>
-          <div id="plotSumberAir" class="plot-box"></div>
+          <h3 class="text-base font-semibold text-white mb-2">Hubungan Fasilitas dengan Harga</h3>
+          <div id="plotFacilityPriceComparison" class="plot-box"></div>
           <p class="text-xs text-slate-400 mt-2">Interpretasi: median tarif dengan AC, Wi-Fi, atau kamar mandi dalam dibandingkan dengan kondisi tanpa fasilitas tersebut.</p>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">7. Hubungan Jarak Fasilitas dengan Harga</h3>
-          <div id="plotKeamanan" class="plot-box"></div>
-          <p class="text-xs text-slate-400 mt-2">Interpretasi: sebaran titik memperlihatkan apakah jarak ke kampus atau kantor berkaitan dengan tarif. Hubungan ini bukan bukti sebab-akibat.</p>
-        </div>
-        <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">8. Skor Kelengkapan Fasilitas dan Tarif</h3>
+          <h3 class="text-base font-semibold text-white mb-2">Skor Kelengkapan Fasilitas dan Tarif</h3>
           <div id="plotFasilitasTarif" class="plot-box"></div>
           <p class="text-xs text-slate-400 mt-2">Interpretasi: skor yang lebih tinggi berarti fasilitas lebih lengkap. Pola naik menunjukkan kecenderungan tarif meningkat bersama kelengkapan fasilitas.</p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">9. Korelasi Jarak terhadap Tarif</h3>
-          <div id="plotJarakTarif" class="plot-box"></div>
-          <p class="text-xs text-slate-400 mt-2">Interpretasi: korelasi negatif berarti lokasi yang lebih dekat cenderung bertarif lebih tinggi. Nilai mendekati nol berarti hubungan monoton lemah.</p>
-        </div>
-        <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">10. Missing Value</h3>
-          <div id="plotMissingValue" class="plot-box" style="min-height:280px"></div>
-          <p class="text-xs text-slate-400 mt-2"><strong>Alasan chart:</strong> batang horizontal dipilih untuk menampilkan kolom dengan nilai kosong agar nama kolom dapat dibaca jelas. Grafik menunjukkan kolom mana yang perlu penanganan sebelum pemodelan.</p>
-        </div>
-        <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">11. Outlier Tarif</h3>
-          <div id="plotOutlierValue" class="plot-box" style="min-height:280px"></div>
-          <p class="text-xs text-slate-400 mt-2"><strong>Alasan chart:</strong> box plot menampilkan median, kuartil, dan titik kandidat outlier IQR pada satu visual yang ringkas.</p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 gap-6">
-        <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">12. Kualitas Data pada Hasil Filter</h3>
-          <div id="plotDataQuality" class="plot-box"></div>
-          <p class="text-xs text-slate-400 mt-2">Interpretasi: missing dihitung pada kolom warehouse yang tersedia, outlier mengikuti flag IQR, dan status merangkum baris warehouse terfilter. Baris raw/rejected tidak termasuk.</p>
         </div>
       </div>
 
@@ -457,12 +407,6 @@
           <p class="text-xs text-slate-400 mb-2">Rata-rata tarif dibandingkan menurut kelengkapan furnitur untuk kos ber-AC dan non-AC.</p>
           <div id="plotFurniturKategori" class="plot-box"></div>
           <div id="plotFurniturKategoriEmpty" class="chart-empty-state hidden" role="status"></div>
-        </div>
-        <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">Tren Tarif menurut Bucket Skor Fasilitas</h3>
-          <p class="text-xs text-slate-400 mb-2">Skor kelengkapan dibulatkan ke bucket terdekat sebelum rata-rata tarif dihitung.</p>
-          <div id="plotSkorFasilitasTren" class="plot-box"></div>
-          <div id="plotSkorFasilitasTrenEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
         <div class="card-dark">
           <h3 class="text-base font-semibold text-white mb-2">Sumber Air dan Tipe Kamar Mandi</h3>
@@ -482,8 +426,8 @@
     <!-- HALAMAN 4 -->
     <section id="tab4" class="tab-section hidden space-y-6">
             <div>
-        <h2 class="text-2xl font-bold text-white">Pemetaan Geospasial Choropleth & Analisis Korelasi Aksesibilitas Jarak</h2>
-        <p class="text-sm text-slate-400 mt-1">Peta menunjukkan lokasi dan nilai tarif per zona; warna terang berarti rendah dan warna gelap berarti tinggi. Scatter plot digunakan untuk melihat variasi jarak, luas, dan tarif.</p>
+        <h2 class="text-2xl font-bold text-white">Pemetaan Geospasial dan Aksesibilitas</h2>
+        <p class="text-sm text-slate-400 mt-1">Peta menunjukkan pola tarif, fasilitas, aksesibilitas, dan sebaran unit secara spasial. Grafik korelasi merangkum hubungan antarvariabel numerik.</p>
       </div>
 
       <div class="card-dark">
@@ -537,6 +481,12 @@
           <div id="plotScatterJarak" style="width:100%; height:400px;"></div>
           <div id="plotScatterJarakEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
+        <div class="card-dark">
+          <h3 class="text-base font-semibold text-white mb-2">Peringkat Korelasi Spearman Jarak terhadap Tarif</h3>
+          <div id="plotJarakTarif" class="plot-box"></div>
+          <div id="plotJarakTarifEmpty" class="chart-empty-state hidden" role="status"></div>
+          <p class="text-xs text-slate-400 mt-2">Korelasi negatif berarti jarak yang lebih jauh cenderung terkait dengan tarif lebih rendah. Ini asosiasi deskriptif, bukan bukti sebab-akibat.</p>
+        </div>
       </div>
 
       <div class="card-dark space-y-4" aria-labelledby="issue30DistanceAnalysisTitle">
@@ -544,32 +494,24 @@
           <h3 id="issue30DistanceAnalysisTitle" class="text-base font-semibold text-white">Analisis 7 Jarak Fasilitas terhadap Tarif Sewa</h3>
           <p class="text-xs text-slate-400 mt-1">
             Analisis menggunakan unit dengan <code>accepted_for_analysis = 1</code>.
-            Grafik merupakan snapshot laporan dan tidak berubah mengikuti filter global dashboard.
+            Grafik interaktif merupakan snapshot laporan dan tidak berubah mengikuti filter global dashboard.
           </p>
         </div>
         <div class="grid grid-cols-1 gap-5">
-          <figure class="rounded-lg bg-white p-2">
-            <img
-              class="w-full h-auto rounded"
-              src="/reports/figures/issue-30/01_korelasi_spearman_7_jarak_meter.png"
-              alt="Grafik korelasi Spearman antara tujuh jarak fasilitas dalam meter dan tarif sewa bulanan."
-              loading="lazy"
-            />
-            <figcaption class="px-2 py-2 text-sm text-slate-700">
-              Korelasi Spearman: arah negatif berarti jarak yang lebih jauh cenderung berkaitan dengan tarif lebih rendah; arah positif berarti sebaliknya. Korelasi tidak menunjukkan sebab-akibat.
-            </figcaption>
-          </figure>
-          <figure class="rounded-lg bg-white p-2">
-            <img
-              class="w-full h-auto rounded"
-              src="/reports/figures/issue-30/02_tarif_berdasarkan_klasifikasi_jarak.png"
-              alt="Perbandingan median tarif bulanan menurut empat klasifikasi jarak untuk tujuh fasilitas."
-              loading="lazy"
-            />
-            <figcaption class="px-2 py-2 text-sm text-slate-700">
-              Median tarif bulanan menurut klasifikasi jarak ke tujuh tujuan; garis menunjukkan rentang kuartil pertama hingga ketiga.
-            </figcaption>
-          </figure>
+          <div>
+            <div id="plotIssue30Spearman" class="plot-box"></div>
+            <div id="plotIssue30SpearmanEmpty" class="chart-empty-state hidden" role="status"></div>
+            <p class="text-xs text-slate-400 mt-2">
+              Korelasi negatif berarti jarak yang lebih jauh cenderung terkait dengan tarif lebih rendah. Korelasi tidak menunjukkan sebab-akibat.
+            </p>
+          </div>
+          <div>
+            <div id="plotIssue30DistanceTiers" class="plot-box"></div>
+            <div id="plotIssue30DistanceTiersEmpty" class="chart-empty-state hidden" role="status"></div>
+            <p class="text-xs text-slate-400 mt-2">
+              Batang menunjukkan median tarif; garis menunjukkan rentang kuartil pertama hingga ketiga. Klik nama fasilitas pada legenda untuk menyaring grafik.
+            </p>
+          </div>
         </div>
       </div>
     </section>
@@ -648,18 +590,11 @@
     <!-- HALAMAN 6 -->
     <section id="tab6" class="tab-section hidden space-y-6">
       <div>
-        <h2 class="text-2xl font-bold text-white">Halaman Data Storytelling, Ringkasan Statistik Deskriptif, & Rekomendasi Keputusan</h2>
-        <p class="text-sm text-slate-400 mt-1">Sintesis temuan utama penelitian beserta panduan keputusan terukur bagi mahasiswa/perantau dan pemilik kos di Kabupaten Toba.</p>
+        <h2 class="text-2xl font-bold text-white">Rekomendasi Keputusan dan Statistik Deskriptif</h2>
+        <p class="text-sm text-slate-400 mt-1">Panduan keputusan dan ringkasan statistik untuk mendukung pembacaan hasil analisis, tanpa mengulang insight Dashboard.</p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="card-dark space-y-3">
-          <h3 class="text-base font-semibold text-blue-400">Temuan Utama dari Data Terfilter</h3>
-          <ul id="insightList" class="space-y-3 text-sm text-slate-300 list-disc pl-5">
-            <li>Insight akan dihitung dari data survei yang tersedia.</li>
-          </ul>
-        </div>
-
+      <div class="grid grid-cols-1 gap-6">
         <div class="card-dark space-y-3">
           <h3 class="text-base font-semibold text-emerald-400">Rekomendasi Keputusan (Decision Playbook)</h3>
           <div class="p-3 rounded bg-slate-900 border border-slate-800">
@@ -712,7 +647,7 @@
             </select>
           </div>
           <div>
-            <label class="text-xs text-slate-300 block mb-1">Luas Kamar (m)</label>
+            <label class="text-xs text-slate-300 block mb-1">Luas Kamar (m²)</label>
             <input type="number" id="predLuas" value="12" min="6" max="36" class="input-dark" oninput="runPredictionCalculator()" />
           </div>
           <div>
@@ -786,6 +721,7 @@
           <div>
             <div class="text-xs uppercase font-semibold tracking-wider text-blue-400">Hasil Estimasi Harga Wajar ML</div>
             <div class="text-3xl font-extrabold text-white mt-2" id="outPredBulanan">Menunggu respons model...</div>
+            <div id="predictionLoading" class="hidden mt-2 text-xs text-blue-300" role="status" aria-live="polite">Sedang memproses prediksi...</div>
             <div class="text-xs text-emerald-400 mt-1" id="outPredRange"></div>
             <div class="text-xs text-slate-400 mt-1" id="outPredTahunan"></div>
             <div id="predictionError" class="hidden mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800" role="status"></div>
