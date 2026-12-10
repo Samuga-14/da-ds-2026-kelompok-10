@@ -176,13 +176,17 @@ def _json_safe(value):
     return value
 
 
+def _read_survey_staging_csv(path):
+    return pd.read_csv(path, sep=None, engine="python")
+
+
 def _build_survey_eda_payload():
     base_dir = Path(BASE_DIR)
     staging_path = base_dir / "data" / "staging" / "survey_clean_v1.csv"
     if not staging_path.exists():
         return None
 
-    df = pd.read_csv(staging_path)
+    df = _read_survey_staging_csv(staging_path)
     analysis = df.loc[df["accepted_for_analysis"].eq(1)].copy()
     prices = pd.to_numeric(analysis["harga_bulanan_norm"], errors="coerce").dropna()
     areas = pd.to_numeric(analysis["luas_kamar_m2"], errors="coerce").dropna()
@@ -452,7 +456,7 @@ def get_issue44_data_payload():
         raise FileNotFoundError(f"CSV sumber pada manifest tidak ditemukan: {raw_path}")
 
     raw = pd.read_csv(raw_path)
-    staging = pd.read_csv(staging_path)
+    staging = _read_survey_staging_csv(staging_path)
     required_staging_columns = {
         "accepted_for_analysis",
         "nama_kost",
