@@ -2322,52 +2322,167 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       recalcFairnessAndSim();
     }
 
-    function recalcFairnessAndSim() {
-      const id = document.getElementById('evalSelectKos').value;
-      const item = ALL_RECORDS.find(r => r.id_kost === id) || ALL_RECORDS[0];
-      if (!item) return;
-      const offered = Number(document.getElementById('evalHargaPemilik').value || item.harga_bulanan_norm);
-      const pred = item.pred_rf;
-      const diff = offered - pred;
-      const pct = ((diff / pred) * 100).toFixed(1);
 
-      document.getElementById('evalPredHarga').textContent = fmtRp(pred);
-      const selEl = document.getElementById('evalSelisihText');
-      selEl.textContent = `Selisih: ${diff >= 0 ? '+' : ''}${fmtRp(diff)} (${diff >= 0 ? '+' : ''}${pct}%)`;
-      selEl.className = diff < -40000 ? 'text-xs mt-1 text-emerald-400 font-semibold' : (diff > 40000 ? 'text-xs mt-1 text-rose-400 font-semibold' : 'text-xs mt-1 text-blue-400 font-semibold');
+async function recalcFairnessAndSim() {
+  const errorEl = document.getElementById('simApiError');
 
-      const box = document.getElementById('evalStatusBox');
-      if (pct < -6) {
-        box.className = 'p-3.5 rounded-lg border border-emerald-700 bg-emerald-950/60 text-emerald-200 text-sm';
-        box.textContent = 'Status: SANGAT HEMAT (UNDERPRICED) — Tarif di bawah rata-rata prediksi wajar pasar.';
-      } else if (pct > 6) {
-        box.className = 'p-3.5 rounded-lg border border-rose-700 bg-rose-950/60 text-rose-200 text-sm';
-        box.textContent = 'Status: KEMAHALAN (OVERPRICED) — Tarif di atas standar prediksi pasar untuk spesifikasi serupa.';
-      } else {
-        box.className = 'p-3.5 rounded-lg border border-blue-800 bg-blue-950/60 text-blue-200 text-sm';
-        box.textContent = 'Status: HARGA WAJAR (FAIR PRICE) — Sesuai standar pasar kos Kabupaten Toba.';
-      }
+  try {
+    errorEl.classList.add('hidden');
+    errorEl.textContent = '';
 
-      const addKm = document.getElementById('simKmDalam').checked ? 135000 : 0;
-      const addWifi = document.getElementById('simWifi').checked ? 48000 : 0;
-      const addAc = document.getElementById('simAc').checked ? 360000 : 0;
-      const addMeja = document.getElementById('simMeja').checked ? 35000 : 0;
-      const totalAdd = addKm + addWifi + addAc + addMeja;
-      const newTarif = pred + totalAdd;
+    // 1. Ambil data kos yang dipilih
+    const id = document.getElementById('evalSelectKos').value;
+    const item = ALL_RECORDS.find(r => r.id_kost === id) || ALL_RECORDS[0];
 
-      document.getElementById('simNewPrice').textContent = fmtRp(newTarif);
-      document.getElementById('simDeltaText').textContent = `+${fmtRp(totalAdd)} / bulan (+${fmtRp(totalAdd * 12)} / tahun)`;
+    if (!item) return;
 
-      Plotly.react('plotSimWaterfall', [{
-        type: 'waterfall',
-        orientation: 'v',
-        measure: ['absolute', 'relative', 'relative', 'relative', 'relative', 'total'],
-        x: ['Tarif Dasar', '+ KM Dalam', '+ Wi-Fi', '+ AC', '+ Meja', 'Tarif Baru'],
-        y: [pred, addKm, addWifi, addAc, addMeja, 0],
-        increasing: { marker: { color: '#10b981' } },
-        totals: { marker: { color: '#3b82f6' } }
-      }], baseDarkLayout({ margin: { t: 15, r: 15, b: 35, l: 60 } }), PLOTLY_CONFIG);
+    const offered = Number(
+      document.getElementById('evalHargaPemilik').value ||
+      item.harga_bulanan_norm
+    );
+
+    // 2. Ambil pilihan upgrade dari checkbox
+    const upgrades = [];
+
+    if (document.getElementById('simKmDalam').checked) {
+      upgrades.push('km_dalam');
     }
+
+    if (document.getElementById('simWifi').checked) {
+      upgrades.push('is_wifi');
+    }
+
+    if (document.getElementById('simAc').checked) {
+      upgrades.push('is_ac');
+    }
+
+    if (document.getElementById('simMeja').checked) {
+      upgrades.push('ada_meja_belajar');
+    }
+
+    // 3. Siapkan data untuk API backend
+    const payload = {
+      algorithm: APP_PAYLOAD.best_algorithm,
+
+      luas_kamar_m2: Number(item.luas_kamar_m2 ?? 12),
+      jumlah_lantai: Number(item.jumlah_lantai ?? 1),
+
+      km_dalam: Number(item.km_dalam ?? 0),
+      is_ac: Number(item.is_ac ?? 0),
+      is_wifi: Number(item.is_wifi ?? 0),
+      ada_tv: Number(item.ada_tv ?? 0),
+      ada_meja_belajar: Number(item.ada_meja_belajar ?? 0),
+
+      parkir_mobil: Number(item.parkir_mobil ?? 0),
+      dapur_pribadi: Number(item.dapur_pribadi ?? 0),
+      dapur_bersama: Number(item.dapur_bersama ?? 0),
+      keamanan_penjaga: Number(item.keamanan_penjaga ?? 0),
+      keamanan_cctv: Number(item.keamanan_cctv ?? 0),
+      bebas_24jam: Number(item.bebas_24jam ?? 0),
+      listrik_termasuk: Number(item.listrik_termasuk ?? 0),
+      is_tahunan: Number(item.is_tahunan ?? 0),
+
+      jarak_ke_kampus_kantor_sekolah_terdekat_km:
+        Number(item.jarak_ke_kampus_kantor_sekolah_terdekat_km ?? 0.5),
+
+      jarak_ke_pasar_km: Number(item.jarak_ke_pasar_km ?? 0.6),
+      jarak_krusial_km: Number(item.jarak_krusial_km ?? 0.9),
+      jarak_ke_jalan_raya_m: Number(item.jarak_ke_jalan_raya_m ?? 50),
+
+      actual_monthly_rp: offered,
+      upgrades: upgrades
+    };
+
+    // 4. Kirim permintaan ke API backend
+    const response = await TobaKostApi.simulate(payload);
+    const result = await response.json();
+
+    if (!response.ok || result.status !== 'ok') {
+      throw new Error(result.message || result.error || 'Simulasi API gagal.');
+    }
+
+    // 5. Ambil hasil simulasi dari backend
+    const pred = Number(result.baseline_monthly_rp);
+    const newTarif = Number(result.combined_upgrade_monthly_rp);
+    const totalDelta = Number(result.combined_delta_rp);
+
+    if (![pred, newTarif, totalDelta].every(Number.isFinite)) {
+      throw new Error('Respons API tidak memiliki nilai simulasi yang valid.');
+    }
+
+    // 6. Tampilkan harga dan selisih harga
+    const diff = offered - pred;
+    const pct = pred !== 0 ? (diff / pred) * 100 : 0;
+
+    document.getElementById('evalPredHarga').textContent = fmtRp(pred);
+
+    const selEl = document.getElementById('evalSelisihText');
+
+    selEl.textContent =
+      `Selisih: ${diff >= 0 ? '+' : ''}${fmtRp(diff)} ` +
+      `(${diff >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
+
+    selEl.className = diff < -40000
+      ? 'text-xs mt-1 text-emerald-400 font-semibold'
+      : diff > 40000
+        ? 'text-xs mt-1 text-rose-400 font-semibold'
+        : 'text-xs mt-1 text-blue-400 font-semibold';
+
+    // 7. Tampilkan status kewajaran harga
+    const box = document.getElementById('evalStatusBox');
+
+    if (pct < -6) {
+      box.className =
+        'p-3.5 rounded-lg border border-emerald-700 bg-emerald-950/60 text-emerald-200 text-sm';
+      box.textContent =
+        'Status: SANGAT HEMAT (UNDERPRICED) — Tarif di bawah prediksi harga pasar.';
+    } else if (pct > 6) {
+      box.className =
+        'p-3.5 rounded-lg border border-rose-700 bg-rose-950/60 text-rose-200 text-sm';
+      box.textContent =
+        'Status: KEMAHALAN (OVERPRICED) — Tarif di atas prediksi harga pasar.';
+    } else {
+      box.className =
+        'p-3.5 rounded-lg border border-blue-800 bg-blue-950/60 text-blue-200 text-sm';
+      box.textContent =
+        'Status: HARGA WAJAR (FAIR PRICE) — Sesuai prediksi harga pasar.';
+    }
+
+    // 8. Tampilkan hasil upgrade dari backend
+    document.getElementById('simNewPrice').textContent = fmtRp(newTarif);
+
+    document.getElementById('simDeltaText').textContent =
+      `${totalDelta >= 0 ? '+' : ''}${fmtRp(totalDelta)} / bulan ` +
+      `(${totalDelta >= 0 ? '+' : ''}${fmtRp(totalDelta * 12)} / tahun)`;
+
+    // 9. Buat grafik waterfall berdasarkan hasil API
+    Plotly.react('plotSimWaterfall', [{
+      type: 'waterfall',
+      orientation: 'v',
+      measure: ['absolute', 'relative', 'total'],
+      x: ['Tarif Dasar', 'Dampak Upgrade', 'Tarif Setelah Upgrade'],
+      y: [pred, totalDelta, 0],
+      increasing: { marker: { color: '#10b981' } },
+      decreasing: { marker: { color: '#ef4444' } },
+      totals: { marker: { color: '#3b82f6' } }
+    }], baseDarkLayout({
+      margin: { t: 15, r: 15, b: 45, l: 70 },
+      yaxis: {
+        title: 'Harga Sewa (Rp)',
+        tickprefix: 'Rp ',
+        tickformat: ',.0f'
+      }
+    }), PLOTLY_CONFIG);
+
+  } catch (error) {
+    console.error('Simulasi gagal:', error);
+
+    errorEl.textContent =
+      `Gagal menjalankan simulasi: ${error.message}`;
+
+    errorEl.classList.remove('hidden');
+  }
+}
 
     function renderTab9() {
       const m = APP_PAYLOAD.metrics || {};
