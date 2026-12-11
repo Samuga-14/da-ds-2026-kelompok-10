@@ -70,6 +70,19 @@ Koefisien negatif menunjukkan hubungan kondisional negatif dalam spesifikasi dan
 
 Modul MLR menetapkan Balige sebagai kategori referensi kecamatan. Oleh karena itu, koefisien dummy seperti `kec_Habinsaran` dan `kec_Borbor` menunjukkan perbedaan prediksi terhadap kecamatan referensi Balige, dengan prediktor lain tetap. Referensi kategori lain yang didefinisikan modul meliputi penghuni Putra, status penyewa Pekerja, keamanan Tidak Ada, parkir Tidak Ada, dapur Tidak Ada Fasilitas Dapur, serta aturan jam malam Ada Batas Jam Malam.
 
+### 3.5 Interpretasi kategori penghuni, penyewa, dan atribut kamar
+
+Setiap koefisien menyatakan selisih prediksi tarif per bulan saat prediktor lain tetap.
+
+| Fitur | Koefisien OLS | Interpretasi |
+|---|---:|---|
+| `penghuni_putri` | +Rp21.725,19 | Prediksi tarif kos kategori Putri lebih tinggi dibanding kategori acuan Putra. |
+| `penyewa_mahasiswa` | −Rp11.015,32 | Prediksi tarif untuk penyewa kategori Mahasiswa lebih rendah dibanding kategori acuan Pekerja. |
+| `luas_kamar_m2` | +Rp9.318,65 | Prediksi tarif lebih tinggi untuk setiap tambahan 1 m² luas kamar. |
+| `jumlah_fasilitas` | +Rp17.865,58 | Prediksi tarif lebih tinggi untuk setiap tambahan satu fasilitas yang tercatat. |
+
+Model memuat jumlah fasilitas dan beberapa indikator fasilitas individual. Perubahan prediksi untuk fasilitas tertentu dapat melibatkan perubahan pada kedua jenis prediktor.
+
 ## 4. Evaluasi MLR dan Ridge
 
 | Metrik | MLR (OLS) | Ridge (alpha=1.0) |
