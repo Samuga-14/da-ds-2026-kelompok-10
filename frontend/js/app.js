@@ -2293,6 +2293,12 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
     function runKostFinder() {
       const budget = Number(document.getElementById('sliderBudget').value);
       document.getElementById('labelBudgetVal').textContent = fmtRp(budget);
+      const finderDistricts = [...new Set(ALL_RECORDS
+        .map(row => String(row.kecamatan || '').trim())
+        .filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'id'));
+      populateFilterSelect('finderKecamatan', finderDistricts, 'Semua Kecamatan');
+      const finderKecamatan = document.getElementById('finderKecamatan').value;
       const wKm = document.getElementById('chkKmDalam').checked;
       const wWifi = document.getElementById('chkWifi').checked;
       const wAc = document.getElementById('chkAc').checked;
@@ -2308,12 +2314,15 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
 
       const matched = FILTERED_RECORDS.filter(r => {
         if (KOST_TYPE_FILTER !== 'ALL' && classifyType(r) !== KOST_TYPE_FILTER) return false;
+        if (finderKecamatan !== 'ALL' && r.kecamatan !== finderKecamatan) return false;
         if (r.harga_bulanan_norm > budget) return false;
         if (wKm && r.tipe_kamar_mandi !== 'dalam') return false;
         if (wWifi && r.wifi_non_wifi !== 'wifi') return false;
         if (wAc && r.ac_non_ac !== 'ac') return false;
         return true;
-      }).sort((a, b) => a.selisih_persen - b.selisih_persen);
+      }).sort((a, b) =>
+        Number(a.selisih_persen) - Number(b.selisih_persen)
+      );
 
       document.querySelectorAll('[data-kost-type]').forEach(button => {
         button.classList.toggle('active', button.dataset.kostType === KOST_TYPE_FILTER);
@@ -2334,7 +2343,13 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       document.getElementById('finderResultCount').textContent = `Ditemukan ${matched.length} unit kos sesuai kriteria`;
       const tbody = document.querySelector('#tableFinder tbody');
       tbody.innerHTML = matched.map(r => {
-        const badgeColor = r.selisih_persen < -6 ? 'text-emerald-400 font-semibold' : (r.selisih_persen > 6 ? 'text-rose-400 font-semibold' : 'text-blue-300');
+        const status = String(r.status_kewajaran || '');
+        const badgeColor = status.includes('Underpriced') || status.includes('Kemurahan')
+          ? 'text-emerald-400 font-semibold'
+          : status.includes('Overpriced') || status.includes('Kemahalan')
+            ? 'text-rose-400 font-semibold'
+            : 'text-blue-300';
+        const difference = Number(r.selisih_persen);
         return `<tr>
           <td>${r.id_kost}</td>
           <td class="font-medium text-white">${r.nama_kost}</td>
@@ -2347,18 +2362,14 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
           <td>${r.ac_non_ac.toUpperCase()} / ${r.wifi_non_wifi}</td>
           <td class="font-semibold text-white">${fmtRp(r.harga_bulanan_norm)}</td>
           <td>${fmtRp(r.pred_rf)}</td>
-          <td class="${badgeColor}">${r.selisih_persen > 0 ? '+' : ''}${r.selisih_persen}%</td>
-          <td class="${badgeColor}">${r.status_kewajaran}</td>
+          <td class="${badgeColor}">${difference > 0 ? '+' : ''}${difference}%</td>
+          <td class="${badgeColor}">${status || '-'}</td>
         </tr>`;
       }).join('');
     }
 
     function setKostTypeFilter(type) {
       KOST_TYPE_FILTER = ['ALL', 'ekonomi', 'eksekutif'].includes(type) ? type : 'ALL';
-      if (KOST_TYPE_FILTER === 'eksekutif') {
-        const budgetSlider = document.getElementById('sliderBudget');
-        budgetSlider.value = budgetSlider.max;
-      }
       runKostFinder();
     }
 

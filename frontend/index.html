@@ -567,10 +567,16 @@
         <p class="text-sm text-slate-400 mt-1">Mesin pencari kos untuk mahasiswa dan perantau yang dilengkapi indikator harga wajar Machine Learning.</p>
       </div>
 
-      <div class="card-dark grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+      <div class="card-dark grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
         <div>
-          <label class="text-xs text-slate-300 block mb-1">Batas Anggaran Maksimal (Rp/Bulan): <span id="labelBudgetVal" class="text-blue-400 font-bold">Rp 850.000</span></label>
-          <input type="range" id="sliderBudget" min="400000" max="1250000" step="25000" value="850000" class="w-full" oninput="runKostFinder()" />
+          <label class="text-xs text-slate-300 block mb-1">Batas Anggaran Maksimal (Rp/Bulan): <span id="labelBudgetVal" class="text-blue-400 font-bold">Rp 700.000</span></label>
+          <input type="range" id="sliderBudget" min="400000" max="700000" step="25000" value="700000" class="w-full" oninput="runKostFinder()" />
+        </div>
+        <div>
+          <label for="finderKecamatan" class="text-xs text-slate-300 block mb-1">Kecamatan Kos Finder</label>
+          <select id="finderKecamatan" class="input-dark" onchange="runKostFinder()">
+            <option value="ALL">Semua Kecamatan</option>
+          </select>
         </div>
         <div class="flex items-center space-x-2">
           <input type="checkbox" id="chkKmDalam" class="w-4 h-4" onchange="runKostFinder()" />
