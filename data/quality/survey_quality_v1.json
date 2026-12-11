@@ -1,10 +1,11 @@
 {
-  "raw_path": "D:\\DASI DALIS\\dasi-dalis-10\\data\\raw\\SurveyKosTobaNew.csv",
+  "raw_path": "D:\\Semester 5\\PROYEK DALIS DAN DASI\\dasi-dalis-10\\data\\raw\\SurveyKosTobaNew.csv",
   "raw_rows": 594,
   "raw_columns": 35,
-  "staging_path": "D:\\DASI DALIS\\dasi-dalis-10\\data\\staging\\survey_clean_v1.csv",
+  "staging_path": "D:\\Semester 5\\PROYEK DALIS DAN DASI\\dasi-dalis-10\\data\\staging\\survey_clean_v1.csv",
   "staging_rows": 569,
   "staging_columns": 109,
+  "staging_missing_cells": 557,
   "exact_duplicates": 0,
   "logical_duplicate_rows": 0,
   "accepted_for_analysis": 557,
@@ -30,7 +31,7 @@
   "quality_dimensions_before_after": {
     "completeness": {
       "raw_missing_cells": 50,
-      "staging_missing_cells": 0
+      "staging_missing_cells": 557
     },
     "validity": {
       "valid_numeric_rows": 558,
@@ -70,7 +71,9 @@
       "unique_rows": 569
     }
   },
-  "missing_cells_by_column": {},
+  "missing_cells_by_column": {
+    "rejection_reason": 557
+  },
   "rejection_counts": {
     "": 557,
     "luas kamar tidak logis (< 4 m2 atau > 36 m2)": 6,
@@ -104,9 +107,9 @@
         "status": "ok",
         "fact_rows": 557,
         "model_ready": 523,
-        "db_path": "D:\\DASI DALIS\\dasi-dalis-10\\data\\tobakost_survey_warehouse.db"
+        "db_path": "D:\\Semester 5\\PROYEK DALIS DAN DASI\\dasi-dalis-10\\data\\tobakost_survey_warehouse.db"
       }
     ],
-    "warehouse_updated_at_utc": "2026-12-09T14:30:52.349231+00:00"
+    "warehouse_updated_at_utc": "2026-12-11T03:08:02.181169+00:00"
   }
 }

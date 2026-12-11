@@ -1,5 +1,10 @@
 # Kualitas Data Survei Kos Toba
 
+> **Dokumen historis:** laporan ini menggunakan snapshot lama `data/raw/data_fix.csv`
+> (328 respons / 44 kolom). Bukan laporan kualitas data aktif untuk Issue #17.
+> Gunakan [`docs/laporan-kualitas-data.md`](./laporan-kualitas-data.md) dan
+> `data/quality/survey_quality_v1.json` untuk sumber aktif `SurveyKosTobaNew.csv`.
+
 ## Cakupan dan reproduksi
 
 Analisis menggunakan `data/raw/data_fix.csv` (328 respons, 44 kolom). File raw tidak diubah.
