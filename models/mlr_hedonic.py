@@ -138,7 +138,7 @@ def fit_mlr_hedonic(
     Train OLS Multiple Linear Regression and Ridge benchmark on `model_ready == 1`,
     compute intercept, Rupiah slopes, and residuals, and export summary JSON.
     """
-    raw_df = pd.read_csv(staging_path)
+    raw_df = pd.read_csv(staging_path, sep=None, engine="python")
     df = raw_df.loc[raw_df["model_ready"].eq(1)].copy().reset_index(drop=True)
     if df.empty:
         raise ValueError("Dataset tidak memiliki baris dengan model_ready == 1.")

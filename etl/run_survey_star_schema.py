@@ -238,7 +238,7 @@ def build_survey_warehouse(refresh_staging: bool = False) -> dict:
     if refresh_staging or not STAGING_PATH.exists():
         _run_normalize()
 
-    df = pd.read_csv(STAGING_PATH)
+    df = pd.read_csv(STAGING_PATH, sep=None, engine="python")
     df = df.loc[df["accepted_for_analysis"].eq(1)].copy().reset_index(drop=True)
     if df.empty:
         raise ValueError("Tidak ada baris staging yang lolos validasi dasar.")
