@@ -1,7 +1,7 @@
 :root { color-scheme: light; --page: #f5f6f8; --surface: #fff; --surface-soft: #fafafa; --primary: #334155; --teal: #0f766e; --accent: #64748b; --ink: #1f2937; --muted: #6b7280; --border: #e5e7eb; }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--page); color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; transition: background-color .2s ease, color .2s ease; }
-    .app-sidebar { width: 252px; min-width: 252px; background: var(--surface); border-right: 1px solid var(--border); transition: width .2s ease, min-width .2s ease, transform .2s ease, background-color .2s ease; z-index: 40; }
+    .app-sidebar { position: sticky; top: 0; width: 252px; min-width: 252px; background: var(--surface); border-right: 1px solid var(--border); transition: width .2s ease, min-width .2s ease, transform .2s ease, background-color .2s ease; z-index: 40; }
     .sidebar-btn { width: 100%; min-height: 39px; display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; border-radius: 8px; font-size: .79rem; line-height: 1.35; color: #475569; transition: background .15s, color .15s; border: 0; }
     .sidebar-btn:hover { background: var(--surface-soft); color: var(--ink); }
     .sidebar-btn.active { background: #eef2f4; color: var(--ink); font-weight: 650; }
@@ -102,7 +102,7 @@
       .card-dark { padding: 15px; border-radius: 12px; }
       .kpi-card { padding: 15px; }
       .plot-box { min-height: 330px; }
-      #mapSpasial { height: 340px; }
+      #mapSpasial { height: 340px; min-height: 0; }
       .table-toolbar input { width: 100%; }
     }
         /* ===== POLISH TAMPILAN: hierarki, konteks KPI, keterbacaan, sidebar ===== */
