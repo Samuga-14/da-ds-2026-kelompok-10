@@ -1,40 +1,103 @@
+%% Physical contract: warehouse/ddl/star_schema.sql
+%% ERD menampilkan kolom kunci dan kolom penting; daftar kolom lengkap ada pada DDL.
+%% vw_mart_kos_lengkap adalah view denormalisasi, bukan tabel fisik.
+
 erDiagram
-    DIM_LOKASI ||--o{ FACT_SEWA_KOS : contains
-    DIM_SPESIFIKASI_KAMAR ||--o{ FACT_SEWA_KOS : describes
-    DIM_FASILITAS_ATURAN ||--o{ FACT_SEWA_KOS : governs
-    DIM_KONTRAK_SEWA ||--o{ FACT_SEWA_KOS : prices
+    DIM_LOKASI ||--o{ FACT_SEWA_KOS : id_lokasi
+    DIM_SPESIFIKASI_KAMAR ||--o{ FACT_SEWA_KOS : id_spesifikasi
+    DIM_FASILITAS_ATURAN ||--o{ FACT_SEWA_KOS : id_aturan
+    DIM_KONTRAK_SEWA ||--o{ FACT_SEWA_KOS : id_kontrak
+    FACT_SEWA_KOS ||--|| VW_MART_KOS_LENGKAP : exposes
+
     DIM_LOKASI {
         string id_lokasi PK
         string kecamatan
         string desa_kelurahan
+        string nama_kost
         string tujuan_utama
+        string nama_tempat_krusial
         string area_tempat_makan
+        integer tujuan_kampus_it_del
+        integer tujuan_kampus
+        integer tujuan_sekolah
+        integer tujuan_kantor
+        integer makan_sangat_dekat
+        integer makan_cukup_dekat
+        integer makan_jauh
     }
+
     DIM_SPESIFIKASI_KAMAR {
         string id_spesifikasi PK
         float luas_kamar_m2
         float jumlah_lantai
         string kategori_lantai
         string tipe_kamar_mandi
+        integer km_dalam
+        string kelengkapan_kamar_mandi
         integer ac
+        string ac_non_ac
+        string fasilitas
+        string fasilitas_kamar_detail
+        integer ada_dipan
+        integer ada_kasur
+        integer ada_lemari
+        integer ada_meja_belajar
+        integer ada_tv
+        integer ada_cermin
+        integer ada_kulkas_pribadi
+        integer ada_ventilasi
+        integer ada_gorden
+        integer ada_rak_sepatu
+        integer ada_gantungan_baju
+        integer kloset_duduk
+        integer kloset_jongkok
+        integer ada_shower
+        integer ada_water_heater
+        integer ada_bak_mandi
+        integer ada_gayung
+        integer jumlah_fasilitas
         string jenis_kos
     }
+
     DIM_FASILITAS_ATURAN {
         string id_aturan PK
         string kategori_penghuni
+        integer penghuni_putra
+        integer penghuni_putri
+        integer penghuni_campur
         string status_penyewa
-        string keamanan_kos
-        string lahan_parkir
-        string aturan_jam_malam
+        integer penyewa_mahasiswa
+        integer penyewa_pekerja
+        integer penyewa_pelajar
+        integer penyewa_keluarga
+        string sumber_air
+        string sumber_air_utama
         string wifi
+        string wifi_non_wifi
+        integer is_wifi
+        string fasilitas_dapur
+        string dapur
+        string fasilitas_cuci_jemur
+        string lahan_parkir
+        string keamanan_kos
+        string aturan_jam_malam
+        string aturan_jam_malam_masuk
+        string kapasitas_kamar
+        string skema_listrik
+        string skema_biaya_listrik
         integer listrik_termasuk
     }
+
     DIM_KONTRAK_SEWA {
         string id_kontrak PK
         string periode_sewa
         integer sewa_tahunan
+        string sewa_tahunan_bulanan
+        integer is_tahunan
+        string tahun_mulai_sewa
         integer faktor_konversi_bulanan
     }
+
     FACT_SEWA_KOS {
         string id_kost PK
         string id_lokasi FK
@@ -43,11 +106,50 @@ erDiagram
         string id_kontrak FK
         float harga_sewa
         float harga_bulanan_norm
+        string status_harga
+        integer harga_masih_berlaku
+        integer kos_aktif
         float jarak_kampus_sekolah_tempatkerja_m
+        float jarak_pasar_minimarket_m
+        float jarak_fasilitas_kesehatan_m
+        float jarak_tempat_ibadah_m
+        integer jarak_laundry_m
+        integer jarak_pusat_kota_m
         float jarak_jalan_raya_m
+        float jarak_ke_kampus_kantor_sekolah_terdekat_km
+        float jarak_ke_pasar_km
+        float jarak_krusial_km
+        integer jarak_ibadah_m
+        integer jarak_ke_jalan_raya_m
         string klasifikasi_jarak_kampus_sekolah_tempatkerja
+        string klasifikasi_jarak_pasar_minimarket
+        string klasifikasi_jarak_fasilitas_kesehatan
+        string klasifikasi_jarak_tempat_ibadah
+        string klasifikasi_jarak_laundry
+        string klasifikasi_jarak_pusat_kota
+        string klasifikasi_jarak_jalan_raya
+        float biaya_tambahan_rp
         float skor_kelengkapan_fasilitas
         float indeks_aksesibilitas_lokasi
+        float latitude
+        float longitude
+        integer exact_duplicate
+        integer duplicate_logis
+        integer price_anomaly_iqr
         integer accepted_for_analysis
         integer model_ready
+    }
+
+    VW_MART_KOS_LENGKAP {
+        string id_kost
+        string id_lokasi
+        string id_spesifikasi
+        string id_aturan
+        string id_kontrak
+        float harga_bulanan_norm
+        string kecamatan
+        string tipe_kamar_mandi
+        string jenis_kos
+        string kategori_penghuni
+        string status_penyewa
     }

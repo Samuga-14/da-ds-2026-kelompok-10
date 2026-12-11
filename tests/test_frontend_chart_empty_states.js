@@ -14,9 +14,15 @@ const chartIds = [
   'plotTahunSewa',
   'plotPeriodeSewa',
   'plotTipeTarif',
+  'plotStatusMedian',
+  'plotStatusMean',
+  'plotKategoriKecamatanMedian',
+  'plotKategoriKecamatanMean',
   'plotHeatmapKorelasi',
   'plotScatterJarak',
-  'plotJarakTarif'
+  'plotJarakTarif',
+  'plotIssue30Spearman',
+  'plotIssue30DistanceTiers'
 ];
 
 function createElement() {
@@ -67,7 +73,7 @@ function createContext() {
 function setRows(context, rows) {
   context.rowsForTest = rows;
   vm.runInContext(
-    'ALL_RECORDS = rowsForTest; FILTERED_RECORDS = rowsForTest;',
+    "ALL_RECORDS = rowsForTest; FILTERED_RECORDS = rowsForTest; CURRENT_DATA_SOURCE = 'api';",
     context
   );
 }
@@ -148,22 +154,92 @@ test('selected chart containers and Issue 44 status elements are unique in the H
   }
 });
 
-test('Issue 30 distance analysis figures are present and served from generated report assets', () => {
-  const figurePaths = [
-    'reports/figures/issue-30/01_korelasi_spearman_7_jarak_meter.png',
-    'reports/figures/issue-30/02_tarif_berdasarkan_klasifikasi_jarak.png'
-  ];
+test('Issue 30 distance report uses interactive Plotly targets and served summary data', () => {
   assert.match(html, /id="issue30DistanceAnalysisTitle"/);
-  for (const figurePath of figurePaths) {
-    assert.ok(fs.existsSync(path.join(root, figurePath)), `${figurePath} exists`);
-    assert.ok(html.includes(`src="/${figurePath}"`), `${figurePath} is embedded in the product UI`);
+  for (const id of ['plotIssue30Spearman', 'plotIssue30DistanceTiers']) {
+    assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `${id} is declared once`);
+    assert.equal((html.match(new RegExp(`id="${id}Empty"`, 'g')) || []).length, 1, `${id} empty state is declared once`);
   }
+  assert.doesNotMatch(html, /<img[^>]+issue-30/i);
+  assert.ok(fs.existsSync(path.join(root, 'reports/figures/issue-30/ringkasan_jarak_meter.json')));
+  assert.ok(appSource.includes("fetch('/reports/figures/issue-30/ringkasan_jarak_meter.json')"));
+});
+
+test('Issue 30 report renders Spearman and tier median charts with quartile ranges', () => {
+  const { context, elements, calls } = createContext();
+  context.renderIssue30DistanceCharts({
+    spearman_correlations: [
+      { label: 'Jalan raya utama', spearman_rho: -0.25, n: 4, p_value: 0.1, distance_median_m: 50 },
+      { label: 'Laundry', spearman_rho: 0.12, n: 4, p_value: 0.2, distance_median_m: 300 },
+      { label: 'Kosong', spearman_rho: null, n: 0 }
+    ],
+    tier_statistics: {
+      klasifikasi_jarak_jalan_raya: [
+        { classification: 'Sangat Dekat (<= 500 m)', n: 3, median: 600000, q1: 500000, q3: 700000 },
+        { classification: 'Dekat (501 - 1000 m)', n: 1, median: 800000, q1: 800000, q3: 800000 },
+        { classification: 'Sedang (1001 - 3000 m)', n: 0, median: null, q1: null, q3: null }
+      ]
+    }
+  });
+
+  const correlations = calls.find(call => call.id === 'plotIssue30Spearman');
+  assert.deepEqual(Array.from(correlations.data[0].x), [-0.25, 0.12]);
+  assert.equal(elements.get('plotIssue30Spearman').classList.contains('hidden'), false);
+
+  const tiers = calls.find(call => call.id === 'plotIssue30DistanceTiers');
+  assert.equal(tiers.data.length, 1);
+  assert.deepEqual(Array.from(tiers.data[0].x), ['Sangat dekat', 'Dekat']);
+  assert.deepEqual(Array.from(tiers.data[0].y), [600, 800]);
+  assert.deepEqual(Array.from(tiers.data[0].error_y.array), [100, 0]);
+  assert.deepEqual(Array.from(tiers.data[0].error_y.arrayminus), [100, 0]);
+  assert.equal(elements.get('plotIssue30DistanceTiers').classList.contains('hidden'), false);
+});
+
+test('Issue 30 generated report data renders all seven facilities', () => {
+  const { context, calls } = createContext();
+  const report = JSON.parse(fs.readFileSync(
+    path.join(root, 'reports/figures/issue-30/ringkasan_jarak_meter.json'),
+    'utf8'
+  ));
+  context.renderIssue30DistanceCharts(report);
+
+  const correlationChart = calls.find(call => call.id === 'plotIssue30Spearman');
+  const tierChart = calls.find(call => call.id === 'plotIssue30DistanceTiers');
+  assert.equal(correlationChart.data[0].x.length, 7);
+  assert.equal(tierChart.data.length, 7);
+  assert.ok(tierChart.data.every(trace => trace.error_y.visible));
+});
+
+test('Issue 30 report loading failure is visible in both chart empty states', async () => {
+  const { context, elements } = createContext();
+  const errors = [];
+  context.console = { ...console, error: (...args) => errors.push(args) };
+  context.fetch = () => Promise.resolve({ ok: false, status: 404 });
+
+  await context.loadIssue30DistanceReport();
+  for (const id of ['plotIssue30SpearmanEmpty', 'plotIssue30DistanceTiersEmpty']) {
+    assert.match(elements.get(id).textContent, /gagal dimuat/i);
+  }
+  assert.equal(errors.length, 1);
 });
 
 test('Plotly targets are declared once and have one renderer', () => {
   const targets = [...appSource.matchAll(/Plotly\.react\('([^']+)'/g)].map(([, id]) => id);
   assert.equal(new Set(targets).size, targets.length, 'Plotly target IDs are not duplicated');
   for (const id of targets) {
+    assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `${id} exists once in HTML`);
+  }
+});
+
+test('EDA empty state only renders charts that exist in the dashboard HTML', () => {
+  const { context, calls } = createContext();
+  setRows(context, []);
+  vm.runInContext('APP_PAYLOAD = { survey_eda: {} };', context);
+
+  context.renderTab3();
+
+  assert.ok(calls.length > 0);
+  for (const { id } of calls) {
     assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `${id} exists once in HTML`);
   }
 });
@@ -220,6 +296,43 @@ test('the dashboard facility chart shows availability proportions for filtered d
   context.renderTab1();
   assert.equal(elements.get('plotFacilityPrevalence').classList.contains('hidden'), true);
   assert.ok(elements.get('plotFacilityPrevalenceEmpty').textContent);
+});
+
+test('Issue 89 comparisons render median, mean, counts, and small-sample markers', () => {
+  const { context, elements, calls } = createContext();
+  setRows(context, [
+    chartRow({ id_kost: 'A', kode_unit_kos: 'A', kecamatan: 'Balige', kategori_penghuni: 'Putri', status_penyewa: 'Mahasiswa', harga_bulanan_norm: 500000 }),
+    chartRow({ id_kost: 'B', kode_unit_kos: 'B', kecamatan: 'Balige', kategori_penghuni: 'Putri', status_penyewa: 'Mahasiswa', harga_bulanan_norm: 700000 }),
+    chartRow({ id_kost: 'C', kode_unit_kos: 'C', kecamatan: 'Balige', kategori_penghuni: 'Putri', status_penyewa: 'Pekerja', harga_bulanan_norm: 900000 }),
+    chartRow({ id_kost: 'D', kode_unit_kos: 'D', kecamatan: 'Laguboti', kategori_penghuni: 'Putra', status_penyewa: 'Mahasiswa', harga_bulanan_norm: 300000 }),
+    chartRow({ id_kost: 'E', kode_unit_kos: 'E', kecamatan: 'Laguboti', kategori_penghuni: 'Putra', status_penyewa: 'Mahasiswa', harga_bulanan_norm: 500000 }),
+    chartRow({ id_kost: 'F', kode_unit_kos: 'F', kecamatan: 'Laguboti', kategori_penghuni: 'Putra', status_penyewa: 'Mahasiswa', harga_bulanan_norm: 700000 })
+  ]);
+  context.renderTab1();
+
+  const statusMedian = calls.find(call => call.id === 'plotStatusMedian');
+  const statusMean = calls.find(call => call.id === 'plotStatusMean');
+  const categoryMedian = calls.find(call => call.id === 'plotKategoriKecamatanMedian');
+  const categoryMean = calls.find(call => call.id === 'plotKategoriKecamatanMean');
+  assert.ok(statusMedian && statusMean && categoryMedian && categoryMean);
+
+  const studentMedian = statusMedian.data.find(trace => trace.name === 'Mahasiswa');
+  const workerMedian = statusMedian.data.find(trace => trace.name === 'Pekerja');
+  assert.equal(studentMedian.y[studentMedian.x.indexOf('Balige')], 600000);
+  assert.equal(studentMedian.customdata[studentMedian.x.indexOf('Balige')], 2);
+  assert.equal(workerMedian.y[workerMedian.x.indexOf('Balige')], 900000);
+  assert.equal(workerMedian.customdata[workerMedian.x.indexOf('Balige')], 1);
+  assert.equal(workerMedian.marker.color[workerMedian.x.indexOf('Balige')], '#94a3b8');
+
+  const studentMean = statusMean.data.find(trace => trace.name === 'Mahasiswa');
+  assert.equal(studentMean.y[studentMean.x.indexOf('Balige')], 600000);
+  const putraMedian = categoryMedian.data.find(trace => trace.name === 'Putra');
+  const putraMean = categoryMean.data.find(trace => trace.name === 'Putra');
+  assert.equal(putraMedian.y[putraMedian.x.indexOf('Laguboti')], 500000);
+  assert.equal(putraMean.y[putraMean.x.indexOf('Laguboti')], 500000);
+  assert.equal(putraMedian.customdata[putraMedian.x.indexOf('Laguboti')], 3);
+  assert.match(studentMedian.hovertemplate, /Jumlah observasi: %\{customdata\}/);
+  assert.equal(elements.get('plotStatusMedianEmpty').textContent, '');
 });
 
 test('district and village price summaries render from the filtered records', () => {
@@ -360,8 +473,11 @@ test('API source status stays accurate when processing fails after records are l
     }
   };
   await offline.context.syncWithBackendApi();
-  assert.equal(offline.elements.get('apiBadge').textContent, 'API offline · snapshot lokal');
-  assert.match(offline.elements.get('apiFallbackNotice').textContent, /snapshot HTML lokal/i);
+  assert.equal(offline.elements.get('apiBadge').textContent, 'API offline · data tidak tersedia');
+  assert.match(offline.elements.get('apiFallbackNotice').textContent, /snapshot HTML lama tidak digunakan/i);
+  assert.equal(vm.runInContext('ALL_RECORDS.length', offline.context), 0);
+  assert.equal(offline.elements.get('dataSourceText').textContent, 'Data warehouse aktif tidak tersedia · snapshot lama tidak digunakan');
+  assert.match(offline.elements.get('issue44GeographyUnavailable').textContent, /snapshot HTML legacy tidak digunakan/i);
   assert.equal(offline.elements.get('issue44FactorPanels').classList.contains('hidden'), true);
 });
 
@@ -446,15 +562,15 @@ test('floor chart groups by category and explains groups hidden for n below two'
     chartRow({ kategori_lantai: '2', harga_bulanan_norm: 500000 }),
     chartRow({ kategori_lantai: '2', harga_bulanan_norm: 600000 }),
     chartRow({ kategori_lantai: '3', harga_bulanan_norm: 700000 }),
-    chartRow({ kategori_lantai: '4 - 5', harga_bulanan_norm: 800000 }),
-    chartRow({ kategori_lantai: '4 - 5', harga_bulanan_norm: 1000000 })
+    chartRow({ kategori_lantai: '4', harga_bulanan_norm: 800000 }),
+    chartRow({ kategori_lantai: '4', harga_bulanan_norm: 1000000 })
   ]);
 
   context.renderTab2();
 
   const floorChartCall = calls.find(call => call.id === 'plotTipeTarif');
   const floorChart = floorChartCall.data[0];
-  assert.deepEqual(Array.from(floorChart.x), ['2 lantai', '4 - 5 lantai']);
+  assert.deepEqual(Array.from(floorChart.x), ['2 lantai', '4 lantai']);
   assert.deepEqual(Array.from(floorChart.y), [550000, 900000]);
   assert.equal(floorChartCall.layout.xaxis.type, 'category');
   assert.ok(Array.from(floorChart.x).every(label => typeof label === 'string'));

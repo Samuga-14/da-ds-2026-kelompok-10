@@ -1,6 +1,7 @@
 # Data Warehouse Skema Bintang (`warehouse/`)
 
 Folder ini menjadi sumber kebenaran (*single source of truth*) untuk struktur **Data Warehouse Skema Bintang (Star Schema)** dan Entity-Relationship Diagram (ERD) proyek TobaKost.
+`warehouse/ddl/star_schema.sql` dijalankan langsung oleh pipeline survei aktif.
 
 ## Struktur Artefak Warehouse
 
@@ -9,11 +10,18 @@ Folder ini menjadi sumber kebenaran (*single source of truth*) untuk struktur **
 
 ## Implementasi Warehouse Survei Riil (`data/tobakost_survey_warehouse.db`)
 
-Pipeline `python etl/run_survey_star_schema.py` memuat **923 baris** unit kos aktif yang lolos validasi dasar (`accepted_for_analysis = 1`) dari `data/staging/survey_clean_v1.csv` (sumber `data/raw/Survey_Kos.csv`, 928 baris) ke dalam skema bintang berikut:
+Pipeline `python etl/run_survey_star_schema.py` memuat **557 baris** unit kos aktif yang lolos validasi dasar (`accepted_for_analysis = 1`) dari `data/staging/survey_clean_v1.csv` (sumber aktif `data/raw/SurveyKosTobaNew.csv`, 594 baris) ke dalam skema bintang berikut:
 
-1. **`dim_lokasi`:** Menyimpan `id_lokasi` (PK), `kecamatan`, `desa_kelurahan`, `nama_kost`, dan `tujuan_utama`.
-2. **`dim_spesifikasi_kamar`:** Menyimpan `id_spesifikasi` (PK), `luas_kamar_m2`, `jumlah_lantai`, `kategori_lantai` (`1`, `2`, `3`, `4 - 5`), `tipe_kamar_mandi` (`dalam`/`luar`), `kelengkapan_kamar_mandi`, `ac`, dan atribut fasilitas kamar biner (`ada_dipan`, `ada_kasur`, `ada_lemari`, `ada_meja_belajar`, `ada_tv`, `ada_cermin`, `ada_kulkas_pribadi`).
-3. **`dim_fasilitas_aturan`:** Menyimpan `id_aturan` (PK), `kategori_penghuni`, `status_penyewa`, `keamanan_kos` (`CCTV`, `Penjaga/Satpam`, `Penjaga & CCTV`, `Tidak Ada`), `lahan_parkir`, `aturan_jam_malam`, `kapasitas_kamar`, `skema_listrik`, `listrik_termasuk`, `wifi`, `sumber_air`, `fasilitas_dapur`, dan `fasilitas_cuci_jemur`.
-4. **`dim_kontrak_sewa`:** Menyimpan `id_kontrak` (PK), `periode_sewa` (`per bulan`/`per tahun`), dan `sewa_tahunan` (`0`/`1`).
-5. **`fact_sewa_kos`:** Menyimpan `id_kost` (PK), `kode_unit_kos`, foreign keys ke keempat dimensi, `harga_sewa`, target `harga_bulanan_norm`, 7 metrik jarak dalam satuan meter (`jarak_*_m`), 7 klasifikasi kedekatan jarak (`klasifikasi_jarak_*`), `biaya_tambahan_rp`, serta flag kualitas (`exact_duplicate`, `duplicate_logis`, `price_anomaly_iqr`, `accepted_for_analysis`, dan `model_ready` = **833 baris**).
+1. **`dim_lokasi`:** 14 kolom; menyimpan `id_lokasi` (PK), lokasi, tujuan, dan flag one-hot tujuan/tempat makan.
+2. **`dim_spesifikasi_kamar`:** 30 kolom; menyimpan spesifikasi kamar, fasilitas, dan `jenis_kos`.
+3. **`dim_fasilitas_aturan`:** 48 kolom; menyimpan kategori penghuni, penyewa, utilitas, fasilitas, aturan, dan flag one-hot.
+4. **`dim_kontrak_sewa`:** 7 kolom; menyimpan periode, penanda tahunan, tahun mulai, dan faktor konversi.
+5. **`fact_sewa_kos`:** 43 kolom; menyimpan key, tarif, jarak, skor, koordinat, dan flag kualitas.
 6. **`vw_mart_kos_lengkap`:** View denormalisasi hasil join `fact_sewa_kos` dengan keempat tabel dimensi untuk konsumsi langsung oleh modul analitik dashboard dan eksperimen Machine Learning.
+
+Pipeline membangun database pengganti sementara, menjalankan DDL, memuat data dengan `to_sql(..., if_exists="append")`,
+memvalidasi integrity/FK, lalu mengganti database canonical secara atomik. Database canonical tidak dihapus sebelum
+pengganti lolos validasi. Pipeline survei aktif tidak lagi menyalin database ke `data/tobakost_warehouse.db`.
+
+`data/tobakost_warehouse.db` tetap ada sebagai database legacy dari `etl/run_etl_star_schema.py` dan tidak menjadi
+sumber canonical untuk API atau model.

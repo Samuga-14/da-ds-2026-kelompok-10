@@ -84,7 +84,7 @@ class SummaryFacilityFilterTests(unittest.TestCase):
                 ada_water_heater INTEGER
             );
             CREATE TABLE dim_fasilitas_aturan (
-                id_aturan TEXT, kategori_penghuni TEXT, sumber_air_utama TEXT,
+                id_aturan TEXT, kategori_penghuni TEXT, status_penyewa TEXT, sumber_air_utama TEXT,
                 wifi_non_wifi TEXT, dapur TEXT, fasilitas_dapur_kulkas TEXT,
                 fasilitas_cuci_jemur TEXT, keamanan_kos TEXT, lahan_parkir TEXT,
                 aturan_jam_malam_masuk TEXT, skema_biaya_listrik TEXT
@@ -94,12 +94,15 @@ class SummaryFacilityFilterTests(unittest.TestCase):
             );
             CREATE TABLE fact_sewa_kos (
                 id_lokasi TEXT, id_spesifikasi TEXT, id_aturan TEXT, id_kontrak TEXT,
-                kode_unit_kos TEXT, harga_bulanan_norm REAL
+                kode_unit_kos TEXT, harga_bulanan_norm REAL,
+                accepted_for_analysis INTEGER NOT NULL DEFAULT 1
             );
             INSERT INTO dim_lokasi VALUES ('L1', 'Balige'), ('L2', 'Laguboti');
             INSERT INTO dim_kontrak_sewa VALUES
                 ('K1', 'Bulanan', '2026'), ('K2', 'Tahunan', '2025');
-            INSERT INTO fact_sewa_kos VALUES
+            INSERT INTO fact_sewa_kos
+                (id_lokasi, id_spesifikasi, id_aturan, id_kontrak, kode_unit_kos, harga_bulanan_norm)
+            VALUES
                 ('L1', 'S1', 'A1', 'K1', 'UNIT_1', 700000),
                 ('L2', 'S2', 'A2', 'K2', 'UNIT_2', 900000);
             """
@@ -121,7 +124,7 @@ class SummaryFacilityFilterTests(unittest.TestCase):
             "ada_shower", "ada_water_heater",
         ]
         rule_columns = [
-            "kategori_penghuni", "sumber_air_utama", "wifi_non_wifi", "dapur",
+            "kategori_penghuni", "status_penyewa", "sumber_air_utama", "wifi_non_wifi", "dapur",
             "fasilitas_dapur_kulkas", "fasilitas_cuci_jemur", "keamanan_kos",
             "lahan_parkir", "aturan_jam_malam_masuk", "skema_biaya_listrik",
         ]
@@ -254,6 +257,71 @@ class SummaryFacilityFilterTests(unittest.TestCase):
         self.assertEqual(summary["total_data"], 1)
         self.assertEqual(empty_summary["total_data"], 0)
         self.assertIsNone(empty_summary["price_statistics"]["mean"])
+
+    def test_status_filter_uses_accepted_rows_and_combines_with_other_filters(self):
+        self.conn.execute(
+            "UPDATE dim_fasilitas_aturan SET status_penyewa = 'Mahasiswa', kategori_penghuni = 'Putri' "
+            "WHERE id_aturan = 'A1'"
+        )
+        self.conn.execute(
+            "UPDATE dim_fasilitas_aturan SET status_penyewa = 'Pekerja', kategori_penghuni = 'Putra' "
+            "WHERE id_aturan = 'A2'"
+        )
+        self.conn.execute(
+            """
+            INSERT INTO fact_sewa_kos
+                (id_lokasi, id_spesifikasi, id_aturan, id_kontrak, kode_unit_kos,
+                 harga_bulanan_norm, accepted_for_analysis)
+            VALUES ('L1', 'S1', 'A1', 'K1', 'UNIT_REJECTED', 1100000, 0)
+            """
+        )
+        self.conn.commit()
+
+        filters = {
+            "kecamatan": "Balige",
+            "kategori_penghuni": "putri",
+            "status_penyewa": "mahasiswa",
+        }
+        with mock.patch.object(analytics_service, "connection", self._connection):
+            all_summary = analytics_service.get_price_summary()
+            student_summary = analytics_service.get_price_summary({"status_penyewa": "Mahasiswa"})
+            combined = analytics_service.get_price_summary(filters)
+            empty = analytics_service.get_price_summary({
+                **filters,
+                "status_penyewa": "Pekerja",
+            })
+
+        self.assertEqual(all_summary["total_data"], 2)
+        self.assertEqual(student_summary["total_data"], 1)
+        self.assertEqual(student_summary["price_statistics"]["median"], 700000)
+        self.assertEqual(combined["total_data"], 1)
+        self.assertEqual(empty["total_data"], 0)
+        self.assertEqual(empty["price_statistics"]["mean"], None)
+        self.assertEqual(empty["message"], "Tidak ada data yang cocok dengan filter.")
+
+    def test_summary_status_validation_uses_categories_in_accepted_cohort(self):
+        self.conn.execute(
+            "UPDATE dim_fasilitas_aturan SET status_penyewa = 'Pekerja' WHERE id_aturan = 'A1'"
+        )
+        self.conn.execute(
+            "UPDATE dim_fasilitas_aturan SET status_penyewa = 'Mahasiswa' WHERE id_aturan = 'A2'"
+        )
+        self.conn.execute(
+            """
+            INSERT INTO fact_sewa_kos
+                (id_lokasi, id_spesifikasi, id_aturan, id_kontrak, kode_unit_kos,
+                 harga_bulanan_norm, accepted_for_analysis)
+            VALUES ('L1', 'S1', 'A1', 'K1', 'UNIT_REJECTED', 1100000, 0)
+            """
+        )
+        self.conn.commit()
+
+        with mock.patch.object(server, "connection", self._connection):
+            filters = server._read_summary_filters({"status_penyewa": [" mahasiswa "]})
+            with self.assertRaises(server.RequestValidationError):
+                server._read_summary_filters({"status_penyewa": ["Pelajar"]})
+
+        self.assertEqual(filters["status_penyewa"], "Mahasiswa")
 
     def test_summary_statistics_count_observations_and_unique_unit_codes(self):
         self.conn.execute("DELETE FROM fact_sewa_kos")

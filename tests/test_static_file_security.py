@@ -25,6 +25,13 @@ class StaticFileSecurityTest(unittest.TestCase):
         (frontend / "css" / "app.css").write_text("body { color: black; }", encoding="utf-8")
         (frontend / "js" / "services" / "api.js").write_text("const api = true;", encoding="utf-8")
         (frontend / "js" / "app.js").write_text("const app = true;", encoding="utf-8")
+        report_figures = cls.root / "reports" / "figures" / "issue-30"
+        report_figures.mkdir(parents=True)
+        (report_figures / "ringkasan_jarak_meter.json").write_text(
+            json.dumps({"accepted_n": 557, "spearman_correlations": []}),
+            encoding="utf-8",
+        )
+        (report_figures / "unpublished.png").write_bytes(b"not-public")
 
         sensitive_files = {
             "data/tobakost_warehouse.db": b"sqlite-secret",
@@ -107,6 +114,18 @@ class StaticFileSecurityTest(unittest.TestCase):
                 self.assertIn(content, body)
                 self.assertEqual(headers.get_content_type(), content_type)
 
+    def test_distance_report_summary_is_served_as_json(self):
+        status, body, headers = self.request(
+            "/reports/figures/issue-30/ringkasan_jarak_meter.json"
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get_content_type(), "application/json")
+        self.assertEqual(json.loads(body)["accepted_n"], 557)
+
+    def test_unlisted_report_assets_are_not_served(self):
+        status, _, _ = self.request("/reports/figures/issue-30/unpublished.png")
+        self.assertEqual(status, 404)
+
     def test_sensitive_repository_files_are_not_served(self):
         paths = (
             "/data/tobakost_warehouse.db",
@@ -182,6 +201,40 @@ class StaticFileSecurityTest(unittest.TestCase):
             status, body, _ = self.request("/api/summary")
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body), {"status": "ok"})
+
+    def test_health_returns_service_unavailable_when_database_fails(self):
+        with (
+            mock.patch.object(server, "_validate_database", side_effect=RuntimeError("database unavailable")),
+            mock.patch.object(
+                server,
+                "load_model_bundle",
+                return_value={"sklearn_version": "test", "best_algorithm": "test-model"},
+            ),
+        ):
+            status, body, _ = self.request("/api/health")
+
+        payload = json.loads(body)
+        self.assertEqual(status, 503)
+        self.assertEqual(payload["status"], "degraded")
+        self.assertEqual(payload["database"], "error")
+        self.assertEqual(payload["model"], "loaded")
+
+    def test_health_returns_service_unavailable_when_model_fails(self):
+        with (
+            mock.patch.object(server, "_validate_database", return_value=3),
+            mock.patch.object(
+                server,
+                "load_model_bundle",
+                side_effect=server.ModelUnavailableError("model unavailable"),
+            ),
+        ):
+            status, body, _ = self.request("/api/health")
+
+        payload = json.loads(body)
+        self.assertEqual(status, 503)
+        self.assertEqual(payload["status"], "degraded")
+        self.assertEqual(payload["database"], "connected")
+        self.assertEqual(payload["model"], "error")
 
     def test_storytelling_and_warehouse_routes_remain_available(self):
         connection = mock.MagicMock()
