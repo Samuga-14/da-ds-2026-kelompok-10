@@ -532,7 +532,8 @@ def normalize_survey(raw_path: Path = RAW_PATH):
 
     # Rule-based + Group-Mode Imputation for status_penyewa & tujuan_utama (eliminate 'Tidak Disebutkan')
     def _group_mode(series: pd.Series, invalid: str = "Tidak Disebutkan") -> str | None:
-        valid_vals = series[series.ne(invalid) & series.ne("")]
+        valid_vals = series.dropna()
+        valid_vals = valid_vals[valid_vals.ne(invalid) & valid_vals.ne("")]
         if valid_vals.empty:
             return None
         return str(valid_vals.mode().iloc[0])
@@ -547,9 +548,30 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         "Kampus IT Del": "Mahasiswa",
         "Kampus": "Mahasiswa",
     }
-    status_by_kos = canonical.groupby("nama_kost")["status_penyewa"].apply(_group_mode).to_dict()
-    status_by_desa = canonical.groupby("desa_kelurahan")["status_penyewa"].apply(_group_mode).to_dict()
-    status_by_kec = canonical.groupby("kecamatan")["status_penyewa"].apply(_group_mode).to_dict()
+    status_by_kos = {
+        key: value
+        for key, value in canonical.groupby("nama_kost")["status_penyewa"]
+        .apply(_group_mode)
+        .to_dict()
+        .items()
+        if pd.notna(value)
+    }
+    status_by_desa = {
+        key: value
+        for key, value in canonical.groupby("desa_kelurahan")["status_penyewa"]
+        .apply(_group_mode)
+        .to_dict()
+        .items()
+        if pd.notna(value)
+    }
+    status_by_kec = {
+        key: value
+        for key, value in canonical.groupby("kecamatan")["status_penyewa"]
+        .apply(_group_mode)
+        .to_dict()
+        .items()
+        if pd.notna(value)
+    }
     global_status_mode = _group_mode(canonical["status_penyewa"]) or "Pekerja"
 
     for idx in canonical.index[canonical["status_penyewa"].eq("Tidak Disebutkan")]:
@@ -564,9 +586,30 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         canonical.at[idx, "status_penyewa"] = inferred
 
     # 2. Impute tujuan_utama from status_penyewa, then mode(nama_kost) -> mode(desa) -> mode(kecamatan)
-    tujuan_by_kos = canonical.groupby("nama_kost")["tujuan_utama"].apply(_group_mode).to_dict()
-    tujuan_by_desa = canonical.groupby("desa_kelurahan")["tujuan_utama"].apply(_group_mode).to_dict()
-    tujuan_by_kec = canonical.groupby("kecamatan")["tujuan_utama"].apply(_group_mode).to_dict()
+    tujuan_by_kos = {
+        key: value
+        for key, value in canonical.groupby("nama_kost")["tujuan_utama"]
+        .apply(_group_mode)
+        .to_dict()
+        .items()
+        if pd.notna(value)
+    }
+    tujuan_by_desa = {
+        key: value
+        for key, value in canonical.groupby("desa_kelurahan")["tujuan_utama"]
+        .apply(_group_mode)
+        .to_dict()
+        .items()
+        if pd.notna(value)
+    }
+    tujuan_by_kec = {
+        key: value
+        for key, value in canonical.groupby("kecamatan")["tujuan_utama"]
+        .apply(_group_mode)
+        .to_dict()
+        .items()
+        if pd.notna(value)
+    }
     global_tujuan_mode = _group_mode(canonical["tujuan_utama"]) or "Kantor"
 
     for idx in canonical.index[canonical["tujuan_utama"].eq("Tidak Disebutkan")]:
@@ -902,9 +945,13 @@ def normalize_survey(raw_path: Path = RAW_PATH):
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     canonical.to_csv(STAGING_PATH, index=False)
 
+    serialized_staging = pd.read_csv(STAGING_PATH)
     missing_after = {
         column: int(count)
-        for column, count in canonical.isna().sum().sort_values(ascending=False).items()
+        for column, count in serialized_staging.isna()
+        .sum()
+        .sort_values(ascending=False)
+        .items()
         if count
     }
     report = {
@@ -936,7 +983,7 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         "quality_dimensions_before_after": {
             "completeness": {
                 "raw_missing_cells": raw_missing_cells,
-                "staging_missing_cells": int(canonical.isna().sum().sum()),
+                "staging_missing_cells": int(serialized_staging.isna().sum().sum()),
             },
             "validity": {
                 "valid_numeric_rows": int(valid_numeric.sum()),

@@ -20,6 +20,7 @@ window.TobaKostApi = {
     [
       'kecamatan',
       'kategori_penghuni',
+      'status_penyewa',
       'jenis_kos',
       'sewa_tahunan_bulanan',
       'tahun_mulai_sewa',

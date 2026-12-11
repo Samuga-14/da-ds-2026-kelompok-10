@@ -9,7 +9,7 @@ telah dinormalisasi ada di staging dan warehouse. Snapshot staging/warehouse his
 | Lapisan | Baris | Keterangan |
 |---|---:|---|
 | Raw `SurveyKosTobaNew.csv` | 594 | 35 kolom; tidak diubah oleh analisis |
-| Staging `survey_clean_v1.csv` | 569 | 109 kolom; tidak ada sel kosong |
+| Staging `survey_clean_v1.csv` | 569 | 109 kolom; 557 sel kosong, semuanya `rejection_reason` pada accepted |
 | Accepted (`accepted_for_analysis = 1`) | 557 | Satu kohort analisis untuk semua hasil di bawah |
 | Rejected (`accepted_for_analysis = 0`) | 12 | Memiliki alasan penolakan pada staging |
 | Warehouse `fact_sewa_kos` | 557 | Seluruh baris fact berstatus accepted |
@@ -17,6 +17,8 @@ telah dinormalisasi ada di staging dan warehouse. Snapshot staging/warehouse his
 
 Pipeline menstandarkan nama, membuang 1 baris entitas non-kos dan 24 baris kos duplikat sebelum
 menghasilkan 569 baris staging. Pada staging akhir tidak ada duplikasi exact maupun logis.
+Blank `rejection_reason` pada 557 baris accepted berarti tidak ada alasan penolakan dan bukan
+missing yang tidak dijelaskan.
 Sebanyak 12 baris ditolak oleh aturan domain; alasan baris dapat mencakup lebih dari satu kondisi.
 Harga tahunan dinyatakan sebagai ekuivalen bulanan pada `harga_bulanan_norm`. Statistik deskriptif
 tidak menghapus 27 baris yang ditandai sebagai kandidat anomali IQR; nilai tersebut tetap bagian

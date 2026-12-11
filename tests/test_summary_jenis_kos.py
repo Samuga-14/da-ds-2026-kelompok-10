@@ -15,7 +15,9 @@ class SummaryJenisKosTests(unittest.TestCase):
             """
             CREATE TABLE dim_lokasi (id_lokasi TEXT, kecamatan TEXT);
             CREATE TABLE dim_spesifikasi_kamar (id_spesifikasi TEXT, jenis_kos TEXT);
-            CREATE TABLE dim_fasilitas_aturan (id_aturan TEXT, kategori_penghuni TEXT);
+            CREATE TABLE dim_fasilitas_aturan (
+                id_aturan TEXT, kategori_penghuni TEXT, status_penyewa TEXT
+            );
             CREATE TABLE dim_kontrak_sewa (
                 id_kontrak TEXT,
                 sewa_tahunan_bulanan TEXT,
@@ -27,15 +29,18 @@ class SummaryJenisKosTests(unittest.TestCase):
                 id_aturan TEXT,
                 id_kontrak TEXT,
                 kode_unit_kos TEXT,
-                harga_bulanan_norm REAL
+                harga_bulanan_norm REAL,
+                accepted_for_analysis INTEGER NOT NULL DEFAULT 1
             );
             INSERT INTO dim_lokasi VALUES ('L1', 'Balige');
             INSERT INTO dim_spesifikasi_kamar VALUES
                 ('S1', 'ekonomi'),
                 ('S2', 'eksekutif');
-            INSERT INTO dim_fasilitas_aturan VALUES ('A1', 'putri');
+            INSERT INTO dim_fasilitas_aturan VALUES ('A1', 'putri', 'Mahasiswa');
             INSERT INTO dim_kontrak_sewa VALUES ('K1', 'bulanan', '2026');
-            INSERT INTO fact_sewa_kos VALUES
+            INSERT INTO fact_sewa_kos
+                (id_lokasi, id_spesifikasi, id_aturan, id_kontrak, kode_unit_kos, harga_bulanan_norm)
+            VALUES
                 ('L1', 'S1', 'A1', 'K1', 'UNIT_1', 700000),
                 ('L1', 'S2', 'A1', 'K1', 'UNIT_2', 900000);
             """

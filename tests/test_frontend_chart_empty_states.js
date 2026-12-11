@@ -14,6 +14,10 @@ const chartIds = [
   'plotTahunSewa',
   'plotPeriodeSewa',
   'plotTipeTarif',
+  'plotStatusMedian',
+  'plotStatusMean',
+  'plotKategoriKecamatanMedian',
+  'plotKategoriKecamatanMean',
   'plotHeatmapKorelasi',
   'plotScatterJarak',
   'plotJarakTarif',
@@ -69,7 +73,7 @@ function createContext() {
 function setRows(context, rows) {
   context.rowsForTest = rows;
   vm.runInContext(
-    'ALL_RECORDS = rowsForTest; FILTERED_RECORDS = rowsForTest;',
+    "ALL_RECORDS = rowsForTest; FILTERED_RECORDS = rowsForTest; CURRENT_DATA_SOURCE = 'api';",
     context
   );
 }
@@ -227,6 +231,19 @@ test('Plotly targets are declared once and have one renderer', () => {
   }
 });
 
+test('EDA empty state only renders charts that exist in the dashboard HTML', () => {
+  const { context, calls } = createContext();
+  setRows(context, []);
+  vm.runInContext('APP_PAYLOAD = { survey_eda: {} };', context);
+
+  context.renderTab3();
+
+  assert.ok(calls.length > 0);
+  for (const { id } of calls) {
+    assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `${id} exists once in HTML`);
+  }
+});
+
 test('duplicate chart copies and the duplicate insight panel are removed', () => {
   for (const id of [
     'plotTreemapWilayah',
@@ -279,6 +296,43 @@ test('the dashboard facility chart shows availability proportions for filtered d
   context.renderTab1();
   assert.equal(elements.get('plotFacilityPrevalence').classList.contains('hidden'), true);
   assert.ok(elements.get('plotFacilityPrevalenceEmpty').textContent);
+});
+
+test('Issue 89 comparisons render median, mean, counts, and small-sample markers', () => {
+  const { context, elements, calls } = createContext();
+  setRows(context, [
+    chartRow({ id_kost: 'A', kode_unit_kos: 'A', kecamatan: 'Balige', kategori_penghuni: 'Putri', status_penyewa: 'Mahasiswa', harga_bulanan_norm: 500000 }),
+    chartRow({ id_kost: 'B', kode_unit_kos: 'B', kecamatan: 'Balige', kategori_penghuni: 'Putri', status_penyewa: 'Mahasiswa', harga_bulanan_norm: 700000 }),
+    chartRow({ id_kost: 'C', kode_unit_kos: 'C', kecamatan: 'Balige', kategori_penghuni: 'Putri', status_penyewa: 'Pekerja', harga_bulanan_norm: 900000 }),
+    chartRow({ id_kost: 'D', kode_unit_kos: 'D', kecamatan: 'Laguboti', kategori_penghuni: 'Putra', status_penyewa: 'Mahasiswa', harga_bulanan_norm: 300000 }),
+    chartRow({ id_kost: 'E', kode_unit_kos: 'E', kecamatan: 'Laguboti', kategori_penghuni: 'Putra', status_penyewa: 'Mahasiswa', harga_bulanan_norm: 500000 }),
+    chartRow({ id_kost: 'F', kode_unit_kos: 'F', kecamatan: 'Laguboti', kategori_penghuni: 'Putra', status_penyewa: 'Mahasiswa', harga_bulanan_norm: 700000 })
+  ]);
+  context.renderTab1();
+
+  const statusMedian = calls.find(call => call.id === 'plotStatusMedian');
+  const statusMean = calls.find(call => call.id === 'plotStatusMean');
+  const categoryMedian = calls.find(call => call.id === 'plotKategoriKecamatanMedian');
+  const categoryMean = calls.find(call => call.id === 'plotKategoriKecamatanMean');
+  assert.ok(statusMedian && statusMean && categoryMedian && categoryMean);
+
+  const studentMedian = statusMedian.data.find(trace => trace.name === 'Mahasiswa');
+  const workerMedian = statusMedian.data.find(trace => trace.name === 'Pekerja');
+  assert.equal(studentMedian.y[studentMedian.x.indexOf('Balige')], 600000);
+  assert.equal(studentMedian.customdata[studentMedian.x.indexOf('Balige')], 2);
+  assert.equal(workerMedian.y[workerMedian.x.indexOf('Balige')], 900000);
+  assert.equal(workerMedian.customdata[workerMedian.x.indexOf('Balige')], 1);
+  assert.equal(workerMedian.marker.color[workerMedian.x.indexOf('Balige')], '#94a3b8');
+
+  const studentMean = statusMean.data.find(trace => trace.name === 'Mahasiswa');
+  assert.equal(studentMean.y[studentMean.x.indexOf('Balige')], 600000);
+  const putraMedian = categoryMedian.data.find(trace => trace.name === 'Putra');
+  const putraMean = categoryMean.data.find(trace => trace.name === 'Putra');
+  assert.equal(putraMedian.y[putraMedian.x.indexOf('Laguboti')], 500000);
+  assert.equal(putraMean.y[putraMean.x.indexOf('Laguboti')], 500000);
+  assert.equal(putraMedian.customdata[putraMedian.x.indexOf('Laguboti')], 3);
+  assert.match(studentMedian.hovertemplate, /Jumlah observasi: %\{customdata\}/);
+  assert.equal(elements.get('plotStatusMedianEmpty').textContent, '');
 });
 
 test('district and village price summaries render from the filtered records', () => {
@@ -419,8 +473,11 @@ test('API source status stays accurate when processing fails after records are l
     }
   };
   await offline.context.syncWithBackendApi();
-  assert.equal(offline.elements.get('apiBadge').textContent, 'API offline · snapshot lokal');
-  assert.match(offline.elements.get('apiFallbackNotice').textContent, /snapshot HTML lokal/i);
+  assert.equal(offline.elements.get('apiBadge').textContent, 'API offline · data tidak tersedia');
+  assert.match(offline.elements.get('apiFallbackNotice').textContent, /snapshot HTML lama tidak digunakan/i);
+  assert.equal(vm.runInContext('ALL_RECORDS.length', offline.context), 0);
+  assert.equal(offline.elements.get('dataSourceText').textContent, 'Data warehouse aktif tidak tersedia · snapshot lama tidak digunakan');
+  assert.match(offline.elements.get('issue44GeographyUnavailable').textContent, /snapshot HTML legacy tidak digunakan/i);
   assert.equal(offline.elements.get('issue44FactorPanels').classList.contains('hidden'), true);
 });
 

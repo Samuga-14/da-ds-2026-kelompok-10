@@ -18,6 +18,10 @@ function createDashboard() {
         elements.set(id, {
           value: 'ALL',
           textContent: '',
+          options: [],
+          appendChild(option) {
+            this.options.push(option);
+          },
           classList: {
             toggle(name, force) {
               if (force) classes.add(name);
@@ -30,6 +34,9 @@ function createDashboard() {
         });
       }
       return elements.get(id);
+    },
+    createElement() {
+      return { value: '', textContent: '' };
     }
   };
   const context = {
@@ -98,6 +105,7 @@ test('Overview has four distinct KPI cards and summary status elements', () => {
   assert.match(html, /Rata-rata ekuivalen: <span id="kpiMeanHarga">/);
   assert.match(html, /id="summaryApiError"[^>]*role="alert"/);
   assert.match(html, /id="summaryEmptyState"[^>]*role="status"/);
+  assert.match(html, /<select id="filterStatusPenyewa"[^>]*onchange="applyGlobalFilter\(\)"/);
 });
 
 test('summary success renders observation, unique-unit, mean and median KPIs', () => {
@@ -146,7 +154,8 @@ test('active filters reach the summary API and failure preserves filtered local 
   const { context, elements, timers } = createDashboard();
   const filters = {
     filterKecamatan: 'Balige',
-    filterKategori: 'Putri',
+    filterKategori: 'putri',
+    filterStatusPenyewa: 'Mahasiswa',
     filterJenisKos: 'ekonomi',
     filterPeriode: 'bulanan',
     filterTahun: '2026',
@@ -154,6 +163,7 @@ test('active filters reach the summary API and failure preserves filtered local 
     filterHargaMax: '1000000',
     filterFasilitas: 'wifi'
   };
+  vm.runInContext("CURRENT_DATA_SOURCE = 'api';", context);
   for (const [id, value] of Object.entries(filters)) {
     context.document.getElementById(id).value = value;
   }
@@ -178,7 +188,8 @@ test('active filters reach the summary API and failure preserves filtered local 
   await timers.shift()();
   assert.deepEqual({ ...requestFilters }, {
     kecamatan: 'Balige',
-    kategori_penghuni: 'Putri',
+    kategori_penghuni: 'putri',
+    status_penyewa: 'Mahasiswa',
     jenis_kos: 'ekonomi',
     sewa_tahunan_bulanan: 'bulanan',
     tahun_mulai_sewa: '2026',
@@ -189,6 +200,69 @@ test('active filters reach the summary API and failure preserves filtered local 
   assert.equal(elements.get('summaryApiError').classList.contains('hidden'), false);
   assert.match(elements.get('summaryApiError').textContent, /gagal dimuat untuk filter aktif/);
   assert.equal(context.document.getElementById('kpiTotalKos').textContent, 'nilai filter sebelumnya');
+});
+
+test('status, district, and resident category filters compose and status choices come from API rows', () => {
+  const { context, elements } = createDashboard();
+  const rows = [
+    { kecamatan: 'Balige', kategori_penghuni: 'Putri', status_penyewa: 'Mahasiswa' },
+    { kecamatan: 'Balige', kategori_penghuni: 'Putri', status_penyewa: 'Pekerja' },
+    { kecamatan: 'Laguboti', kategori_penghuni: 'Putra', status_penyewa: 'Pelajar' }
+  ];
+  context.rowsForTest = rows;
+  vm.runInContext('ALL_RECORDS = rowsForTest;', context);
+  context.populateGlobalFilterOptions();
+
+  assert.deepEqual(
+    Array.from(elements.get('filterStatusPenyewa').options, option => option.value),
+    ['ALL', 'Mahasiswa', 'Pekerja', 'Pelajar']
+  );
+  const filters = {
+    kec: 'Balige',
+    kat: 'putri',
+    statusPenyewa: 'mahasiswa',
+    jenisKos: 'ALL',
+    per: 'ALL',
+    tahun: 'ALL',
+    minPrice: 0,
+    maxPrice: 0,
+    minPriceActive: false,
+    maxPriceActive: false,
+    facility: 'ALL'
+  };
+  assert.equal(context.matchesGlobalFilters(rows[0], filters), true);
+  assert.equal(context.matchesGlobalFilters(rows[1], filters), false);
+  assert.equal(context.matchesGlobalFilters(rows[2], filters), false);
+
+  context.document.getElementById('filterKecamatan').value = 'Balige';
+  context.document.getElementById('filterKategori').value = 'putri';
+  context.document.getElementById('filterStatusPenyewa').value = 'Mahasiswa';
+  vm.runInContext("CURRENT_DATA_SOURCE = 'api';", context);
+  for (const name of [
+    'renderTab1', 'renderTab2', 'renderTab3', 'renderTab4', 'runKostFinder',
+    'renderTab6', 'populateEvalDropdown', 'renderTab9', 'renderTab10',
+    'refreshTableControls', 'setupPlotDownloads', 'scheduleSummaryRefresh'
+  ]) {
+    context[name] = () => {};
+  }
+  context.applyGlobalFilter();
+  assert.equal(elements.get('filteredCount').textContent, '1');
+  assert.deepEqual(
+    vm.runInContext('FILTERED_RECORDS.map(row => row.status_penyewa)', context),
+    ['Mahasiswa']
+  );
+
+  context.document.getElementById('filterStatusPenyewa').value = 'Pelajar';
+  context.applyGlobalFilter();
+  assert.equal(elements.get('filteredCount').textContent, '0');
+  assert.deepEqual(vm.runInContext('FILTERED_RECORDS', context), []);
+
+  context.document.getElementById('filterStatusPenyewa').value = 'Mahasiswa';
+  assert.deepEqual({ ...context.getSummaryFilters() }, {
+    kecamatan: 'Balige',
+    kategori_penghuni: 'putri',
+    status_penyewa: 'Mahasiswa'
+  });
 });
 
 test('invalid API statistics are rejected instead of retaining old KPI values', () => {
