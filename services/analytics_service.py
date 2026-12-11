@@ -484,7 +484,7 @@ def simulate_facility_upgrades(base_features: dict, model, candidate_upgrades: l
         "simulations": simulations,
         "limitations": (
             "Simulasi menunjukkan perubahan prediksi kondisional model berdasarkan pola data survei "
-            "Kabupaten Toba (833 baris model_ready), bukan jaminan kausalitas mutlak di pasar."
+            "Kabupaten Toba (523 baris model_ready), bukan jaminan kausalitas mutlak di pasar."
         ),
     }
 
