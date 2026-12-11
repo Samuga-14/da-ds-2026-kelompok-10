@@ -2503,12 +2503,46 @@ async function recalcFairnessAndSim() {
         'Status: HARGA WAJAR (FAIR PRICE) — Sesuai prediksi harga pasar.';
     }
 
+    // 7.1 Tampilkan alasan rekomendasi dari backend
+      const recommendationEl = document.getElementById('evalRecommendation');
+      const fairEvaluation = result.fair_price_evaluation;
+
+      recommendationEl.textContent = fairEvaluation?.alasan_rekomendasi
+  || 'Alasan rekomendasi belum tersedia dari backend.';
+
     // 8. Tampilkan hasil upgrade dari backend
     document.getElementById('simNewPrice').textContent = fmtRp(newTarif);
 
     document.getElementById('simDeltaText').textContent =
       `${totalDelta >= 0 ? '+' : ''}${fmtRp(totalDelta)} / bulan ` +
       `(${totalDelta >= 0 ? '+' : ''}${fmtRp(totalDelta * 12)} / tahun)`;
+
+    // 8.1 Tampilkan rekomendasi setiap upgrade dari backend
+    const simRecommendations = document.getElementById('simRecommendations');
+    const simulations = result.simulations || [];
+
+    if (simulations.length > 0) {
+  simRecommendations.replaceChildren();
+
+  simulations.forEach(sim => {
+    const item = document.createElement('div');
+    item.className = 'border-b border-slate-700 pb-2 last:border-0';
+
+    const title = document.createElement('div');
+    title.className = 'font-semibold text-emerald-300';
+    title.textContent = sim.label || sim.feature;
+
+    const description = document.createElement('p');
+    description.className = 'text-slate-300 text-xs mt-1';
+    description.textContent = sim.recommendation || 'Tidak ada rekomendasi.';
+
+    item.append(title, description);
+    simRecommendations.appendChild(item);
+  });
+} else {
+  simRecommendations.textContent =
+    'Tidak ada fasilitas tambahan yang disimulasikan.';
+}
 
     // 9. Buat grafik waterfall berdasarkan hasil API
     Plotly.react('plotSimWaterfall', [{
