@@ -940,6 +940,10 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                 os.path.join(BASE_DIR, "frontend", "js", "app.js"),
                 "text/javascript; charset=utf-8",
             ),
+            "/frontend/data/toba-kecamatan.geojson": (
+                os.path.join(BASE_DIR, "frontend", "data", "toba-kecamatan.geojson"),
+                "application/geo+json; charset=utf-8",
+            ),
             "/reports/figures/issue-30/ringkasan_jarak_meter.json": (
                 os.path.join(
                     BASE_DIR,

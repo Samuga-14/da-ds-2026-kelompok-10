@@ -13,7 +13,7 @@
 <body class="flex min-h-screen">
 
   <!-- SIDEBAR NAVIGASI & FILTER GLOBAL -->
-  <aside id="appSidebar" class="app-sidebar flex-shrink-0 flex flex-col justify-between p-4 sticky top-0 h-screen overflow-y-auto">
+  <aside id="appSidebar" class="app-sidebar flex-shrink-0 flex flex-col justify-between p-4 h-screen overflow-y-auto">
     <div>
       <div class="mb-4 pb-4 border-b border-slate-800">
         <div class="brand-copy min-w-0">
@@ -469,50 +469,39 @@
 
     <!-- HALAMAN 4 -->
     <section id="tab4" class="tab-section hidden space-y-6">
-            <div>
+      <div>
         <h2 class="text-2xl font-bold text-white">Pemetaan Geospasial dan Aksesibilitas</h2>
-        <p class="text-sm text-slate-400 mt-1">Peta menunjukkan pola tarif, fasilitas, aksesibilitas, dan sebaran unit secara spasial. Grafik korelasi merangkum hubungan antarvariabel numerik.</p>
+        <p class="text-sm text-slate-400 mt-1">Bandingkan ringkasan survei antarkecamatan dan lihat hubungan antara jarak dan tarif kos.</p>
       </div>
 
       <div class="card-dark">
         <div class="flex flex-wrap justify-between items-end gap-4 mb-3">
           <div class="min-w-0">
-            <h3 class="text-base font-semibold text-white">Peta Geospasial & Choropleth Zona Tarif Sewa Kos Kabupaten Toba</h3>
-            <p class="text-xs text-slate-400 mt-1">Pilih mode visualisasi peta: Choropleth Kecamatan, Choropleth Desa/Kelurahan, Gabungan Choropleth + Titik Kos, atau Sebaran Titik Unit.</p>
+            <h3 class="text-base font-semibold text-white">Peta Tarif Sewa dan Aksesibilitas per Kecamatan</h3>
+            <p class="text-xs text-slate-400 mt-1">Klik kecamatan untuk melihat statistik dan jumlah observasi survei. Warna mengikuti filter aktif.</p>
           </div>
-          <div class="flex flex-wrap gap-3">
-            <div class="map-control" style="min-width: 240px;">
-              <label for="mapMode">Mode Diagram Peta</label>
-              <select id="mapMode" class="input-dark" onchange="initOrUpdateMap()">
-                <option value="desa_titik" selected>Mode 2: Choropleth Desa/Kelurahan + Titik Kos</option>
-                <option value="desa">Mode 2: Choropleth Zona Desa / Kelurahan (29 Sub-Wilayah)</option>
-                <option value="gabungan">Mode 1: Choropleth Kecamatan + Titik Kos</option>
-                <option value="kecamatan">Mode 1: Choropleth Zona Kecamatan (6 Wilayah)</option>
-                <option value="titik">Sebaran Titik Unit Kos (Point Map)</option>
-              </select>
-            </div>
-            <div class="map-control" style="min-width: 240px;">
-              <label for="mapMetric">Metrik Warna Choropleth</label>
-              <select id="mapMetric" class="input-dark" onchange="initOrUpdateMap()">
-                <option value="harga">Rata-rata Tarif Bulanan (Rp)</option>
-                <option value="skor">Rata-rata Skor Fasilitas</option>
-                <option value="aks">Rata-rata Indeks Aksesibilitas</option>
-                <option value="jarak">Rata-rata Jarak ke Kampus/Kantor (km)</option>
-              </select>
-            </div>
+          <div class="map-control" style="min-width: 240px;">
+            <label for="mapMetric">Metrik warna peta</label>
+            <select id="mapMetric" class="input-dark" onchange="initOrUpdateMap()">
+              <option value="harga">Median Tarif Bulanan (Rp)</option>
+              <option value="skor">Rata-rata Skor Fasilitas</option>
+              <option value="aks">Rata-rata Indeks Aksesibilitas</option>
+              <option value="jarak">Rata-rata Jarak ke Kampus/Kantor (km)</option>
+            </select>
           </div>
         </div>
 
         <div class="map-legend-row">
           <div id="mapLegend" class="map-legend-items"></div>
-          <span>Klik area poligon atau titik kos di peta untuk melihat detail statistik &amp; prediksi ML</span>
+          <span>Skala warna merujuk pada data survei sebelum filter.</span>
         </div>
 
-        <div id="mapSpasial"></div>
-        <div id="mapPointLegend" class="map-legend-items" style="margin-top: 8px; font-size: .74rem;"></div>
+        <div id="mapSpasial" class="hidden"></div>
+        <p id="mapStatus" class="text-xs text-slate-500 mt-2" role="status">Memuat batas kecamatan.</p>
+        <p class="text-xs text-slate-500 mt-1">
+          Sumber geometri: <a class="underline" href="https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/BATAS_KECAMATAN_AR/MapServer/0">Badan Informasi Geospasial (BIG), edisi Juni 2026</a>. Batas disederhanakan untuk tampilan dashboard.
+        </p>
       </div>
-
-
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="card-dark">

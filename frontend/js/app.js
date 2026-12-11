@@ -4,7 +4,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
     let FILTERED_RECORDS = [...ALL_RECORDS];
     let KOST_TYPE_FILTER = 'ALL';
     let LEAFLET_MAP = null;
-    let LEAFLET_LAYER = null;
     let ISSUE30_DISTANCE_REPORT_PROMISE = null;
     const PLOTLY_CONFIG = { responsive: true, displayModeBar: false, doubleClick: 'reset' };
     const CATEGORY_META = [
@@ -687,7 +686,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       renderTab10();
       refreshTableControls();
       setupPlotDownloads();
-      if (!document.getElementById('tab4').classList.contains('hidden') && LEAFLET_MAP) initOrUpdateMap();
+      if (!document.getElementById('tab4').classList.contains('hidden')) initOrUpdateMap();
       scheduleSummaryRefresh();
     }
 
@@ -1636,375 +1635,196 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
 
     }
 
-    /* ================= PETA CHOROPLETH (TAB 4) ================= */
-    let LEAFLET_POLY = null;
-    let MAP_FIT_KEY = null;
-
-    const KEC_POLYGONS = {"Balige": [[2.312, 99.035], [2.35, 99.042], [2.356, 99.075], [2.345, 99.095], [2.315, 99.088], [2.308, 99.055]], "Laguboti": [[2.356, 99.098], [2.393, 99.105], [2.394, 99.148], [2.382, 99.155], [2.36, 99.146], [2.352, 99.118]], "Sigumpar": [[2.393, 99.102], [2.424, 99.104], [2.425, 99.134], [2.402, 99.136], [2.394, 99.128]], "Silaen": [[2.382, 99.155], [2.402, 99.136], [2.425, 99.134], [2.43, 99.178], [2.388, 99.185], [2.375, 99.165]], "Porsea": [[2.425, 99.125], [2.462, 99.128], [2.465, 99.165], [2.43, 99.168], [2.425, 99.134]], "Ajibata": [[2.642, 98.908], [2.676, 98.912], [2.678, 98.952], [2.648, 98.956], [2.64, 98.93]]};
-    const DESA_POLYGONS = {"Balige|Balige I": [[2.33814, 99.05981], [2.34503, 99.06088], [2.33801, 99.07279], [2.33341, 99.06848], [2.3352, 99.06335]], "Balige|Balige II": [[2.33308, 99.05621], [2.33814, 99.05981], [2.3352, 99.06335], [2.32807, 99.06306], [2.32893, 99.05847], [2.33232, 99.05584]], "Balige|Balige III": [[2.33232, 99.05584], [2.32893, 99.05847], [2.30854, 99.05231], [2.312, 99.035], [2.32923, 99.03817]], "Balige|Hinalang Bagasan": [[2.34503, 99.06088], [2.33814, 99.05981], [2.33308, 99.05621], [2.35047, 99.04458], [2.35291, 99.05798]], "Balige|Lumban Bulbul": [[2.33801, 99.07279], [2.34503, 99.06088], [2.35291, 99.05798], [2.356, 99.075], [2.345, 99.095], [2.34037, 99.09392]], "Balige|Lumban Gaol": [[2.33308, 99.05621], [2.33232, 99.05584], [2.32923, 99.03817], [2.35, 99.042], [2.35047, 99.04458]], "Balige|Napitupulu": [[2.32638, 99.06702], [2.33341, 99.06848], [2.33801, 99.07279], [2.34037, 99.09392], [2.315, 99.088], [2.31232, 99.07537]], "Balige|Pardede Onan": [[2.32807, 99.06306], [2.3352, 99.06335], [2.33341, 99.06848], [2.32638, 99.06702]], "Balige|Soposurung": [[2.32893, 99.05847], [2.32807, 99.06306], [2.32638, 99.06702], [2.31232, 99.07537], [2.308, 99.055], [2.30854, 99.05231]], "Laguboti|Lumban Bagasan": [[2.39022, 99.13536], [2.38211, 99.1327], [2.37934, 99.12246], [2.38918, 99.10428], [2.393, 99.105], [2.3937, 99.13504]], "Laguboti|Ompu Raja Hutapea": [[2.37934, 99.12246], [2.35394, 99.12478], [2.352, 99.118], [2.356, 99.098], [2.38918, 99.10428]], "Laguboti|Pardede Pasar": [[2.37934, 99.12246], [2.38211, 99.1327], [2.35806, 99.1392], [2.35394, 99.12478]], "Laguboti|Pintu Bosi": [[2.38211, 99.1327], [2.39022, 99.13536], [2.37628, 99.15266], [2.36, 99.146], [2.35806, 99.1392]], "Laguboti|Sitoluama": [[2.39022, 99.13536], [2.3937, 99.13504], [2.394, 99.148], [2.382, 99.155], [2.37628, 99.15266]], "Sigumpar|Banua Huta": [[2.40558, 99.12204], [2.40754, 99.11587], [2.41557, 99.11945], [2.42481, 99.12835], [2.425, 99.134], [2.41175, 99.13515]], "Sigumpar|Marsangit": [[2.41557, 99.11945], [2.40605, 99.10284], [2.424, 99.104], [2.42481, 99.12835]], "Sigumpar|Sigumpar Dalan Natolu": [[2.40754, 99.11587], [2.40558, 99.12204], [2.39345, 99.11373], [2.393, 99.102], [2.40416, 99.10272]], "Sigumpar|Sigumpar III": [[2.41557, 99.11945], [2.40754, 99.11587], [2.40416, 99.10272], [2.40605, 99.10284]], "Sigumpar|Siringkiron": [[2.40558, 99.12204], [2.41175, 99.13515], [2.402, 99.136], [2.394, 99.128], [2.39345, 99.11373]], "Silaen|Dalihan Natolu": [[2.37743, 99.16153], [2.382, 99.155], [2.402, 99.136], [2.425, 99.134], [2.42794, 99.15984]], "Silaen|Hutanamora": [[2.42794, 99.15984], [2.43, 99.178], [2.388, 99.185], [2.375, 99.165], [2.37743, 99.16153]], "Porsea|Parparean I": [[2.43738, 99.14957], [2.42867, 99.15896], [2.42806, 99.15482], [2.44083, 99.12628], [2.45044, 99.12706]], "Porsea|Parparean II": [[2.42806, 99.15482], [2.425, 99.134], [2.425, 99.125], [2.44083, 99.12628]], "Porsea|Patane I": [[2.43738, 99.14957], [2.45044, 99.12706], [2.462, 99.128], [2.46295, 99.13972]], "Porsea|Patane III": [[2.43738, 99.14957], [2.46295, 99.13972], [2.465, 99.165], [2.43, 99.168], [2.42867, 99.15896]], "Ajibata|Justin Sirait": [[2.64038, 98.92661], [2.67769, 98.9457], [2.678, 98.952], [2.648, 98.956], [2.64, 98.93], [2.64031, 98.92658]], "Ajibata|Pardamean": [[2.64038, 98.92661], [2.6711, 98.93138], [2.67714, 98.93477], [2.67769, 98.9457]], "Ajibata|Pelabuhan": [[2.6711, 98.93138], [2.64038, 98.92661], [2.64031, 98.92658], [2.64173, 98.91097]], "Ajibata|Tepi Danau": [[2.6711, 98.93138], [2.64173, 98.91097], [2.642, 98.908], [2.676, 98.912], [2.67714, 98.93477]]};
-
-    const MAP_TIERS = [
-      { color: '#eff6ff', stroke: '#bfdbfe' },
-      { color: '#bfdbfe', stroke: '#60a5fa' },
-      { color: '#60a5fa', stroke: '#2563eb' },
-      { color: '#1e3a8a', stroke: '#172554' }
-    ];
-
+    /* ================= CHOROPLETH KECAMATAN (TAB 4) ================= */
+    const MAP_BOUNDARIES_URL = '/frontend/data/toba-kecamatan.geojson';
+    const MAP_COLORS = ['#dbeafe', '#93c5fd', '#3b82f6', '#1e3a8a'];
+    const MAP_NO_DATA_COLOR = '#cbd5e1';
     const MAP_METRICS = {
-      harga: { key: 'harga_bulanan_norm', fixed: [750000, 785000, 800000], prefix: 'Rp ', suffix: '',
-               names: ['Rendah / Hemat', 'Menengah', 'Tinggi', 'Premium'], short: v => Math.round(v / 1000) + 'rb' },
-      skor:  { key: 'skor_kelengkapan_fasilitas', prefix: '', suffix: '',
-               names: ['Rendah', 'Menengah', 'Tinggi', 'Sangat Tinggi'], short: v => v.toFixed(1) },
-      aks:   { key: 'indeks_aksesibilitas_lokasi', prefix: '', suffix: '',
-               names: ['Rendah', 'Menengah', 'Tinggi', 'Sangat Tinggi'], short: v => v.toFixed(1) },
-      jarak: { key: 'jarak_ke_kampus_kantor_sekolah_terdekat_km', prefix: '', suffix: ' km',
-               names: ['Dekat', 'Cukup Dekat', 'Cukup Jauh', 'Jauh'], short: v => v.toFixed(2) },
-      unit:  { count: true, prefix: '', suffix: ' unit',
-               names: ['Sedikit', 'Sedang', 'Banyak', 'Sangat Banyak'], short: v => String(Math.round(v)) }
+      harga: {
+        label: 'Median tarif bulanan',
+        field: 'harga_bulanan_norm',
+        values: positiveFiniteNumber,
+        aggregate: chartMedian,
+        format: fmtRp
+      },
+      skor: {
+        label: 'Rata-rata skor fasilitas',
+        field: 'skor_kelengkapan_fasilitas',
+        values: finiteNumber,
+        aggregate: chartMean,
+        format: value => value.toFixed(1)
+      },
+      aks: {
+        label: 'Rata-rata indeks aksesibilitas',
+        field: 'indeks_aksesibilitas_lokasi',
+        values: finiteNumber,
+        aggregate: chartMean,
+        format: value => value.toFixed(1)
+      },
+      jarak: {
+        label: 'Rata-rata jarak ke kampus/kantor',
+        field: 'jarak_ke_kampus_kantor_sekolah_terdekat_km',
+        values: finiteNumber,
+        aggregate: chartMean,
+        format: value => value.toFixed(2) + ' km'
+      }
     };
 
-    const mapPointColor = (v) => v < 700000 ? '#3b82f6' : (v <= 900000 ? '#10b981' : '#f97316');
-    const mapMetricText = (m, v) => m.prefix + m.short(v) + m.suffix;
-    const mapTierIndex = (v, cuts) => cuts.filter(c => v >= c).length;
+    let mapBoundariesRequest = null;
+    let mapDistrictLayer = null;
+    let mapFittedDistrict = null;
+    let mapRenderId = 0;
 
-    function mapQuantileCuts(values) {
-      const s = [...values].sort((a, b) => a - b);
-      const q = (p) => {
-        if (!s.length) return 0;
-        const i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i);
-        return s[lo] + (s[hi] - s[lo]) * (i - lo);
-      };
-      return [q(0.25), q(0.5), q(0.75)];
-    }
-
-    function mapConvexHull(pts) {
-      const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-      if (p.length < 3) return p;
-      const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-      const lower = [];
-      for (const q of p) {
-        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop();
-        lower.push(q);
-      }
-      const upper = [];
-      for (let i = p.length - 1; i >= 0; i--) {
-        const q = p[i];
-        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop();
-        upper.push(q);
-      }
-      lower.pop(); upper.pop();
-      return lower.concat(upper);
-    }
-
-    function mapZoneLatLngs(zoneKey, rows, level) {
-      if (level === 'desa' && DESA_POLYGONS[zoneKey]) return DESA_POLYGONS[zoneKey];
-      if (level === 'kecamatan' && KEC_POLYGONS[zoneKey]) return KEC_POLYGONS[zoneKey];
-      const radius = level === 'desa' ? 0.0025 : 0.006;
-      const seen = new Set(), pts = [];
-      rows.forEach(r => {
-        const la = Number(r.latitude), lo = Number(r.longitude);
-        if (!isFinite(la) || !isFinite(lo)) return;
-        const k = la + ',' + lo;
-        if (seen.has(k)) return;
-        seen.add(k);
-        for (let i = 0; i < 12; i++) {
-          const a = (2 * Math.PI * i) / 12;
-          pts.push([lo + radius * Math.cos(a), la + radius * Math.sin(a)]);
-        }
-      });
-      return mapConvexHull(pts).map(p => [p[1], p[0]]);
-    }
-
-    function summarizeFacilitiesShort(rows) {
-      if (!rows.length) return '-';
-      const n = rows.length;
-      const tags = [];
-      const kmPct = Math.round(rows.filter(r => r.tipe_kamar_mandi === 'dalam').length / n * 100);
-      const wifiPct = Math.round(rows.filter(r => r.wifi_non_wifi === 'wifi').length / n * 100);
-      const acPct = Math.round(rows.filter(r => r.ac_non_ac === 'ac').length / n * 100);
-      if (kmPct > 0) tags.push(`KM Dalam ${kmPct}%`);
-      if (wifiPct > 0) tags.push(`Wi-Fi ${wifiPct}%`);
-      if (acPct > 0) tags.push(`AC ${acPct}%`);
-      const hasMeja = rows.some(r => Number(r.ada_meja_belajar) === 1);
-      const hasShower = rows.some(r => Number(r.ada_shower) === 1);
-      const hasParkirMobil = rows.some(r => r.lahan_parkir === 'mobil & motor');
-      if (hasMeja) tags.push('Meja Belajar');
-      if (hasShower) tags.push('Shower');
-      if (hasParkirMobil) tags.push('Parkir Mobil');
-      return tags.slice(0, 5).join(' • ') || 'Kasur & Lemari Dasar';
-    }
-
-    function summarizeUnitFacilities(r) {
-      const items = [];
-      items.push(r.tipe_kamar_mandi === 'dalam' ? 'KM Dalam' : 'KM Luar');
-      if (r.wifi_non_wifi === 'wifi') items.push('Wi-Fi');
-      if (r.ac_non_ac === 'ac') items.push('AC');
-      if (Number(r.ada_kasur) === 1) items.push('Kasur');
-      if (Number(r.ada_lemari) === 1) items.push('Lemari');
-      if (Number(r.ada_meja_belajar) === 1) items.push('Meja Belajar');
-      if (Number(r.ada_tv) === 1) items.push('TV');
-      if (Number(r.kloset_duduk) === 1) items.push('Kloset Duduk');
-      if (Number(r.ada_shower) === 1) items.push('Shower');
-      if (Number(r.ada_water_heater) === 1) items.push('Water Heater');
-      if (r.dapur && r.dapur !== 'tidak ada') items.push('Dapur ' + r.dapur);
-      if (r.lahan_parkir && r.lahan_parkir !== 'tidak ada') items.push('Parkir ' + r.lahan_parkir);
-      if (r.keamanan_kos && r.keamanan_kos !== 'Tidak Ada') items.push(r.keamanan_kos);
-      return items.join(', ');
-    }
-
-    function mapAggregateZones(rows, level) {
-      const zones = new Map();
-      rows.forEach(r => {
-        const name = level === 'desa' ? r.desa_kelurahan : r.kecamatan;
-        const key = level === 'desa' ? r.kecamatan + '|' + r.desa_kelurahan : r.kecamatan;
-        if (!zones.has(key)) zones.set(key, { key, name, kecamatan: r.kecamatan, rows: [] });
-        zones.get(key).rows.push(r);
-      });
-      return [...zones.values()];
-    }
-
-    function mapZoneValue(z, metric) {
-      if (metric.count) return z.rows.length;
-      return mean(z.rows.map(r => Number(r[metric.key] || 0)));
-    }
-
-    function mapJitterLatLng(r, idx) {
-      const ang = idx * 2.39996323, rad = 0.00016 * Math.sqrt(idx);
-      return [Number(r.latitude) + rad * Math.sin(ang), Number(r.longitude) + rad * Math.cos(ang)];
-    }
-
-    function mapRenderLegend(metric, cuts, showPoly, showPoints) {
-      const legend = document.getElementById('mapLegend');
-      const pointLegend = document.getElementById('mapPointLegend');
-      if (legend) {
-        if (showPoly) {
-          const t = (v) => mapMetricText(metric, v);
-          const tail = (v) => metric.short(v) + metric.suffix;
-          const ranges = [
-            '&lt; ' + t(cuts[0]),
-            t(cuts[0]) + ' - ' + tail(cuts[1]),
-            t(cuts[1]) + ' - ' + tail(cuts[2]),
-            '&gt; ' + t(cuts[2])
-          ];
-          legend.innerHTML = '<span class="map-legend-title">Skala Tarif (terang = rendah, gelap = tinggi):</span>' +
-            MAP_TIERS.map((tier, i) =>
-              '<span class="map-legend-item"><i style="background:' + tier.color + '"></i>' +
-              metric.names[i] + ' (' + ranges[i] + ')</span>'
-            ).join('');
-        } else {
-          legend.innerHTML = '<span class="map-legend-title">Mode sebaran titik unit:</span> ' +
-            '<span class="map-legend-item">warna titik mengikuti tarif bulanan tiap unit</span>';
-        }
-      }
-      if (pointLegend) {
-        pointLegend.innerHTML = showPoints
-          ? '<span class="map-legend-title">Titik lokasi kos (klik/hover untuk detail nama kos &amp; fasilitas):</span>' +
-            '<span class="map-legend-item"><i class="dot" style="background:#3b82f6"></i>&lt; Rp 700rb</span>' +
-            '<span class="map-legend-item"><i class="dot" style="background:#10b981"></i>Rp 700rb - 900rb</span>' +
-            '<span class="map-legend-item"><i class="dot" style="background:#f97316"></i>&gt; Rp 900rb</span>'
-          : '';
-      }
-    }
-
-    function mapZonePopup(z, level) {
-      const rs = z.rows, n = rs.length;
-      const avg = (k) => mean(rs.map(r => Number(r[k] || 0)));
-      const prices = rs.map(r => r.harga_bulanan_norm);
-      const cnt = (p) => rs.filter(r => String(r.status_kewajaran).startsWith(p)).length;
-      const kosNames = [...new Set(rs.map(r => r.nama_kost))];
-      const desaN = new Set(rs.map(r => r.desa_kelurahan)).size;
-      const judul = level === 'desa' ? 'Zona Desa/Kel. ' + z.name : 'Zona Kecamatan ' + z.name;
-      const sub = level === 'desa' ? 'Kec. ' + z.kecamatan : desaN + ' desa/kelurahan';
-
-      // Rangkum tiap kos induk di zona ini beserta fasilitas utamanya
-      const kosSummaryList = kosNames.slice(0, 6).map(nama => {
-        const subK = rs.filter(r => r.nama_kost === nama);
-        const avgK = fmtRp(mean(subK.map(x => x.harga_bulanan_norm)));
-        const fasK = summarizeFacilitiesShort(subK);
-        return `<li style="margin-bottom:3px;"><strong>${nama}</strong> (${avgK}/bln)<br/><span style="color:#475569; font-size:11px;">Fasilitas: ${fasK}</span></li>`;
-      }).join('');
-      const moreKos = kosNames.length > 6 ? `<div style="font-size:11px; color:#64748b;">+${kosNames.length - 6} kos lainnya di zona ini</div>` : '';
-
-      return `
-        <div style="font-size:12px; color:#0f172a; line-height:1.5; min-width:265px; max-width:330px;">
-          <strong style="font-size:13.5px; color:#1e40af;">${judul}</strong><br/>
-          <span style="color:#64748b;">${sub} | ${kosNames.length} kos induk | ${n} unit sampel</span>
-          <hr style="margin:6px 0; border:0; border-top:1px solid #e2e8f0;"/>
-          Rata-rata tarif: <strong>${fmtRp(mean(prices))}/bln</strong> (Median: ${fmtRp(median(prices))})<br/>
-          Prediksi ML (RF) rata-rata: <strong>${fmtRp(avg('pred_rf'))}/bln</strong><br/>
-          Fasilitas Dominan Zona: <strong>${summarizeFacilitiesShort(rs)}</strong><br/>
-          Skor fasilitas: ${avg('skor_kelengkapan_fasilitas').toFixed(2)}/10 | Air utama: ${rs[0]?.sumber_air_utama || '-'}<br/>
-          Status Kewajaran: Wajar <strong>${cnt('Fair')}</strong> • Hemat <strong>${cnt('Under')}</strong> • Mahal <strong>${cnt('Over')}</strong>
-          <hr style="margin:6px 0; border:0; border-top:1px solid #e2e8f0;"/>
-          <div style="font-weight:700; margin-bottom:3px; color:#1e293b;">Daftar Kos &amp; Fasilitas di Zona Ini:</div>
-          <ul style="padding-left:15px; margin:0;">${kosSummaryList}</ul>
-          ${moreKos}
-        </div>`;
-    }
-
-    function mapKosPopup(g) {
-      const r0 = g[0];
-      const prices = g.map(r => r.harga_bulanan_norm);
-      const cnt = (p) => g.filter(r => String(r.status_kewajaran).startsWith(p)).length;
-      const fasRingkas = summarizeFacilitiesShort(g);
-      return `
-        <div style="font-size:12px; color:#0f172a; line-height:1.55; min-width:250px;">
-          <strong style="font-size:13px; color:#1e40af;">${r0.nama_kost}</strong><br/>
-          <span style="color:#64748b;">Kec. ${r0.kecamatan}, Desa ${r0.desa_kelurahan} (${g.length} sampel kamar)</span>
-          <hr style="margin:6px 0; border:0; border-top:1px solid #e2e8f0;"/>
-          Tarif rata-rata: <strong>${fmtRp(mean(prices))}/bln</strong> (${fmtRp(Math.min(...prices))} - ${fmtRp(Math.max(...prices))})<br/>
-          Prediksi ML rata-rata: <strong>${fmtRp(mean(g.map(r => r.pred_rf)))}/bln</strong><br/>
-          <strong>Fasilitas Utama:</strong> ${fasRingkas}<br/>
-          <strong>Furnitur &amp; Kamar:</strong> ${r0.fasilitas} (${r0.luas_kamar_m2} m)<br/>
-          <strong>Sanitasi &amp; Air:</strong> ${r0.kelengkapan_kamar_mandi} • ${r0.sumber_air_utama}<br/>
-          <strong>Keamanan &amp; Parkir:</strong> ${r0.keamanan_kos} • Parkir ${r0.lahan_parkir}<br/>
-          Jarak ke ${r0.nama_tempat_krusial}: <strong>${r0.jarak_ke_kampus_kantor_sekolah_terdekat_km} km</strong><br/>
-          Evaluasi ML: Wajar ${cnt('Fair')} | Hemat ${cnt('Under')} | Kemahalan ${cnt('Over')}
-        </div>`;
-    }
-
-    function mapUnitPopup(r) {
-      return `
-        <div style="font-size:12px; color:#0f172a; line-height:1.55; min-width:245px;">
-          <strong style="font-size:13px; color:#1e40af;">${r.id_kost} — ${r.nama_kost}</strong><br/>
-          <span style="color:#64748b;">Kec. ${r.kecamatan}, Desa ${r.desa_kelurahan} (${r.kategori_penghuni.toUpperCase()})</span>
-          <hr style="margin:6px 0; border:0; border-top:1px solid #e2e8f0;"/>
-          Tarif Aktual: <strong>${fmtRp(r.harga_bulanan_norm)}/bln</strong> (${r.sewa_tahunan_bulanan})<br/>
-          Prediksi ML: <strong>${fmtRp(r.pred_rf)}/bln</strong> (${r.status_kewajaran})<br/>
-          <strong>Spesifikasi &amp; Fasilitas:</strong> ${summarizeUnitFacilities(r)}<br/>
-          <strong>Luas &amp; Lantai:</strong> ${r.luas_kamar_m2} m (Lantai ${r.jumlah_lantai})<br/>
-          <strong>Sumber Air &amp; Listrik:</strong> ${r.sumber_air_utama} • Listrik ${r.skema_biaya_listrik}<br/>
-          Jarak ke ${r.nama_tempat_krusial}: <strong>${r.jarak_ke_kampus_kantor_sekolah_terdekat_km} km</strong>
-        </div>`;
-    }
-
-    function initOrUpdateMap() {
-      const container = document.getElementById('mapSpasial');
-      if (!container) return;
-      if (!LEAFLET_MAP) {
-        LEAFLET_MAP = L.map('mapSpasial').setView([2.385, 99.115], 11);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(LEAFLET_MAP);
-        LEAFLET_POLY = L.layerGroup().addTo(LEAFLET_MAP);
-        LEAFLET_LAYER = L.layerGroup().addTo(LEAFLET_MAP);
-      }
-      LEAFLET_MAP.invalidateSize();
-      LEAFLET_POLY.clearLayers();
-      LEAFLET_LAYER.clearLayers();
-
-      const rows = FILTERED_RECORDS;
-      const mode = document.getElementById('mapMode').value;
-      const metric = MAP_METRICS[document.getElementById('mapMetric').value] || MAP_METRICS.harga;
-      const showPoly = mode !== 'titik';
-      const showPoints = mode === 'desa_titik' || mode === 'gabungan' || mode === 'titik';
-      const level = (mode === 'desa' || mode === 'desa_titik') ? 'desa' : 'kecamatan';
-      const bounds = [];
-      let cuts = metric.fixed || [0, 0, 0];
-
-      if (showPoly) {
-        const zones = mapAggregateZones(rows, level);
-        zones.forEach(z => { z.value = mapZoneValue(z, metric); });
-        cuts = metric.fixed || mapQuantileCuts(zones.map(z => z.value));
-
-        zones.forEach(z => {
-          const latlngs = mapZoneLatLngs(z.key, z.rows, level);
-          if (latlngs.length < 3) return;
-          const tier = MAP_TIERS[mapTierIndex(z.value, cuts)];
-          const base = {
-            color: level === 'desa' ? '#ffffff' : tier.stroke,
-            weight: level === 'desa' ? 1.8 : 2.4,
-            fillColor: tier.color,
-            fillOpacity: showPoints ? 0.62 : 0.74
-          };
-          const poly = L.polygon(latlngs, base);
-          poly.bindPopup(mapZonePopup(z, level), { maxWidth: 340 });
-
-          const kosNames = [...new Set(z.rows.map(r => r.nama_kost.replace(/\s*\([^)]*\)\s*$/, '')))];
-          const sampleKosLabel = kosNames.slice(0, 2).join(', ') + (kosNames.length > 2 ? ` +${kosNames.length - 2}` : '');
-          const shortFas = summarizeFacilitiesShort(z.rows).split(' • ').slice(0, 2).join(' • ');
-
-          const labelHtml = `<b>${z.name}</b>${mapMetricText(metric, z.value)}` +
-            `<div style="font-size:9.5px; color:#cbd5e1; font-weight:500; margin-top:1px;">${sampleKosLabel}</div>` +
-            `<div style="font-size:9px; color:#93c5fd; font-weight:500;">${shortFas}</div>`;
-
-          if (level === 'kecamatan' || z.rows.length >= 20) {
-            poly.bindTooltip(labelHtml, { permanent: true, direction: 'center', className: 'wilayah-label' });
-          } else {
-            poly.bindTooltip(labelHtml, { sticky: true, direction: 'top', className: 'wilayah-label' });
+    function loadMapBoundaries() {
+      if (!mapBoundariesRequest) {
+        mapBoundariesRequest = fetch(MAP_BOUNDARIES_URL).then(response => {
+          if (!response.ok) throw new Error('Batas kecamatan tidak dapat dimuat.');
+          return response.json();
+        }).then(boundaries => {
+          if (boundaries.type !== 'FeatureCollection' || !boundaries.features?.length) {
+            throw new Error('Geometri batas kecamatan tidak valid.');
           }
-          poly.on('mouseover', () => poly.setStyle({ fillOpacity: 0.86, weight: 3, color: '#fde047' }));
-          poly.on('mouseout', () => poly.setStyle(base));
-          LEAFLET_POLY.addLayer(poly);
-          latlngs.forEach(p => bounds.push(p));
+          return boundaries;
+        }).catch(error => {
+          mapBoundariesRequest = null;
+          throw error;
         });
       }
+      return mapBoundariesRequest;
+    }
 
-      if (showPoints) {
-        if (mode === 'gabungan' || mode === 'desa_titik') {
-          const groups = new Map();
-          rows.forEach(r => {
-            const k = r.kode_unit_kos + '|' + r.latitude + '|' + r.longitude;
-            if (!groups.has(k)) groups.set(k, []);
-            groups.get(k).push(r);
-          });
-          groups.forEach(g => {
-            const r0 = g[0];
-            const avgP = mean(g.map(r => r.harga_bulanan_norm));
-            const m = L.circleMarker([Number(r0.latitude), Number(r0.longitude)], {
-              radius: 6,
-              fillColor: mapPointColor(avgP),
-              color: '#0f172a',
-              weight: 1.5,
-              fillOpacity: 0.95
-            });
-            const shortName = r0.nama_kost.replace(/\s*\([^)]*\)\s*$/, '');
-            const fasMini = summarizeFacilitiesShort(g).split(' • ').slice(0, 3).join(', ');
-            m.bindTooltip(
-              `<b>${shortName}</b>${fmtRp(avgP)}/bln<br/><span style="font-size:10px; color:#cbd5e1;">${fasMini}</span>`,
-              { direction: 'top', className: 'wilayah-label' }
-            );
-            m.bindPopup(mapKosPopup(g), { maxWidth: 320 });
-            LEAFLET_LAYER.addLayer(m);
-            bounds.push([Number(r0.latitude), Number(r0.longitude)]);
-          });
-        } else {
-          const counter = new Map();
-          rows.forEach(r => {
-            const k = r.kode_unit_kos + '|' + r.latitude + '|' + r.longitude;
-            const idx = counter.get(k) || 0;
-            counter.set(k, idx + 1);
-            const pos = mapJitterLatLng(r, idx);
-            const m = L.circleMarker(pos, {
-              radius: 5,
-              fillColor: mapPointColor(r.harga_bulanan_norm),
-              color: '#0f172a',
-              weight: 1,
-              fillOpacity: 0.9
-            });
-            m.bindTooltip(
-              `<b>${r.id_kost} - ${r.nama_kost}</b>${fmtRp(r.harga_bulanan_norm)}/bln<br/><span style="font-size:10px; color:#cbd5e1;">${summarizeUnitFacilities(r)}</span>`,
-              { direction: 'top', className: 'wilayah-label' }
-            );
-            m.bindPopup(mapUnitPopup(r), { maxWidth: 320 });
-            LEAFLET_LAYER.addLayer(m);
-            bounds.push(pos);
-          });
-        }
+    function summarizeMapDistricts(rows, metric) {
+      const grouped = new Map();
+      for (const row of rows) {
+        const key = normalizeLabel(row.kecamatan);
+        if (!grouped.has(key)) grouped.set(key, []);
+        grouped.get(key).push(row);
+      }
+      return new Map([...grouped].map(([key, districtRows]) => {
+        const values = districtRows.map(row => metric.values(row[metric.field]))
+          .filter(value => value !== null);
+        return [key, { count: districtRows.length, value: metric.aggregate(values) }];
+      }));
+    }
+
+    function mapQuantileCuts(summaries) {
+      const values = [...summaries.values()].map(summary => summary.value)
+        .filter(value => value !== null).sort((a, b) => a - b);
+      if (values.length < 2 || values[0] === values[values.length - 1]) return [];
+      const cuts = [0.25, 0.5, 0.75].map(fraction => {
+        const index = (values.length - 1) * fraction;
+        const lower = Math.floor(index);
+        const upper = Math.ceil(index);
+        return values[lower] + (values[upper] - values[lower]) * (index - lower);
+      });
+      return [...new Set(cuts)].filter(cut => cut > values[0]);
+    }
+
+    function renderMapLegend(metric, cuts, hasValues) {
+      const legend = document.getElementById('mapLegend');
+      legend.replaceChildren();
+      if (hasValues) {
+        const title = document.createElement('span');
+        title.className = 'map-legend-title';
+        title.textContent = metric.label;
+        legend.append(title);
+        const labels = cuts.length
+          ? [
+            '< ' + metric.format(cuts[0]),
+            ...cuts.slice(1).map((cut, index) => metric.format(cuts[index]) + ' ? < ' + metric.format(cut)),
+            '? ' + metric.format(cuts[cuts.length - 1])
+          ]
+          : ['Nilai teramati'];
+        labels.forEach((label, index) => appendMapLegendItem(legend, MAP_COLORS[index], label));
+      }
+      appendMapLegendItem(legend, MAP_NO_DATA_COLOR, 'Tidak ada data');
+    }
+
+    function appendMapLegendItem(legend, color, label) {
+      const item = document.createElement('span');
+      item.className = 'map-legend-item';
+      const swatch = document.createElement('i');
+      swatch.style.backgroundColor = color;
+      item.append(swatch, label);
+      legend.append(item);
+    }
+
+    async function initOrUpdateMap() {
+      const container = document.getElementById('mapSpasial');
+      const status = document.getElementById('mapStatus');
+      const tab = document.getElementById('tab4');
+      if (!container || !status || tab?.classList.contains('hidden')) return;
+      const renderId = ++mapRenderId;
+      if (typeof L === 'undefined') {
+        status.textContent = 'Peta tidak dapat dimuat. Ringkasan kecamatan tersedia di tab Ringkasan.';
+        return;
       }
 
-      mapRenderLegend(metric, cuts, showPoly, showPoints);
+      try {
+        const boundaries = await loadMapBoundaries();
+        if (renderId !== mapRenderId || tab?.classList.contains('hidden')) return;
+        const metric = MAP_METRICS[document.getElementById('mapMetric').value] || MAP_METRICS.harga;
+        const allRows = CURRENT_DATA_SOURCE === 'api' ? ALL_RECORDS : [];
+        const filteredRows = CURRENT_DATA_SOURCE === 'api' ? FILTERED_RECORDS : [];
+        const summaries = summarizeMapDistricts(filteredRows, metric);
+        const cuts = mapQuantileCuts(summarizeMapDistricts(allRows, metric));
+        const selectedDistrict = normalizeLabel(document.getElementById('filterKecamatan').value);
+        let selectedBounds = null;
 
-      const selectedKec = document.getElementById('filterKecamatan').value;
-      const filterStateKey = selectedKec + '|' + mode + '|' + rows.length;
-      if (filterStateKey !== MAP_FIT_KEY) {
-        MAP_FIT_KEY = filterStateKey;
-        if (selectedKec === 'ALL') {
-          // Fokus langsung ke koridor utama Toba (Balige-Laguboti-Sigumpar-Silaen-Porsea) agar poligon Tipe 2 tampak jelas
-          LEAFLET_MAP.fitBounds([[2.305, 99.030], [2.468, 99.188]], { padding: [20, 20] });
-        } else if (bounds.length) {
-          LEAFLET_MAP.fitBounds(L.latLngBounds(bounds), { padding: [30, 30], maxZoom: 14 });
+        container.classList.remove('hidden');
+        if (!LEAFLET_MAP) {
+          LEAFLET_MAP = L.map(container);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+          }).addTo(LEAFLET_MAP);
         }
+        LEAFLET_MAP.invalidateSize();
+        if (mapDistrictLayer) mapDistrictLayer.remove();
+
+        mapDistrictLayer = L.geoJSON(boundaries, {
+          style(feature) {
+            const key = normalizeLabel(feature.properties.WADMKC);
+            const value = summaries.get(key)?.value ?? null;
+            const colorIndex = cuts.filter(cut => value >= cut).length;
+            return {
+              color: key === selectedDistrict ? '#0f172a' : '#475569',
+              weight: key === selectedDistrict ? 2 : 1,
+              fillColor: value === null ? MAP_NO_DATA_COLOR : MAP_COLORS[colorIndex],
+              fillOpacity: value === null ? 0.35 : 0.78
+            };
+          },
+          onEachFeature(feature, layer) {
+            const name = feature.properties.WADMKC;
+            const key = normalizeLabel(name);
+            const summary = summaries.get(key) || { count: 0, value: null };
+            if (key === selectedDistrict) selectedBounds = layer.getBounds();
+
+            const caption = document.createElement('span');
+            caption.textContent = name;
+            layer.bindTooltip(caption);
+            const detail = document.createElement('div');
+            const title = document.createElement('strong');
+            title.textContent = name;
+            const valueText = summary.value === null ? 'Tidak ada data' : metric.format(summary.value);
+            detail.append(title, document.createElement('br'), metric.label + ': ' + valueText,
+              document.createElement('br'), summary.count + ' observasi survei');
+            layer.bindPopup(detail);
+          }
+        }).addTo(LEAFLET_MAP);
+
+        if (mapFittedDistrict !== selectedDistrict) {
+          LEAFLET_MAP.fitBounds(selectedBounds || mapDistrictLayer.getBounds(), { padding: [20, 20] });
+          mapFittedDistrict = selectedDistrict;
+        }
+
+        renderMapLegend(metric, cuts, [...summaries.values()].some(summary => summary.value !== null));
+        status.textContent = CURRENT_DATA_SOURCE === 'api'
+          ? filteredRows.length + ' observasi setelah filter.'
+          : 'Data survei belum tersedia. Peta hanya menampilkan batas kecamatan.';
+      } catch (error) {
+        if (renderId !== mapRenderId) return;
+        status.textContent = 'Peta tidak dapat dimuat. Ringkasan kecamatan tersedia di tab Ringkasan.';
+        console.warn('Gagal menampilkan batas kecamatan BIG.', error);
       }
     }
 
