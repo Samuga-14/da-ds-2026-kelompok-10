@@ -18,7 +18,7 @@ import sqlite3
 import subprocess
 import webbrowser
 from http import HTTPStatus
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
@@ -808,7 +808,7 @@ def get_capabilities(request):
     }
 
 
-class PaketARequestHandler(SimpleHTTPRequestHandler):
+class PaketARequestHandler(BaseHTTPRequestHandler):
     """HTTP Handler ringan yang melayani Frontend HTML5 dan REST API SQLite + ML."""
 
     def _send_json(self, data, status=200):
@@ -822,7 +822,8 @@ class PaketARequestHandler(SimpleHTTPRequestHandler):
         self.send_header("Vary", "Origin")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
-        self.wfile.write(raw)
+        if self.command != "HEAD":
+            self.wfile.write(raw)
 
     def _read_json_body(self):
         length_text = self.headers.get("Content-Length", "0")
@@ -855,6 +856,69 @@ class PaketARequestHandler(SimpleHTTPRequestHandler):
                 HTTPStatus.INTERNAL_SERVER_ERROR
             )
 
+    def _send_static_file(self, file_path, content_type):
+        resolved_path = os.path.realpath(file_path)
+        allowed_roots = (
+            os.path.realpath(os.path.join(BASE_DIR, "frontend")),
+            os.path.realpath(os.path.join(BASE_DIR, "reports", "figures", "issue-30")),
+        )
+        try:
+            if not any(
+                os.path.commonpath((root, resolved_path)) == root
+                for root in allowed_roots
+            ):
+                self._send_json({"error": "File tidak ditemukan"}, HTTPStatus.NOT_FOUND)
+                return
+        except ValueError:
+            self._send_json({"error": "File tidak ditemukan"}, HTTPStatus.NOT_FOUND)
+            return
+
+        try:
+            with open(resolved_path, "rb") as f:
+                content = f.read()
+        except (FileNotFoundError, IsADirectoryError):
+            self._send_json({"error": "File statis tidak ditemukan"}, HTTPStatus.NOT_FOUND)
+            return
+        except OSError as exc:
+            LOGGER.exception("Gagal menyajikan file statis")
+            self._send_json({"status": "error", "message": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
+            return
+
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(content)
+
+    def _static_files(self):
+        return {
+            "/": (FRONTEND_HTML_PATH, "text/html; charset=utf-8"),
+            "/index.html": (FRONTEND_HTML_PATH, "text/html; charset=utf-8"),
+            "/frontend/css/app.css": (
+                os.path.join(BASE_DIR, "frontend", "css", "app.css"),
+                "text/css; charset=utf-8",
+            ),
+            "/frontend/js/services/api.js": (
+                os.path.join(BASE_DIR, "frontend", "js", "services", "api.js"),
+                "text/javascript; charset=utf-8",
+            ),
+            "/frontend/js/app.js": (
+                os.path.join(BASE_DIR, "frontend", "js", "app.js"),
+                "text/javascript; charset=utf-8",
+            ),
+            "/reports/figures/issue-30/ringkasan_jarak_meter.json": (
+                os.path.join(
+                    BASE_DIR,
+                    "reports",
+                    "figures",
+                    "issue-30",
+                    "ringkasan_jarak_meter.json",
+                ),
+                "application/json; charset=utf-8",
+            ),
+        }
+
     def do_OPTIONS(self):
         self.send_response(200)
         origin = self.headers.get("Origin")
@@ -870,6 +934,12 @@ class PaketARequestHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         path = parsed.path
+
+        static_file = self._static_files().get(path)
+        if static_file:
+            file_path, content_type = static_file
+            self._send_static_file(file_path, content_type)
+            return
 
         if path == "/api/health":
             database_status = "connected"
@@ -891,28 +961,16 @@ class PaketARequestHandler(SimpleHTTPRequestHandler):
                 result["model_error"] = str(exc)
             if result["database"] != "connected" or result["model"] != "loaded":
                 result["status"] = "degraded"
-            self._send_json(result)
+            status_code = (
+                HTTPStatus.SERVICE_UNAVAILABLE
+                if result["status"] == "degraded"
+                else HTTPStatus.OK
+            )
+            self._send_json(result, status_code)
             return
 
         if path == "/api/capabilities":
             self._send_json(get_capabilities(self))
-            return
-
-        if path in ("/", "/index.html"):
-            if os.path.exists(FRONTEND_HTML_PATH):
-                try:
-                    with open(FRONTEND_HTML_PATH, "rb") as f:
-                        content = f.read()
-                    self.send_response(200)
-                    self.send_header("Content-Type", "text/html; charset=utf-8")
-                    self.send_header("Content-Length", str(len(content)))
-                    self.end_headers()
-                    self.wfile.write(content)
-                except OSError as exc:
-                    LOGGER.exception("Gagal menyajikan frontend")
-                    self._send_json({"status": "error", "message": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
-                return
-            self._send_json({"error": "frontend/index.html tidak ditemukan"}, 404)
             return
 
         if path == "/api/data":
@@ -976,7 +1034,16 @@ class PaketARequestHandler(SimpleHTTPRequestHandler):
                 self._send_api_exception(exc)
             return
 
-        return super().do_GET()
+        self._send_json({"error": "Endpoint atau file tidak ditemukan"}, HTTPStatus.NOT_FOUND)
+
+    def do_HEAD(self):
+        path = urlparse(self.path).path
+        static_file = self._static_files().get(path)
+        if static_file:
+            file_path, content_type = static_file
+            self._send_static_file(file_path, content_type)
+            return
+        self._send_json({"error": "Endpoint atau file tidak ditemukan"}, HTTPStatus.NOT_FOUND)
 
     def do_POST(self):
         parsed = urlparse(self.path)
@@ -1038,7 +1105,11 @@ class PaketARequestHandler(SimpleHTTPRequestHandler):
                     "status": "ok",
                     "warehouse_records": records_count,
                     "best_algorithm": bundle["best_algorithm"],
-                    "message": "Pipeline Normalisasi Survei 928 Baris, ETL Star Schema, & Pelatihan 4 Model Regresi berhasil dijalankan ulang.",
+                    "quality_report_updated": os.path.exists(SURVEY_QUALITY_PATH),
+                    "message": (
+                        "Pipeline Normalisasi Survei, ETL Star Schema, & Pelatihan 4 Model Regresi "
+                        f"berhasil dijalankan ulang ({records_count} baris accepted)."
+                    ),
                 })
             except Exception as exc:
                 self._send_api_exception(exc)

@@ -46,7 +46,8 @@ class SurveyNormalizationTests(unittest.TestCase):
 
     def test_parse_floor_maps_basement_and_high_floors(self):
         self.assertEqual(parse_floor("bawah tanah"), (1.0, "1"))
-        self.assertEqual(parse_floor("9"), (4.0, "4 - 5"))
+        self.assertEqual(parse_floor("9"), (4.0, "4"))
+        self.assertEqual(parse_floor("4"), (4.0, "4"))
         self.assertEqual(parse_floor("2"), (2.0, "2"))
 
     def test_parse_rent_price_scales_shorthand_and_strips_dots(self):

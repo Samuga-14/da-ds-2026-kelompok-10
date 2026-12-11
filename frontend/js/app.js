@@ -5,6 +5,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
     let KOST_TYPE_FILTER = 'ALL';
     let LEAFLET_MAP = null;
     let LEAFLET_LAYER = null;
+    let ISSUE30_DISTANCE_REPORT_PROMISE = null;
     const PLOTLY_CONFIG = { responsive: true, displayModeBar: false, doubleClick: 'reset' };
     const CATEGORY_META = [
       { key: 'putra', label: 'Putra', color: '#2563eb' },
@@ -736,51 +737,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       document.body.classList.remove('mobile-sidebar-open');
     }
 
-    function renderInsights(rows) {
-      const byDistrict = [...new Set(rows.map(r => r.kecamatan))].map(kecamatan => {
-        const districtRows = rows.filter(r => r.kecamatan === kecamatan);
-        return { kecamatan, mean: mean(districtRows.map(r => r.harga_bulanan_norm)), count: districtRows.length };
-      }).filter(item => item.count);
-      const topDistrict = [...byDistrict].sort((a, b) => b.mean - a.mean)[0];
-      const affordableDistrict = [...byDistrict].sort((a, b) => a.mean - b.mean)[0];
-      const facilities = [
-        { label: 'Kamar mandi dalam', count: rows.filter(r => r.tipe_kamar_mandi === 'dalam').length },
-        { label: 'Wi-Fi', count: rows.filter(r => r.wifi_non_wifi === 'wifi').length },
-        { label: 'AC', count: rows.filter(r => r.ac_non_ac === 'ac').length }
-      ];
-      const topFacility = [...facilities].sort((a, b) => b.count - a.count)[0];
-      const insightItems = rows.length ? [
-        topDistrict && `Rata-rata tarif tertinggi tercatat di ${topDistrict.kecamatan}: ${fmtRp(topDistrict.mean)} per bulan (${topDistrict.count} sampel).`,
-        affordableDistrict && `Rata-rata tarif terendah tercatat di ${affordableDistrict.kecamatan}: ${fmtRp(affordableDistrict.mean)} per bulan (${affordableDistrict.count} sampel).`,
-        topFacility && `Fasilitas yang paling banyak tersedia di antara pilihan ini adalah ${topFacility.label} (${topFacility.count} dari ${rows.length} sampel; ${((topFacility.count / rows.length) * 100).toFixed(1)}%).`
-      ].filter(Boolean) : ['Tidak ada sampel yang sesuai filter. Ubah filter untuk melihat insight.'];
-
-      const list = document.getElementById('insightList');
-      list.replaceChildren(...insightItems.map(text => {
-        const item = document.createElement('li');
-        item.textContent = text;
-        return item;
-      }));
-      const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-      const insightCards = rows.length ? [
-        topDistrict && { tag: 'Tarif tertinggi', tone: 'amber',
-          html: `Rata-rata tarif tertinggi tercatat di <strong>${esc(topDistrict.kecamatan)}</strong>: <strong>${fmtRp(topDistrict.mean)}</strong> per bulan <span class="insight-n">(${topDistrict.count} sampel)</span>.` },
-        affordableDistrict && { tag: 'Paling terjangkau', tone: 'emerald',
-          html: `Rata-rata tarif terendah tercatat di <strong>${esc(affordableDistrict.kecamatan)}</strong>: <strong>${fmtRp(affordableDistrict.mean)}</strong> per bulan <span class="insight-n">(${affordableDistrict.count} sampel)</span>.` },
-        topFacility && { tag: 'Fasilitas dominan', tone: 'violet',
-          html: `Fasilitas yang paling banyak tersedia di antara pilihan ini adalah <strong>${esc(topFacility.label)}</strong> (${topFacility.count} dari ${rows.length} sampel; <strong>${((topFacility.count / rows.length) * 100).toFixed(1)}%</strong>).` }
-      ].filter(Boolean) : [
-        { tag: 'Tidak ada data', tone: 'slate', html: 'Tidak ada sampel yang sesuai filter. Ubah filter untuk melihat insight.' }
-      ];
-      const cards = document.getElementById('overviewInsights');
-      cards.innerHTML = insightCards.map((c, i) =>
-        `<div class="insight-card ${c.tone}">
-          <div class="insight-tag">Temuan ${String(i + 1).padStart(2, '0')} &middot; ${c.tag}</div>
-          <p>${c.html}</p>
-        </div>`
-      ).join('');
-    }
-
     function setupPlotDownloads() {
       document.querySelectorAll('.js-plotly-plot').forEach(plot => {
         const card = plot.closest('.card-dark');
@@ -875,8 +831,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         : years.length
           ? `Periode mulai sewa dalam data: ${Math.min(...years)}–${Math.max(...years)} · ${rows.length} sampel setelah filter`
           : `Tidak ada data periode untuk filter ini · ${rows.length} sampel`;
-      renderInsights(rows);
-
       const kecList = ALL_16_KECAMATAN_TOBA;
       const activeKecs = kecList.filter(k => validPriceRows.some(r => r.kecamatan === k));
       const meanByKec = activeKecs.map(k => Math.round(mean(validPriceRows.filter(r => r.kecamatan === k).map(r => positiveFiniteNumber(r.harga_bulanan_norm)))));
@@ -894,22 +848,22 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       }
 
       const facilityGroups = [
-        { label: 'AC', yes: validPriceRows.filter(r => r.ac_non_ac === 'ac'), no: validPriceRows.filter(r => r.ac_non_ac !== 'ac') },
-        { label: 'Wi-Fi', yes: validPriceRows.filter(r => /ada|tersedia/i.test(String(r.wifi ?? ''))), no: validPriceRows.filter(r => !/ada|tersedia/i.test(String(r.wifi ?? ''))) },
-        { label: 'KM Dalam', yes: validPriceRows.filter(r => r.tipe_kamar_mandi === 'dalam'), no: validPriceRows.filter(r => r.tipe_kamar_mandi !== 'dalam') }
+        { label: 'AC', yes: rows.filter(r => r.ac_non_ac === 'ac'), no: rows.filter(r => r.ac_non_ac === 'non-ac') },
+        { label: 'Wi-Fi', yes: rows.filter(r => r.wifi_non_wifi === 'wifi'), no: rows.filter(r => r.wifi_non_wifi === 'non-wifi') },
+        { label: 'KM Dalam', yes: rows.filter(r => r.tipe_kamar_mandi === 'dalam'), no: rows.filter(r => r.tipe_kamar_mandi === 'luar') }
       ];
       const facilityTraces = facilityGroups.flatMap(group => [
-        group.yes.length ? { x: [group.label], y: [chartMedian(group.yes.map(r => r.harga_bulanan_norm))], name: 'Ada / Dalam', type: 'bar', marker: { color: '#10b981' } } : null,
-        group.no.length ? { x: [group.label], y: [chartMedian(group.no.map(r => r.harga_bulanan_norm))], name: 'Tidak Ada / Luar', type: 'bar', marker: { color: '#94a3b8' } } : null
+        group.yes.length ? { x: [group.label], y: [group.yes.length / rows.length * 100], name: 'Tersedia / Dalam', type: 'bar', marker: { color: '#10b981' } } : null,
+        group.no.length ? { x: [group.label], y: [group.no.length / rows.length * 100], name: 'Tidak tersedia / Luar', type: 'bar', marker: { color: '#94a3b8' } } : null
       ].filter(Boolean));
       if (setPlotEmptyState(
-        'plotKategoriDonut',
-        'plotKategoriDonutEmpty',
-        facilityTraces.length ? '' : 'Tidak ada data harga valid untuk perbandingan fasilitas pada filter ini.'
+        'plotFacilityPrevalence',
+        'plotFacilityPrevalenceEmpty',
+        facilityTraces.length ? '' : 'Tidak ada data fasilitas untuk filter ini.'
       )) {
-        Plotly.react('plotKategoriDonut', facilityTraces, baseDarkLayout({
+        Plotly.react('plotFacilityPrevalence', facilityTraces, baseDarkLayout({
           barmode: 'group',
-          yaxis: { title: 'Median Tarif (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' },
+          yaxis: { title: 'Proporsi sampel (%)', ticksuffix: '%', rangemode: 'tozero' },
           legend: { orientation: 'h', y: -0.18, x: 0.5, xanchor: 'center' }
         }), PLOTLY_CONFIG);
       }
@@ -1011,66 +965,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
     function renderTab2() {
       const rows = FILTERED_RECORDS;
       const validPriceRows = rows.filter(r => positiveFiniteNumber(r.harga_bulanan_norm) !== null);
-      const ids = ['Kabupaten Toba'];
-      const labels = ['Kabupaten Toba'];
-      const parents = [''];
-      const values = [validPriceRows.length];
-      const avgPrices = [chartMean(validPriceRows.map(r => r.harga_bulanan_norm))];
-
-      const kecGroups = {};
-      validPriceRows.forEach(r => {
-        const kecamatan = String(r.kecamatan ?? '').trim() || 'Tidak tercatat';
-        if (!kecGroups[kecamatan]) kecGroups[kecamatan] = [];
-        kecGroups[kecamatan].push(r);
-      });
-
-      Object.entries(kecGroups).forEach(([kec, kRows]) => {
-        const kId = `KEC_${kec}`;
-        ids.push(kId);
-        labels.push(kec);
-        parents.push('Kabupaten Toba');
-        values.push(kRows.length);
-        avgPrices.push(chartMean(kRows.map(x => x.harga_bulanan_norm)));
-
-        const desaGroups = {};
-        kRows.forEach(x => {
-          const desa = String(x.desa_kelurahan ?? '').trim() || 'Tidak tercatat';
-          if (!desaGroups[desa]) desaGroups[desa] = [];
-          desaGroups[desa].push(x);
-        });
-        Object.entries(desaGroups).forEach(([desa, dRows]) => {
-          ids.push(`${kId}_${desa}`);
-          labels.push(`${desa} (${dRows.length})`);
-          parents.push(kId);
-          values.push(dRows.length);
-          avgPrices.push(chartMean(dRows.map(x => x.harga_bulanan_norm)));
-        });
-      });
-
-      if (setPlotEmptyState(
-        'plotTreemapWilayah',
-        'plotTreemapWilayahEmpty',
-        validPriceRows.length ? '' : 'Tidak ada data harga valid untuk hierarki wilayah pada filter ini.'
-      )) {
-        Plotly.react('plotTreemapWilayah', [{
-          type: 'treemap',
-          ids: ids,
-          labels: labels,
-          parents: parents,
-          values: values,
-          branchvalues: 'total',
-          marker: {
-            colors: avgPrices,
-            colorscale: [[0, '#eff6ff'], [0.35, '#bfdbfe'], [0.7, '#3b82f6'], [1, '#1e3a8a']],
-            reversescale: false,
-            showscale: true,
-            colorbar: { title: 'Rata-rata Rp', tickprefix: 'Rp ', tickformat: ',.0f' }
-          },
-          customdata: avgPrices,
-          hovertemplate: '<b>%{label}</b><br>Jumlah Unit: %{value}<br>Rata-rata Tarif: Rp %{customdata:,.0f}/bln<extra></extra>'
-        }], baseDarkLayout({ margin: { t: 10, r: 10, b: 10, l: 10 } }), PLOTLY_CONFIG);
-      }
-
       const kmDalamRows = validPriceRows.filter(r => r.tipe_kamar_mandi === 'dalam');
       const kmLuarRows = validPriceRows.filter(r => r.tipe_kamar_mandi === 'luar');
       const boxTraces = [
@@ -1126,63 +1020,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         }], baseDarkLayout({
           xaxis: { title: 'Luas kamar (m²)' },
           yaxis: { title: 'Jumlah observasi kamar', rangemode: 'tozero' },
-          hovermode: 'closest'
-        }), PLOTLY_CONFIG);
-      }
-
-      const areaRows = rows
-        .map(row => ({
-          row,
-          area: positiveFiniteNumber(row.luas_kamar_m2),
-          price: positiveFiniteNumber(row.harga_bulanan_norm)
-        }))
-        .filter(item => item.area !== null && item.price !== null);
-      const sizeTraces = CATEGORY_META.flatMap(category => {
-        const categoryRows = areaRows.filter(item =>
-          normalizeCategory(item.row.kategori_penghuni) === category.key
-        );
-        if (!categoryRows.length) return [];
-        return [{
-          x: categoryRows.map(item => item.area),
-          y: categoryRows.map(item => item.price),
-          text: categoryRows.map(item => `${item.row.nama_kost} (${item.row.kecamatan})`),
-          customdata: categoryRows.map(item => [
-            item.row.tipe_kamar_mandi,
-            item.row.ac_non_ac,
-            item.row.skor_kelengkapan_fasilitas
-          ]),
-          name: category.label,
-          type: 'scatter',
-          mode: 'markers',
-          marker: { color: category.color, size: 8, opacity: 0.72 },
-          hovertemplate: '<b>%{text}</b><br>Luas: %{x:.1f} m²<br>Tarif: Rp %{y:,.0f}/bln<br>KM: %{customdata[0]} · %{customdata[1]}<br>Skor fasilitas: %{customdata[2]}<extra>' + category.label + '</extra>'
-        }];
-      });
-      const overallTrend = linearTrend(areaRows.map(item => ({
-        area: item.area,
-        price: item.price
-      })), 'area', 'price');
-      if (overallTrend) {
-        sizeTraces.push({
-          x: overallTrend.x,
-          y: overallTrend.y,
-          name: 'Garis tren keseluruhan',
-          type: 'scatter',
-          mode: 'lines',
-          line: { color: '#334155', width: 2, dash: 'dash' },
-          hovertemplate: 'Garis tren hubungan luas dan tarif<extra></extra>'
-        });
-      }
-      if (setPlotEmptyState(
-        'plotUkuranKamar',
-        'plotUkuranKamarEmpty',
-        sizeTraces.length
-          ? ''
-          : 'Tidak ada pasangan luas kamar dan harga yang valid untuk filter ini.'
-      )) {
-        Plotly.react('plotUkuranKamar', sizeTraces, baseDarkLayout({
-          xaxis: { title: 'Luas kamar (m²)' },
-          yaxis: { title: 'Tarif Bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' },
           hovermode: 'closest'
         }), PLOTLY_CONFIG);
       }
@@ -1259,7 +1096,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         }), PLOTLY_CONFIG);
       }
 
-      const floorOrder = ['1', '2', '3', '4 - 5'];
+      const floorOrder = ['1', '2', '3', '4'];
       const floorCategories = [...new Set(validPriceRows
         .map(row => String(row.kategori_lantai ?? '').trim())
         .filter(Boolean))]
@@ -1360,39 +1197,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
           barmode: 'group',
           margin: { t: 28, r: 20, b: 45, l: 140 },
           xaxis: { title: 'Rata-rata Tarif (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
-        }), PLOTLY_CONFIG);
-      }
-
-      const scoreBuckets = {};
-      validRows.forEach(({ row, price }) => {
-        const rawScore = row.skor_kelengkapan_fasilitas;
-        if (rawScore === null || rawScore === undefined || (typeof rawScore !== 'number' && typeof rawScore !== 'string')) return;
-        if (typeof rawScore === 'string' && !rawScore.trim()) return;
-        const score = Number(rawScore);
-        if (!Number.isFinite(score) || score < 0 || score > 10) return;
-        const bucket = Math.round(score);
-        if (!scoreBuckets[bucket]) scoreBuckets[bucket] = [];
-        scoreBuckets[bucket].push(price);
-      });
-      const scoreKeys = Object.keys(scoreBuckets).map(Number).sort((a, b) => a - b);
-      if (setPlotEmptyState(
-        'plotSkorFasilitasTren',
-        'plotSkorFasilitasTrenEmpty',
-        scoreKeys.length ? '' : 'Tidak ada pasangan skor fasilitas dan harga valid untuk ditampilkan.'
-      )) {
-        Plotly.react('plotSkorFasilitasTren', [{
-          x: scoreKeys,
-          y: scoreKeys.map(score => Math.round(mean(scoreBuckets[score]))),
-          customdata: scoreKeys.map(score => scoreBuckets[score].length),
-          type: 'scatter',
-          mode: 'lines+markers',
-          fill: 'tozeroy',
-          line: { color: '#10b981', width: 3 },
-          name: 'Rata-rata Tarif',
-          hovertemplate: 'Skor fasilitas: %{x}<br>Rata-rata tarif: Rp %{y:,.0f}/bln<br>Jumlah unit: %{customdata}<extra></extra>'
-        }], baseDarkLayout({
-          xaxis: { title: 'Skor Kelengkapan Fasilitas (0–10)', gridcolor: '#e2e8f0' },
-          yaxis: { title: 'Tarif Bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
         }), PLOTLY_CONFIG);
       }
 
@@ -1560,9 +1364,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         .map(row => ({ row, price: positiveFiniteNumber(row.harga_bulanan_norm) }))
         .filter(item => item.price !== null);
       const validPrices = validRows.map(item => item.price);
-      const validAreas = rows
-        .map(row => positiveFiniteNumber(row.luas_kamar_m2))
-        .filter(area => area !== null);
       const finiteNumber = value => {
         if (value === null || value === undefined || (typeof value !== 'number' && typeof value !== 'string')) return null;
         if (typeof value === 'string' && !value.trim()) return null;
@@ -1642,7 +1443,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
           }))
           .filter(pair => pair.distance !== null && pair.price !== null);
         const correlation = pairs.length < 2
-          ? 0
+          ? null
           : pearsonCorrValues(
             rankValues(pairs.map(pair => pair.distance)),
             rankValues(pairs.map(pair => pair.price))
@@ -1653,18 +1454,13 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
           .replace(/_/g, ' ')
           .replace(/\b[a-z]/g, character => character.toUpperCase());
         return { label, correlation };
-      }).sort((left, right) => left.correlation - right.correlation);
-      const qualityFields = rows.length ? Object.keys(rows[0]) : [];
-      const missingCount = rows.reduce((total, row) => total + qualityFields.filter(field => {
-        const value = row[field];
-        return value === null || value === undefined || Number.isNaN(value) ||
-          (typeof value === 'string' && !value.trim());
-      }).length, 0);
-
+      }).sort((left, right) => {
+        if (left.correlation === null) return right.correlation === null ? 0 : 1;
+        if (right.correlation === null) return -1;
+        return left.correlation - right.correlation;
+      });
       return {
         price_histogram: histogram(validPrices),
-        area_histogram: histogram(validAreas),
-        kecamatan: medianRows('kecamatan'),
         kategori_penghuni: medianRows('kategori_penghuni'),
         area_scatter: rows
           .map(row => ({
@@ -1673,15 +1469,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
           }))
           .filter(item => item.area !== null && item.price !== null),
         facility_groups: facilityGroups,
-        distance_corr: distanceCorr,
-        quality: {
-          filtered_rows: rows.length,
-          model_ready: rows.filter(row => Number(row.model_ready) === 1).length,
-          logical_duplicates: rows.filter(row => Number(row.duplicate_logis) === 1).length,
-          outliers: rows.filter(row => Number(row.price_anomaly_iqr) === 1).length,
-          missing: [{ count: missingCount }]
-        },
-        outlier: { prices: validPrices }
+        distance_corr: distanceCorr
       };
     }
 
@@ -1690,7 +1478,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       const surveyPayload = APP_PAYLOAD.survey_eda;
       if (!surveyPayload) {
         const message = 'Data EDA survei tidak tersedia pada snapshot/payload lokal ini. Sambungkan ke API untuk memuat visualisasi EDA.';
-        ['plotPriceDistribution', 'plotAreaDistribution', 'plotCategoryPrice', 'plotFurnitur', 'plotSkorFasilitasLine', 'plotSumberAir', 'plotKeamanan', 'plotFasilitasTarif', 'plotJarakTarif', 'plotMissingValue', 'plotOutlierValue', 'plotDataQuality'].forEach(id => {
+        ['plotPriceDistribution', 'plotCategoryPrice', 'plotFurnitur', 'plotFacilityPriceComparison', 'plotFasilitasTarif'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.innerHTML = `<p class="text-xs text-slate-500 p-5 text-center">${message}</p>`;
         });
@@ -1700,7 +1488,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       const rows = FILTERED_RECORDS;
       if (!rows.length) {
         const message = 'Tidak ada data yang memenuhi filter global saat ini.';
-        ['plotPriceDistribution', 'plotAreaDistribution', 'plotCategoryPrice', 'plotFurnitur', 'plotSkorFasilitasLine', 'plotSumberAir', 'plotKeamanan', 'plotFasilitasTarif', 'plotJarakTarif', 'plotMissingValue', 'plotOutlierValue', 'plotDataQuality'].forEach(id => {
+        ['plotPriceDistribution', 'plotCategoryPrice', 'plotFurnitur', 'plotFacilityPriceComparison', 'plotFasilitasTarif'].forEach(id => {
           renderEdaEmptyChart(id, message);
         });
         return;
@@ -1741,27 +1529,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         }]
       }), PLOTLY_CONFIG);
 
-      const areaHist = survey.area_histogram;
-      const areaLabels = areaHist.edges.slice(0, -1).map((edge, i) =>
-        `${edge.toFixed(1)}-${areaHist.edges[i + 1].toFixed(1)} m²`
-      );
-      const areaCenters = areaHist.edges.slice(0, -1).map((edge, i) =>
-        (edge + areaHist.edges[i + 1]) / 2
-      );
-      Plotly.react('plotAreaDistribution', [{
-        x: areaCenters,
-        y: areaHist.counts,
-        customdata: areaLabels,
-        width: areaHist.edges.slice(0, -1).map((edge, i) => areaHist.edges[i + 1] - edge),
-        type: 'bar',
-        marker: { color: '#8b5cf6' },
-        hovertemplate: '<b>%{customdata}</b><br>Jumlah unit: %{y}<extra></extra>'
-      }], baseDarkLayout({
-        margin: { t: 20, r: 20, b: 62, l: 55 },
-        xaxis: { title: 'Luas kamar (m²)', automargin: true },
-        yaxis: { title: 'Jumlah unit kos' }
-      }), PLOTLY_CONFIG);
-
       const categoryTraces = survey.kategori_penghuni.map((item, index) => ({
         x: [item.label],
         y: [Math.round(item.median)],
@@ -1771,27 +1538,16 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         customdata: [item.count],
         hovertemplate: '<b>%{x}</b><br>Median tarif: Rp %{y:,.0f}<br>Jumlah unit: %{customdata}<extra></extra>'
       }));
-      Plotly.react('plotCategoryPrice', [
-        {
-          x: survey.kecamatan.map(item => item.label),
-          y: survey.kecamatan.map(item => Math.round(item.median)),
-          type: 'bar',
-          name: 'Per kecamatan',
-          marker: { color: '#2563eb' },
-          customdata: survey.kecamatan.map(item => item.count),
-          xaxis: 'x', yaxis: 'y',
-          hovertemplate: '<b>%{x}</b><br>Median: Rp %{y:,.0f}<br>Jumlah: %{customdata}<extra></extra>'
-        },
-        ...categoryTraces.map(trace => ({ ...trace, xaxis: 'x2', yaxis: 'y2' }))
-      ], baseDarkLayout({
-        grid: { rows: 1, columns: 2, pattern: 'independent' },
-        margin: { t: 20, r: 20, b: 65, l: 60 },
-        xaxis: { domain: [0, 0.62], title: 'Kecamatan', tickangle: -35, automargin: true },
-        yaxis: { title: 'Median tarif (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' },
-        xaxis2: { domain: [0.68, 1], title: 'Kategori penghuni' },
-        yaxis2: { title: 'Median tarif (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' },
-        showlegend: false
-      }), PLOTLY_CONFIG);
+      if (categoryTraces.length) {
+        Plotly.react('plotCategoryPrice', categoryTraces, baseDarkLayout({
+          margin: { t: 20, r: 20, b: 65, l: 60 },
+          xaxis: { title: 'Kategori penghuni' },
+          yaxis: { title: 'Median tarif (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' },
+          showlegend: false
+        }), PLOTLY_CONFIG);
+      } else {
+        renderEdaEmptyChart('plotCategoryPrice', 'Tidak ada kategori penghuni dengan tarif valid pada filter ini.');
+      }
 
       const areaScatter = survey.area_scatter;
       const areaPriceTraces = [];
@@ -1839,24 +1595,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         hovermode: 'closest'
       }), PLOTLY_CONFIG);
 
-      const floors = [...new Set(FILTERED_RECORDS.map(r => Number(r.jumlah_lantai)).filter(Number.isFinite))]
-        .sort((a, b) => a - b);
-      const floorLabels = floors.map(floor => `${floor} lantai`);
-      const floorMedians = floors.map(floor =>
-        Math.round(median(FILTERED_RECORDS.filter(r => Number(r.jumlah_lantai) === floor).map(r => r.harga_bulanan_norm)))
-      );
-      Plotly.react('plotSkorFasilitasLine', [{
-        x: floorLabels,
-        y: floorMedians,
-        type: 'bar',
-        marker: { color: '#06b6d4' },
-        customdata: floors.map(floor => FILTERED_RECORDS.filter(r => Number(r.jumlah_lantai) === floor).length),
-        hovertemplate: '<b>%{x}</b><br>Median tarif: Rp %{y:,.0f}<br>Jumlah unit: %{customdata}<extra></extra>'
-      }], baseDarkLayout({
-        xaxis: { title: 'Jumlah lantai' },
-        yaxis: { title: 'Median tarif (Rp/bulan)', tickprefix: 'Rp ', tickformat: ',.0f' }
-      }), PLOTLY_CONFIG);
-
       const facilityLabels = [];
       const facilityValues = [];
       Object.entries(survey.facility_groups).forEach(([group, values]) => {
@@ -1867,7 +1605,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
           }
         });
       });
-      Plotly.react('plotSumberAir', [{
+      Plotly.react('plotFacilityPriceComparison', [{
         x: facilityLabels,
         y: facilityValues,
         type: 'bar',
@@ -1877,23 +1615,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         margin: { t: 20, r: 20, b: 100, l: 60 },
         xaxis: { tickangle: -30 },
         yaxis: { title: 'Median tarif (Rp/bulan)', tickprefix: 'Rp ', tickformat: ',.0f' }
-      }), PLOTLY_CONFIG);
-
-      const distanceRows = FILTERED_RECORDS.filter(r =>
-        Number.isFinite(Number(r.jarak_ke_kampus_kantor_sekolah_terdekat_km)) &&
-        Number.isFinite(Number(r.harga_bulanan_norm))
-      );
-      Plotly.react('plotKeamanan', [{
-        x: distanceRows.map(r => Number(r.jarak_ke_kampus_kantor_sekolah_terdekat_km)),
-        y: distanceRows.map(r => r.harga_bulanan_norm),
-        mode: 'markers',
-        type: 'scatter',
-        marker: { color: '#6366f1', size: 7, opacity: 0.7 },
-        hovertemplate: 'Jarak kampus: %{x:.2f} km<br>Tarif: Rp %{y:,.0f}/bulan<extra></extra>'
-      }], baseDarkLayout({
-        xaxis: { title: 'Jarak ke kampus/kantor (km)' },
-        yaxis: { title: 'Tarif bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' },
-        hovermode: 'closest'
       }), PLOTLY_CONFIG);
 
       const scoreRows = FILTERED_RECORDS.filter(r =>
@@ -1911,67 +1632,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         xaxis: { title: 'Skor kelengkapan fasilitas' },
         yaxis: { title: 'Tarif bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' },
         hovermode: 'closest'
-      }), PLOTLY_CONFIG);
-
-      Plotly.react('plotJarakTarif', [{
-        y: survey.distance_corr.map(item => item.label),
-        x: survey.distance_corr.map(item => item.correlation),
-        type: 'bar',
-        orientation: 'h',
-        marker: { color: '#6366f1' },
-        hovertemplate: '<b>%{y}</b><br>Korelasi Spearman: %{x:.2f}<extra></extra>'
-      }], baseDarkLayout({
-        margin: { t: 20, r: 20, b: 45, l: 150 },
-        xaxis: { title: 'Korelasi Spearman', zeroline: true, zerolinecolor: '#334155' }
-      }), PLOTLY_CONFIG);
-
-      const quality = survey.quality;
-      const statusLabels = ['Baris terfilter', 'Model ready', 'Duplikasi logis', 'Kandidat outlier'];
-      const statusValues = [
-        quality.filtered_rows,
-        quality.model_ready,
-        quality.logical_duplicates,
-        quality.outliers
-      ];
-      Plotly.react('plotDataQuality', [
-        {
-          x: ['Missing value'],
-          y: [quality.missing.reduce((sum, item) => sum + item.count, 0)],
-          type: 'bar',
-          name: 'Missing',
-          marker: { color: '#f97316' },
-          hovertemplate: 'Total nilai kosong: %{y}<extra></extra>',
-          xaxis: 'x', yaxis: 'y'
-        },
-        {
-          x: ['Tarif'],
-          y: [survey.outlier.prices],
-          type: 'box',
-          name: 'Outlier IQR',
-          boxpoints: 'outliers',
-          marker: { color: '#dc2626' },
-          hovertemplate: 'Tarif: Rp %{y:,.0f}<extra></extra>',
-          xaxis: 'x2', yaxis: 'y2'
-        },
-        {
-          x: statusLabels,
-          y: statusValues,
-          type: 'bar',
-          name: 'Status data',
-          marker: { color: '#6366f1' },
-          hovertemplate: '<b>%{x}</b><br>Jumlah: %{y}<extra></extra>',
-          xaxis: 'x3', yaxis: 'y3'
-        }
-      ], baseDarkLayout({
-        grid: { rows: 1, columns: 3, pattern: 'independent' },
-        margin: { t: 25, r: 15, b: 80, l: 55 },
-        xaxis: { domain: [0, 0.28], title: 'Missing' },
-        yaxis: { title: 'Jumlah', domain: [0, 1] },
-        xaxis2: { domain: [0.36, 0.62], title: 'Outlier IQR' },
-        yaxis2: { title: 'Tarif (Rp)', tickprefix: 'Rp ', tickformat: ',.0f', domain: [0, 1] },
-        xaxis3: { domain: [0.7, 1], title: 'Status', tickangle: -35, automargin: true },
-        yaxis3: { title: 'Jumlah baris', domain: [0, 1] },
-        showlegend: false
       }), PLOTLY_CONFIG);
 
     }
@@ -2380,6 +2040,159 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       );
     }
 
+    const ISSUE30_DISTANCE_SPECS = [
+      { key: 'klasifikasi_jarak_jalan_raya', label: 'Jalan raya utama', color: '#2563eb' },
+      { key: 'klasifikasi_jarak_tempat_ibadah', label: 'Tempat ibadah', color: '#0f766e' },
+      { key: 'klasifikasi_jarak_kampus_sekolah_tempatkerja', label: 'Kampus / sekolah / tempat kerja', color: '#f59e0b' },
+      { key: 'klasifikasi_jarak_laundry', label: 'Laundry', color: '#8b5cf6' },
+      { key: 'klasifikasi_jarak_pusat_kota', label: 'Pusat kota', color: '#ef4444' },
+      { key: 'klasifikasi_jarak_pasar_minimarket', label: 'Pasar / minimarket', color: '#0891b2' },
+      { key: 'klasifikasi_jarak_fasilitas_kesehatan', label: 'Fasilitas kesehatan', color: '#64748b' }
+    ];
+    const ISSUE30_DISTANCE_TIERS = [
+      { key: 'Sangat Dekat (<= 500 m)', label: 'Sangat dekat' },
+      { key: 'Dekat (501 - 1000 m)', label: 'Dekat' },
+      { key: 'Sedang (1001 - 3000 m)', label: 'Sedang' },
+      { key: 'Jauh (> 3000 m)', label: 'Jauh' }
+    ];
+
+    function renderIssue30DistanceCharts(report) {
+      if (!report || !Array.isArray(report.spearman_correlations) || !report.tier_statistics) {
+        throw new Error('Struktur ringkasan analisis jarak tidak valid.');
+      }
+
+      const correlations = report.spearman_correlations.filter(row =>
+        row && row.spearman_rho !== null && row.spearman_rho !== undefined &&
+        Number.isFinite(Number(row.spearman_rho))
+      );
+      if (setPlotEmptyState(
+        'plotIssue30Spearman',
+        'plotIssue30SpearmanEmpty',
+        correlations.length ? '' : 'Tidak tersedia data valid untuk korelasi Spearman.'
+      )) {
+        const rho = correlations.map(row => Number(row.spearman_rho));
+        Plotly.react('plotIssue30Spearman', [{
+          x: rho,
+          y: correlations.map(row => row.label),
+          type: 'bar',
+          orientation: 'h',
+          marker: { color: rho.map(value => value < 0 ? '#ef4444' : '#2563eb') },
+          text: rho.map(value => `${value > 0 ? '+' : ''}${value.toFixed(4)}`),
+          textposition: 'outside',
+          customdata: correlations.map(row => [
+            row.n,
+            row.p_value,
+            row.distance_median_m
+          ]),
+          hovertemplate: '<b>%{y}</b><br>Spearman ρ: %{x:.4f}<br>Jumlah unit: %{customdata[0]}<br>p-value: %{customdata[1]:.4g}<br>Median jarak: %{customdata[2]:,.0f} m<extra></extra>'
+        }], baseDarkLayout({
+          margin: { t: 20, r: 35, b: 55, l: 190 },
+          xaxis: {
+            title: 'Korelasi Spearman terhadap tarif bulanan',
+            zeroline: true,
+            zerolinecolor: '#64748b'
+          },
+          yaxis: { automargin: true }
+        }), PLOTLY_CONFIG);
+      }
+
+      const tierTraces = ISSUE30_DISTANCE_SPECS.map(spec => {
+        const rows = Array.isArray(report.tier_statistics[spec.key])
+          ? report.tier_statistics[spec.key]
+          : [];
+        const populated = ISSUE30_DISTANCE_TIERS.map(tier =>
+          rows.find(row => row.classification === tier.key)
+        ).filter(row =>
+          row && Number(row.n) > 0 &&
+          row.median !== null && row.median !== undefined &&
+          row.q1 !== null && row.q1 !== undefined &&
+          row.q3 !== null && row.q3 !== undefined &&
+          Number.isFinite(Number(row.median)) &&
+          Number.isFinite(Number(row.q1)) &&
+          Number.isFinite(Number(row.q3))
+        );
+        if (!populated.length) return null;
+        const medians = populated.map(row => Number(row.median) / 1000);
+        return {
+          name: spec.label,
+          type: 'bar',
+          x: populated.map(row =>
+            ISSUE30_DISTANCE_TIERS.find(tier => tier.key === row.classification).label
+          ),
+          y: medians,
+          marker: { color: spec.color },
+          error_y: {
+            type: 'data',
+            symmetric: false,
+            array: populated.map((row, index) => Math.max(0, Number(row.q3) / 1000 - medians[index])),
+            arrayminus: populated.map((row, index) => Math.max(0, medians[index] - Number(row.q1) / 1000)),
+            visible: true
+          },
+          customdata: populated.map(row => [
+            Number(row.median),
+            Number(row.q1),
+            Number(row.q3),
+            Number(row.n)
+          ]),
+          hovertemplate: '<b>%{fullData.name}</b><br>%{x}<br>Median: Rp %{customdata[0]:,.0f}/bulan<br>Rentang kuartil: Rp %{customdata[1]:,.0f}–%{customdata[2]:,.0f}<br>Jumlah unit: %{customdata[3]}<extra></extra>'
+        };
+      }).filter(Boolean);
+
+      if (setPlotEmptyState(
+        'plotIssue30DistanceTiers',
+        'plotIssue30DistanceTiersEmpty',
+        tierTraces.length ? '' : 'Tidak tersedia data median tarif berdasarkan klasifikasi jarak.'
+      )) {
+        Plotly.react('plotIssue30DistanceTiers', tierTraces, baseDarkLayout({
+          barmode: 'group',
+          margin: { t: 20, r: 20, b: 105, l: 80 },
+          legend: { orientation: 'h', y: -0.32, x: 0 },
+          xaxis: { title: 'Klasifikasi jarak', categoryorder: 'array', categoryarray: ISSUE30_DISTANCE_TIERS.map(tier => tier.label) },
+          yaxis: { title: 'Median tarif bulanan (ribu Rp)', rangemode: 'tozero' },
+          hovermode: 'closest'
+        }), PLOTLY_CONFIG);
+      }
+    }
+
+    function loadIssue30DistanceReport() {
+      if (ISSUE30_DISTANCE_REPORT_PROMISE) return ISSUE30_DISTANCE_REPORT_PROMISE;
+      if (typeof fetch !== 'function') {
+        ['Spearman', 'DistanceTiers'].forEach(name => {
+          setPlotEmptyState(
+            `plotIssue30${name}`,
+            `plotIssue30${name}Empty`,
+            'Ringkasan analisis jarak tidak dapat dimuat pada lingkungan ini.'
+          );
+        });
+        return null;
+      }
+
+      ['Spearman', 'DistanceTiers'].forEach(name => {
+        setPlotEmptyState(
+          `plotIssue30${name}`,
+          `plotIssue30${name}Empty`,
+          'Memuat visualisasi analisis jarak...'
+        );
+      });
+      ISSUE30_DISTANCE_REPORT_PROMISE = fetch('/reports/figures/issue-30/ringkasan_jarak_meter.json')
+        .then(response => {
+          if (!response.ok) throw new Error(`Ringkasan analisis jarak merespons HTTP ${response.status}.`);
+          return response.json();
+        })
+        .then(renderIssue30DistanceCharts)
+        .catch(error => {
+          console.error('Visualisasi analisis jarak gagal dimuat.', error);
+          ['Spearman', 'DistanceTiers'].forEach(name => {
+            setPlotEmptyState(
+              `plotIssue30${name}`,
+              `plotIssue30${name}Empty`,
+              'Visualisasi analisis jarak gagal dimuat. Muat ulang halaman atau periksa koneksi ke server.'
+            );
+          });
+        });
+      return ISSUE30_DISTANCE_REPORT_PROMISE;
+    }
+
     function renderTab4() {
       const rows = FILTERED_RECORDS;
       const vars = [
@@ -2454,6 +2267,27 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
           yaxis: { title: 'Tarif Bulanan Ekuivalen (Rp)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
         }), PLOTLY_CONFIG);
       }
+
+      const distanceCorrelations = buildFilteredSurveyEda(rows).distance_corr;
+      const validDistanceCorrelations = distanceCorrelations.filter(item => item.correlation !== null);
+      if (setPlotEmptyState(
+        'plotJarakTarif',
+        'plotJarakTarifEmpty',
+        validDistanceCorrelations.length ? '' : 'Tidak tersedia cukup data jarak dan tarif yang valid untuk menghitung korelasi.'
+      )) {
+        Plotly.react('plotJarakTarif', [{
+          y: validDistanceCorrelations.map(item => item.label),
+          x: validDistanceCorrelations.map(item => item.correlation),
+          type: 'bar',
+          orientation: 'h',
+          marker: { color: '#6366f1' },
+          hovertemplate: '<b>%{y}</b><br>Korelasi Spearman: %{x:.2f}<extra></extra>'
+        }], baseDarkLayout({
+          margin: { t: 20, r: 20, b: 45, l: 150 },
+          xaxis: { title: 'Korelasi Spearman', zeroline: true, zerolinecolor: '#334155' }
+        }), PLOTLY_CONFIG);
+      }
+      loadIssue30DistanceReport();
     }
 
     function runKostFinder() {
@@ -2530,7 +2364,6 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
 
     function renderTab6() {
       const rows = FILTERED_RECORDS;
-      renderInsights(rows);
       const cols = [
         { label: 'Tarif Bulanan Ekuivalen (Rp)', key: 'harga_bulanan_norm', isRp: true },
         { label: 'Luas Kamar (m)', key: 'luas_kamar_m2' },
@@ -2555,7 +2388,10 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       }).join('');
     }
 
+    let predictionRequestId = 0;
+
     async function runPredictionCalculator() {
+      const requestId = ++predictionRequestId;
       const payload = {
         algorithm: document.getElementById('predAlgo').value,
         luas_kamar_m2: Number(document.getElementById('predLuas').value || 12),
@@ -2572,12 +2408,15 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
       };
 
       const errorEl = document.getElementById('predictionError');
+      const loadingEl = document.getElementById('predictionLoading');
       errorEl.classList.add('hidden');
+      loadingEl.classList.remove('hidden');
       try {
         const res = await TobaKostApi.predict(payload);
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || `API prediksi merespons HTTP ${res.status}`);
         if (data.status === 'error') throw new Error(data.message || 'Model tidak dapat membuat prediksi.');
+        if (requestId !== predictionRequestId) return;
         updatePredictionUi(data);
         if (data.status === 'partial') {
           const selected = data.all_predictions?.[data.selected_algorithm];
@@ -2587,6 +2426,7 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
           errorEl.classList.remove('hidden');
         }
       } catch (e) {
+        if (requestId !== predictionRequestId) return;
         document.getElementById('outPredBulanan').textContent = 'Prediksi tidak tersedia';
         document.getElementById('outPredRange').textContent = '';
         document.getElementById('outPredTahunan').textContent = '';
@@ -2596,6 +2436,8 @@ let APP_PAYLOAD = {"status": "ok", "architecture": "Paket A: Python REST API + S
         errorEl.textContent = `Tidak dapat menghubungi model. Pastikan server berjalan, lalu coba lagi. Detail: ${e.message}`;
         errorEl.classList.remove('hidden');
         console.warn('Permintaan prediksi gagal.', e);
+      } finally {
+        if (requestId === predictionRequestId) loadingEl.classList.add('hidden');
       }
     }
 

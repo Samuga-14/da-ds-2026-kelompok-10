@@ -39,7 +39,7 @@ NUMERIC_FEATURES = [
 BINARY_FEATURES = [
     "is_ac", "km_dalam", "is_wifi", "parkir_mobil",
     "dapur_pribadi", "dapur_bersama",
-    "keamanan_penjaga", "keamanan_cctv",          # keamanan_cctv = "CCTV Saja"
+    "keamanan_penjaga", "keamanan_cctv",          # keamanan_cctv = kategori yang memuat "CCTV"
     "bebas_24jam", "listrik_termasuk",
     "ada_lemari", "ada_kasur", "ada_tv", "ada_meja_belajar",
     "kloset_duduk", "ada_shower", "ada_water_heater",
@@ -49,6 +49,17 @@ CATEGORICAL_FEATURES = [
     "kecamatan", "kategori_penghuni", "sumber_air_utama",
     "kapasitas_kamar", "area_tempat_makan",
 ]
+
+ORDINAL_FEATURES = ["jumlah_lantai"]
+
+# Baseline dipilih secara eksplisit agar hasil MLR tidak bergantung pada urutan alfabet.
+REFERENCE_BASELINES = {
+    "kecamatan": "Balige",
+    "kategori_penghuni": "Putra",
+    "sumber_air_utama": "Air PDAM",
+    "kapasitas_kamar": "1 orang",
+    "area_tempat_makan": "Jauh (harus menggunakan kendaraan)",
+}
 
 # Variabel kontrol skema pembayaran. Pengaruhnya besar (lihat notebook), jadi tim perlu memutuskan
 # apakah dipakai sebagai kontrol atau model dilatih hanya pada kontrak bulanan.
@@ -66,6 +77,9 @@ FEATURE_GROUPS = {
 EXCLUDED_COLUMNS = {
     "harga_sewa": "kebocoran target: harga_bulanan_norm diturunkan dari kolom ini",
     "harga_bulanan_norm": "ini target",
+    "rejection_reason": "metadata kualitas data, bukan karakteristik kos",
+    "accepted_for_analysis": "flag seleksi data, bukan karakteristik kos",
+    "model_ready": "flag kesiapan model, bukan karakteristik kos",
     "pred_rf": "hasil prediksi model (kebocoran)", "pred_ridge": "hasil prediksi model (kebocoran)",
     "pred_gb": "hasil prediksi model (kebocoran)", "pred_ols": "hasil prediksi model (kebocoran)",
     "selisih_rp": "diturunkan dari target (kebocoran)", "selisih_persen": "diturunkan dari target (kebocoran)",
@@ -92,7 +106,10 @@ def load_warehouse(db_path: str | Path) -> pd.DataFrame:
         fact = pd.read_sql("SELECT * FROM fact_sewa_kos", con)
         out = fact
         for table, key in _DIM_TABLES.items():
-            out = out.merge(pd.read_sql(f"SELECT * FROM {table}", con), on=key, how="left", validate="m:1")
+            dimension = pd.read_sql(f"SELECT * FROM {table}", con)
+            overlapping = [c for c in dimension.columns if c in out.columns and c != key]
+            dimension = dimension.drop(columns=overlapping)
+            out = out.merge(dimension, on=key, how="left", validate="m:1")
     if len(out) != len(fact):
         raise ValueError(f"Join mengubah jumlah baris: {len(fact)} -> {len(out)}")
     return out
@@ -108,8 +125,8 @@ def add_binary_flags(df: pd.DataFrame) -> pd.DataFrame:
         "parkir_mobil": lambda d: d["lahan_parkir"].str.lower().str.contains("mobil"),
         "dapur_pribadi": lambda d: d["dapur"].str.lower().eq("pribadi"),
         "dapur_bersama": lambda d: d["dapur"].str.lower().eq("bersama"),
-        "keamanan_penjaga": lambda d: d["keamanan_kos"].str.lower().str.contains("penjaga"),
-        "keamanan_cctv": lambda d: d["keamanan_kos"].str.lower().eq("cctv saja"),
+        "keamanan_penjaga": lambda d: d["keamanan_kos"].astype("string").str.strip().str.lower().str.contains("penjaga", na=False),
+        "keamanan_cctv": lambda d: d["keamanan_kos"].astype("string").str.strip().str.lower().str.contains("cctv", na=False),
         "bebas_24jam": lambda d: d["aturan_jam_malam_masuk"].str.lower().str.contains("bebas"),
         "listrik_termasuk": lambda d: d["skema_biaya_listrik"].str.lower().str.contains("termasuk"),
     }
@@ -126,6 +143,14 @@ def select_model_ready(df: pd.DataFrame) -> pd.DataFrame:
     pakai aturan: target terisi dan > 0, semua fitur lengkap."""
     if "model_ready" in df.columns:
         keep = df["model_ready"].astype(str).str.lower().isin(["1", "true", "ya", "yes"])
+        keep &= df[TARGET].gt(0)
+        required = NUMERIC_FEATURES + BINARY_FEATURES + CATEGORICAL_FEATURES + CONTRACT_FEATURES
+        missing_required = [column for column in required if column not in df.columns]
+        if missing_required:
+            raise ValueError(
+                "Kolom fitur wajib tidak tersedia: " + ", ".join(missing_required)
+            )
+        keep &= df[required].notna().all(axis=1)
     else:
         needed = [TARGET] + NUMERIC_FEATURES + CATEGORICAL_FEATURES + CONTRACT_FEATURES
         keep = df[needed].notna().all(axis=1) & (df[TARGET] > 0)
@@ -142,12 +167,37 @@ def check_no_leakage(columns) -> None:
 
 
 def build_features(df: pd.DataFrame, include_contract: bool = True, columns: list[str] | None = None) -> pd.DataFrame:
-    """Bangun matriks fitur. ``columns`` dipakai saat prediksi agar urutan kolom sama dengan saat latih."""
+    """Bangun matriks fitur; ``columns`` menetapkan skema dan urutan saat prediksi.
+
+    Jika skema training diberikan, kategori yang tidak dikenal ditolak. Kategori
+    baseline boleh tidak muncul pada batch karena direpresentasikan oleh semua nol.
+    """
     parts = [
         df[NUMERIC_FEATURES].astype(float),
         df[BINARY_FEATURES].astype(int),
-        pd.get_dummies(df[CATEGORICAL_FEATURES], drop_first=True, dtype=int),
     ]
+    categorical_parts = []
+    for col in CATEGORICAL_FEATURES:
+        values = df[col].astype("string").str.strip()
+        if values.isna().any():
+            raise ValueError(f"Kategori kosong pada fitur {col!r}")
+        baseline = REFERENCE_BASELINES[col]
+        baseline_column = f"{col}_{baseline}"
+        if columns is not None:
+            prefix = f"{col}_"
+            known_categories = {baseline}
+            known_categories.update(
+                name[len(prefix):] for name in columns if name.startswith(prefix)
+            )
+            unknown = sorted(set(values) - known_categories)
+            if unknown:
+                raise ValueError(
+                    f"Kategori tidak dikenal untuk fitur {col!r}: " + ", ".join(unknown)
+                )
+        dummies = pd.get_dummies(values, prefix=col, dtype=int)
+        dummies = dummies.drop(columns=baseline_column, errors="ignore")
+        categorical_parts.append(dummies)
+    parts.append(pd.concat(categorical_parts, axis=1))
     if include_contract:
         parts.append(df[CONTRACT_FEATURES].astype(int))
     X = pd.concat(parts, axis=1)

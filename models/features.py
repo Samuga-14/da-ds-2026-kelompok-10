@@ -40,7 +40,7 @@ def add_model_features(df):
 
     sec_col = df["keamanan_kos"].astype(str).str.lower()
     df["keamanan_penjaga"] = sec_col.str.contains("penjaga|satpam", na=False).astype(int)
-    df["keamanan_cctv"] = sec_col.isin(["cctv", "cctv saja"]).astype(int)
+    df["keamanan_cctv"] = sec_col.str.contains("cctv", na=False).astype(int)
 
     night_col = df.get("aturan_jam_malam_masuk", df.get("aturan_jam_malam", pd.Series(dtype=str))).astype(str).str.lower()
     df["bebas_24jam"] = night_col.str.contains("bebas", na=False).astype(int)
