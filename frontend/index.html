@@ -810,21 +810,22 @@
           <div class="space-y-2.5 text-sm text-slate-200">
             <label class="flex items-center space-x-2.5 cursor-pointer">
               <input type="checkbox" id="simKmDalam" class="w-4 h-4" checked onchange="recalcFairnessAndSim()" />
-              <span>Upgrade Kamar Mandi Luar ke Dalam + Shower (+Rp 135.000/bln)</span>
+              <span>Upgrade Kamar Mandi Luar ke Dalam + Shower</span>
             </label>
             <label class="flex items-center space-x-2.5 cursor-pointer">
               <input type="checkbox" id="simWifi" class="w-4 h-4" checked onchange="recalcFairnessAndSim()" />
-              <span>Pasang Layanan Wi-Fi Internet (+Rp 48.000/bln)</span>
+              <span>Pasang Layanan Wi-Fi Internet</span>
             </label>
             <label class="flex items-center space-x-2.5 cursor-pointer">
               <input type="checkbox" id="simAc" class="w-4 h-4" onchange="recalcFairnessAndSim()" />
-              <span>Pasang Pendingin Ruangan AC (+Rp 360.000/bln)</span>
+              <span>Pasang Pendingin Ruangan AC</span>
             </label>
             <label class="flex items-center space-x-2.5 cursor-pointer">
               <input type="checkbox" id="simMeja" class="w-4 h-4" onchange="recalcFairnessAndSim()" />
-              <span>Tambah Meja & Kursi Belajar + Dipan (+Rp 35.000/bln)</span>
+              <span>Tambah Meja & Kursi Belajar + Dipan</span>
             </label>
           </div>
+          <div id="simApiError" class="hidden text-sm text-rose-400" role="alert"></div>
           <div class="kpi-card">
             <div class="text-xs text-slate-400">Estimasi Tarif Baru Setelah Upgrade</div>
             <div class="text-2xl font-bold text-white mt-1" id="simNewPrice">Rp 874.471</div>
