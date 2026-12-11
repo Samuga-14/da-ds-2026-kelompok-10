@@ -23,7 +23,7 @@ sebagai performa pada data riil.
 ## Fitur dan dataset baseline (Issue #16)
 
 **Target:** `harga_bulanan_norm` (Rp/bulan; harga tahunan sudah dibagi 12).
-**Data:** hanya baris `model_ready`. **Split:** 80/20, `random_state=42` (509 baris -> 407 train / 102 test).
+**Data:** hanya baris `model_ready`. **Split:** 80/20, `random_state=42` (523 baris -> 418 train / 105 test).
 
 | Kelompok | Fitur | Alasan |
 |---|---|---|
