@@ -1,55 +1,54 @@
-# Laporan Minggu 14
+# Laporan Mingguan - Kelompok 10 - Minggu ke-14 (Finalisasi Proyek)
 
-## Topik
+**Periode:** 10/12/2026 (Finalisasi & Sinkronisasi Proyek Akhir)  
+**Status:** Hijau (Siap Review PR & Pengumpulan Akhir)
 
-Finalisasi EDA survei, laporan hasil eksplorasi, visualisasi dashboard, dan dokumentasi
-penyerahan Issue #15.
+> **Catatan historis:** Revisi awal `minggu-14.md` sempat mencatat angka snapshot lama Issue #15 (`328 raw / 312 accepted / 260 model_ready`). Seluruh angka pada laporan final di bawah ini telah diselaraskan dengan kohort aktif resmi proyek (`594 raw / 569 staging / 557 accepted / 523 model_ready`).
 
-## Issue
+## 1. Target vs capaian
 
-- #15 — Membuat EDA dan visualisasi kualitas data survey
+| Target minggu ini | Status | Bukti |
+|---|---|---|
+| Finalisasi analisis deskriptif (`#89`), korelasi & Chi-Square (`#88`), fasilitas (`#26`), & pipeline ETL tunggal (`#42`) | Selesai | Commit `9b92f70`, `1e0eea3`, `74cdfde`, `9aafbe2`, `db993e1` (`origin/develop`) |
+| Sinkronisasi pelatihan model ML, registry manifest, & verifikasi endpoint API pada warehouse aktif (523 `model_ready`) | Selesai | `python models/train_models.py`, `models/metrics_summary.json`, `models/tuning_report.json`, `models/registry/model_manifest.json`, `models/model_card.md` |
+| Penyusunan target jurnal (`paper/jurnal-target.md`) & draf naskah jurnal ilmiah (`paper/naskah-jurnal-tobakost.md`) | Selesai | `paper/jurnal-target.md` (JAIC SINTA 3), `paper/naskah-jurnal-tobakost.md` |
+| Finalisasi draf Laporan Akhir Proyek & dokumen Word (`.docx`) | Selesai | `docs/laporan-akhir-proyek.md`, `docs/laporan-akhir-proyek.docx`, grafik evaluasi `reports/figures/model_eval/` |
+| Perapihan logbook mingguan & verifikasi seluruh unit test Python dan JavaScript | Selesai | `reports/weekly/minggu-01.md`..`minggu-14.md`, `unittest` & `node` tests |
 
-## Tujuan
+## 2. Kontribusi anggota
 
-Menjawab seluruh kebutuhan EDA dengan data staging dan warehouse survei:
+| Nama | Tugas minggu ini | Tautan commit/PR/issue | Jam kerja |
+|---|---|---|---|
+| Samuel Bona Tua Hutagaol (`@Samuga-14`) | Sinkronisasi entrypoint ETL tunggal, log eksekusi kualitas data (`#42`), perbaikan `kategori_lantai` | `ba777ae`, `9aafbe2`, PR `#110` | `[rekap tim]` |
+| Epelina Oktavia Pangaribuan (`@EpelinaPangaribuan`) | Analisis statistik fasilitas (`#26`), peningkatan visualisasi dashboard, draf laporan akhir, target & naskah jurnal | `74cdfde`, `c8ba835`, `ff9c71e`, `db993e1`, `paper/` | `[rekap tim]` |
+| Intan Sonia Siregar (`@intansrg30`) | Finalisasi analisis korelasi & Chi-Square (`#88`), kesiapan health check Render | `cd8bb38`, `1e0eea3`, `9e75425`, `daa4b16`, PR `#105`, `#107` | `[rekap tim]` |
+| Novsiana Silalahi (`@NovsianaSilalahi`) | Analisis deskriptif tarif (`#89`) & visualisasi kategori penghuni/status penyewa | `9b92f70`, PR `#109` | `[rekap tim]` |
+| Esthefany Christin Sipahutar (`@esthefanysipahutar`) | Perbaikan fitur CCTV, tuning model, serta laporan MLR & analisis residual (`#18`, `#29`, `#38`) | `b8ec312`, `4947395`, PR `#103`, `#106` | `[rekap tim]` |
 
-- distribusi harga bulanan normalisasi;
-- harga berdasarkan kecamatan dan kategori penghuni;
-- distribusi luas kamar dan lantai;
-- hubungan fasilitas dengan harga;
-- hubungan jarak fasilitas dengan harga;
-- visualisasi missing, outlier, dan status data;
-- interpretasi pada setiap grafik.
+## 3. Metrik proyek terverifikasi
 
-## Pekerjaan yang Diselesaikan
+- **Dataset aktif (`SurveyKosTobaNew.csv`):** 594 baris raw $\rightarrow$ 569 baris staging (0 sel kosong) $\rightarrow$ **557 baris `accepted_for_analysis = 1`** $\rightarrow$ **523 baris `model_ready = 1`** (418 train / 105 test).
+- **Kinerja 4 model (pipeline serving 21 fitur, `models/train_models.py`):**
+  - Linear Regression (Baseline): CV MAE Rp85.849 | Test MAE Rp82.187 | RMSE Rp112.694 | MAPE 15,00% | $R^2 = 0{,}6171$.
+  - Ridge Regression (`alpha=5.0`): CV MAE Rp85.555 | Test MAE Rp82.972 | RMSE Rp113.378 | MAPE 15,06% | $R^2 = 0{,}6125$.
+  - **Random Forest Regressor (Tuned, terbaik Test MAE):** CV MAE Rp78.390 | **Test MAE Rp69.786** | **RMSE Rp103.846** | MAPE 12,52% | **$R^2 = 0{,}6749$**.
+  - Gradient Boosting Regressor (Tuned): **CV MAE Rp74.413** | Test MAE Rp70.935 | RMSE Rp105.331 | **MAPE 12,18%** | $R^2 = 0{,}6655$.
+- **Pengujian Otomatis:** Suite Python (`unittest`) dan frontend JavaScript (`node`) lulus.
 
-- Menjalankan ulang ETL survei tanpa mengubah raw data.
-- Memperbarui `notebooks/02_eda_survey.ipynb` agar mencakup seluruh tugas EDA.
-- Memastikan staging berisi 328 baris dan warehouse survei memuat 312 baris fact.
-- Menyimpan kandidat duplikasi, outlier, dan status model sebagai flag.
-- Membuat laporan tertulis pada `docs/laporan-eda.md`.
-- Menyediakan grafik EDA pada halaman dashboard Fasilitas & Keamanan.
+## 4. Progres jurnal
 
-## Temuan Utama
+| Bagian naskah | Penanggung jawab | % selesai |
+|---|---|---:|
+| Lembar jurnal target (`paper/jurnal-target.md`) | Epelina Pangaribuan | 100% |
+| Naskah lengkap artikel (`paper/naskah-jurnal-tobakost.md`: Abstrak, Pendahuluan, Metodologi, Hasil & Pembahasan, Kesimpulan, 12 Daftar Pustaka IEEE) | Epelina & tim | 95% (tinggal salin ke template `.docx` OJS JAIC & lengkapi program studi/email korespondensi) |
 
-- Median harga setara bulanan pada subset analisis adalah Rp687.500.
-- Ada 25 kandidat outlier IQR dan 30 baris terlibat duplikasi logis.
-- Ada 312 baris lolos analisis dasar dan 260 baris `model_ready`.
-- `tahun_mulai_menyewa` kosong pada seluruh baris staging karena sumber saat ini tidak menyediakan data.
-- Lantai 9 dan lantai 3 hanya masing-masing berisi satu baris sehingga belum cukup untuk generalisasi.
+## 5. Kendala & tindak lanjut tim sebelum pengumpulan akhir
 
-## Bukti Teknis
+- Melakukan review PR lintas anggota dari `develop-3` ke `develop` (dan PR checkpoint ke `main`) sesuai aturan *no self-merge*.
+- Melengkapi item non-kode pada laporan akhir: URL publik deployment Render setelah deploy aktif, tangkapan layar aplikasi, catatan uji kegunaan responden, nama program studi, dan persentase kontribusi anggota.
 
-```text
-python etl/normalize_survey.py
-python etl/run_survey_star_schema.py
-python -m unittest tests/test_normalize_survey.py -v
-```
+## 6. Rencana penutupan proyek
 
-Hasil validasi:
-
-- 328 baris raw dan staging;
-- 312 fact pada warehouse survei;
-- 260 baris model-ready;
-- 25 kandidat outlier IQR;
-- 2 test normalisasi lulus.
+| Nama | Tindakan penutupan | Target |
+|---|---|---|
+| Semua anggota | Review & merge PR final ke `develop` $\rightarrow$ `main`, lengkapi tangkapan layar & uji pengguna, serta pasang tag `v1.0-final` | Pengumpulan CP5 |

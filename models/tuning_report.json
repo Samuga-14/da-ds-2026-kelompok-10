@@ -8,26 +8,26 @@
   "models": {
     "Linear Regression (Baseline)": {
       "best_params": {},
-      "cv_mae_5fold": 85410.0,
+      "cv_mae_5fold": 85849.0,
       "test_metrics": {
-        "MAE": 82700.0,
-        "RMSE": 113856.0,
-        "MAPE": 15.05,
-        "R2": 0.6092,
-        "CV_MAE_5Fold": 85410.0
+        "MAE": 82187.0,
+        "RMSE": 112694.0,
+        "MAPE": 15.0,
+        "R2": 0.6171,
+        "CV_MAE_5Fold": 85849.0
       }
     },
     "Ridge Regression (L2 Tuned)": {
       "best_params": {
         "alpha": 5.0
       },
-      "cv_mae_5fold": 85180.0,
+      "cv_mae_5fold": 85555.0,
       "test_metrics": {
-        "MAE": 83541.0,
-        "RMSE": 114393.0,
-        "MAPE": 15.12,
-        "R2": 0.6055,
-        "CV_MAE_5Fold": 85180.0
+        "MAE": 82972.0,
+        "RMSE": 113378.0,
+        "MAPE": 15.06,
+        "R2": 0.6125,
+        "CV_MAE_5Fold": 85555.0
       }
     },
     "Random Forest Regressor (Tuned)": {
@@ -37,72 +37,72 @@
         "min_samples_split": 4,
         "n_estimators": 250
       },
-      "cv_mae_5fold": 78190.0,
+      "cv_mae_5fold": 78390.0,
       "test_metrics": {
-        "MAE": 69996.0,
-        "RMSE": 103927.0,
-        "MAPE": 12.56,
-        "R2": 0.6744,
-        "CV_MAE_5Fold": 78190.0
+        "MAE": 69786.0,
+        "RMSE": 103846.0,
+        "MAPE": 12.52,
+        "R2": 0.6749,
+        "CV_MAE_5Fold": 78390.0
       }
     },
     "Gradient Boosting / XGBoost (Tuned)": {
       "best_params": {
-        "learning_rate": 0.05,
+        "learning_rate": 0.08,
         "max_depth": 4,
         "n_estimators": 100,
         "subsample": 0.8
       },
-      "cv_mae_5fold": 74189.0,
+      "cv_mae_5fold": 74413.0,
       "test_metrics": {
-        "MAE": 71457.0,
-        "RMSE": 104369.0,
-        "MAPE": 12.27,
-        "R2": 0.6716,
-        "CV_MAE_5Fold": 74189.0
+        "MAE": 70935.0,
+        "RMSE": 105331.0,
+        "MAPE": 12.18,
+        "R2": 0.6655,
+        "CV_MAE_5Fold": 74413.0
       }
     }
   },
   "top_feature_importances_rf": [
     {
       "feature": "skor_kelengkapan_fasilitas",
-      "importance": 0.6194
+      "importance": 0.6195
     },
     {
       "feature": "luas_kamar_m2",
-      "importance": 0.1645
+      "importance": 0.1639
     },
     {
       "feature": "jarak_krusial_km",
-      "importance": 0.0358
+      "importance": 0.036
     },
     {
       "feature": "indeks_aksesibilitas_lokasi",
-      "importance": 0.0312
+      "importance": 0.0313
     },
     {
       "feature": "jarak_ke_kampus_kantor_sekolah_terdekat_km",
-      "importance": 0.0257
+      "importance": 0.0262
     },
     {
       "feature": "jarak_ke_jalan_raya_m",
-      "importance": 0.0233
+      "importance": 0.0245
     },
     {
       "feature": "is_tahunan",
-      "importance": 0.0225
+      "importance": 0.0223
     },
     {
       "feature": "jarak_ke_pasar_km",
-      "importance": 0.0198
+      "importance": 0.0193
     },
     {
       "feature": "keamanan_penjaga",
-      "importance": 0.0094
+      "importance": 0.0095
     },
     {
       "feature": "ada_tv",
-      "importance": 0.0087
+      "importance": 0.009
     }
   ]
 }
