@@ -450,7 +450,7 @@ def normalize_bathroom_type(value: str) -> str:
     return "luar"
 
 
-def normalize_survey(raw_path: Path = RAW_PATH):
+def _normalize_survey(raw_path: Path, *, for_evaluation: bool):
     df = pd.read_csv(raw_path)
     raw_count = len(df)
 
@@ -529,6 +529,9 @@ def normalize_survey(raw_path: Path = RAW_PATH):
     parsed_campus = df[campus_distance].map(parse_campus_distance)
     canonical["tujuan_utama"] = [item[0] for item in parsed_campus]
     canonical["jarak_kampus_sekolah_tempatkerja_m"] = [item[1] for item in parsed_campus]
+
+    if for_evaluation:
+        observed_status = canonical["status_penyewa"].copy()
 
     # Rule-based + Group-Mode Imputation for status_penyewa & tujuan_utama (eliminate 'Tidak Disebutkan')
     def _group_mode(series: pd.Series, invalid: str = "Tidak Disebutkan") -> str | None:
@@ -659,6 +662,10 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         "jarak_pusat_kota_m",
         "jarak_jalan_raya_m",
     ]
+    if for_evaluation:
+        observed_inputs = canonical[distance_cols_m].copy()
+        observed_inputs["status_penyewa"] = observed_status
+
     for col_m in distance_cols_m:
         global_med = canonical[col_m].median()
         canonical[col_m] = (
@@ -890,7 +897,7 @@ def normalize_survey(raw_path: Path = RAW_PATH):
     # Drop explicit non-kos entries first, then deduplicate identical kos room records (keep='first') (#87)
     dropped_non_kos_count = int(is_non_kos.sum())
     if dropped_non_kos_count > 0:
-        canonical = canonical.loc[~is_non_kos].copy().reset_index(drop=True)
+        canonical = canonical.loc[~is_non_kos].copy()
 
     dedup_key = [
         "nama_kost",
@@ -902,7 +909,7 @@ def normalize_survey(raw_path: Path = RAW_PATH):
     is_dup_kos = canonical.duplicated(subset=dedup_key, keep="first")
     dropped_kos_duplicate_count = int(is_dup_kos.sum())
     if dropped_kos_duplicate_count > 0:
-        canonical = canonical.loc[~is_dup_kos].copy().reset_index(drop=True)
+        canonical = canonical.loc[~is_dup_kos].copy()
 
     # Post-deduplication duplicate flags (0 remaining duplicates in clean staging)
     canonical["exact_duplicate"] = canonical.duplicated(keep=False).astype(int)
@@ -941,6 +948,11 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         & canonical["duplicate_logis"].eq(0)
     ).astype(int)
 
+    if for_evaluation:
+        observed_inputs = observed_inputs.loc[canonical.index].reset_index(drop=True)
+        return canonical.reset_index(drop=True), observed_inputs
+
+    canonical = canonical.reset_index(drop=True)
     STAGING_DIR.mkdir(parents=True, exist_ok=True)
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     canonical.to_csv(STAGING_PATH, index=False)
@@ -1024,6 +1036,16 @@ def normalize_survey(raw_path: Path = RAW_PATH):
     REPORT_PATH.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
     return canonical, report
+
+
+def normalize_survey(raw_path: Path = RAW_PATH):
+    """Write the staging dataset and quality report used by the existing ETL."""
+    return _normalize_survey(raw_path, for_evaluation=False)
+
+
+def read_evaluation_survey(raw_path: Path = RAW_PATH):
+    """Return canonical rows and observed inputs before dataset-wide imputation."""
+    return _normalize_survey(raw_path, for_evaluation=True)
 
 
 if __name__ == "__main__":
