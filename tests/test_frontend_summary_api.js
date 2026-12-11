@@ -150,6 +150,31 @@ test('summary success renders observation, unique-unit, mean and median KPIs', (
   );
 });
 
+test('filtered KPI values are compared against the complete survey', () => {
+  const { context, elements } = createDashboard();
+  vm.runInContext(
+    'CURRENT_DATA_SOURCE = "api";' +
+    'ALL_RECORDS = [' +
+    '{kecamatan:"Balige",kode_unit_kos:"A",harga_bulanan_norm:200000},' +
+    '{kecamatan:"Balige",kode_unit_kos:"A",harga_bulanan_norm:500000},' +
+    '{kecamatan:"Laguboti",kode_unit_kos:"B",harga_bulanan_norm:600000},' +
+    '{kecamatan:"Ajibata",kode_unit_kos:"C",harga_bulanan_norm:700000}];' +
+    'FILTERED_RECORDS = ALL_RECORDS.filter(record => record.kecamatan === "Balige");',
+    context
+  );
+  context.updateSummaryKpis(validSummary({
+    total_data: 2,
+    total_kos: 1,
+    valid_price_count: 2,
+    price_statistics: { mean: 350000, median: 350000, minimum: 200000, maximum: 500000 }
+  }));
+  assert.equal(elements.get('kpiSubDesa').textContent, '2 dari 4 observasi dalam survei');
+  assert.equal(elements.get('kpiUniqueBaseline').textContent, '1 dari 3 unit unik dalam survei');
+  assert.equal(elements.get('kpiDistrictBaseline').textContent, '1 dari 3 kecamatan dalam survei');
+  assert.equal(elements.get('kpiMedianBaseline').textContent,
+    'Median seluruh survei: Rp 550.000 (Rp 200.000 lebih rendah)');
+});
+
 test('active filters reach the summary API and failure preserves filtered local KPIs', async () => {
   const { context, elements, timers } = createDashboard();
   const filters = {

@@ -42,6 +42,8 @@
     .table-pager button:disabled { opacity: .45; cursor: not-allowed; }
     .filter-reset { color: var(--primary); font-size: .77rem; font-weight: 600; cursor: pointer; }
     .mobile-menu-btn, .sidebar-backdrop { display: none; }
+    .mobile-menu-btn svg, .collapse-btn svg { display: block; }
+    #overviewKpiGrid .kpi-benchmark { padding-top: 8px; border-top: 1px solid var(--border); }
     .plot-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
     .plot-card-header h3 { margin: 0; line-height: 1.5; }
     .plot-download { flex: 0 0 auto; border: 1px solid var(--border); background: #fff; color: #475569; border-radius: 7px; padding: 5px 8px; font-size: .7rem; font-weight: 600; cursor: pointer; }
