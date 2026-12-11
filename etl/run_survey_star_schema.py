@@ -1,8 +1,8 @@
 """
-Load normalized survey staging data (`data/staging/survey_clean_v1.csv`, 928 rows)
+Load normalized survey staging data (`data/staging/survey_clean_v1.csv`)
 into the unified Toba survey star schema warehouse:
-  - `data/tobakost_survey_warehouse.db` (canonical survey warehouse, 923 fact rows)
-  - `data/tobakost_warehouse.db` (active runtime warehouse consumed by API & ML)
+  - `data/tobakost_survey_warehouse.db` (canonical survey warehouse, active accepted rows)
+  - `data/tobakost_warehouse.db` (synchronized runtime copy consumed by API & ML)
 
 Both databases share the exact same star schema (`dim_lokasi`, `dim_spesifikasi_kamar`,
 `dim_fasilitas_aturan`, `dim_kontrak_sewa`, `fact_sewa_kos`, and `vw_mart_kos_lengkap`)
@@ -15,6 +15,10 @@ source of truth.
 
 from __future__ import annotations
 
+import argparse
+from contextlib import closing
+from datetime import datetime, timezone
+import json
 import shutil
 import sqlite3
 from pathlib import Path
@@ -27,6 +31,7 @@ BASE_DIR = Path(__file__).resolve().parents[1]
 STAGING_PATH = BASE_DIR / "data" / "staging" / "survey_clean_v1.csv"
 DB_PATH = BASE_DIR / "data" / "tobakost_survey_warehouse.db"
 ACTIVE_DB_PATH = BASE_DIR / "data" / "tobakost_warehouse.db"
+REPORT_PATH = BASE_DIR / "data" / "quality" / "survey_quality_v1.json"
 NORMALIZE_SCRIPT = BASE_DIR / "etl" / "normalize_survey.py"
 
 # Centroid coordinates for the 16 districts (kecamatan) of Toba Regency
@@ -72,10 +77,39 @@ def _assign_coordinates(df: pd.DataFrame) -> tuple[list[float], list[float]]:
     return lats, lons
 
 
-def build_survey_warehouse():
-    if not STAGING_PATH.exists():
+def _run_normalize():
+    try:
+        from etl.normalize_survey import normalize_survey
+    except ImportError:
         from normalize_survey import normalize_survey
-        normalize_survey()
+    return normalize_survey()
+
+
+def _update_quality_report_warehouse_status(fact_rows: int, model_ready_rows: int) -> None:
+    if not REPORT_PATH.exists():
+        return
+    try:
+        report = json.loads(REPORT_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return
+    etl_exec = report.setdefault("etl_execution", {"status": "ok", "steps": []})
+    etl_exec["status"] = "ok"
+    etl_exec["warehouse_updated_at_utc"] = datetime.now(timezone.utc).isoformat()
+    steps = [s for s in etl_exec.get("steps", []) if s.get("step") != "build_star_schema"]
+    steps.append({
+        "step": "build_star_schema",
+        "status": "ok",
+        "fact_rows": int(fact_rows),
+        "model_ready": int(model_ready_rows),
+        "db_path": str(DB_PATH),
+    })
+    etl_exec["steps"] = steps
+    REPORT_PATH.write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def build_survey_warehouse(refresh_staging: bool = False) -> dict:
+    if refresh_staging or not STAGING_PATH.exists():
+        _run_normalize()
 
     df = pd.read_csv(STAGING_PATH, sep=None, engine="python")
     df = df.loc[df["accepted_for_analysis"].eq(1)].copy().reset_index(drop=True)
@@ -341,7 +375,7 @@ def build_survey_warehouse():
     if DB_PATH.exists():
         DB_PATH.unlink()
 
-    with sqlite3.connect(DB_PATH) as conn:
+    with closing(sqlite3.connect(DB_PATH)) as conn:
         dim_location.to_sql("dim_lokasi", conn, index=False, if_exists="replace")
         dim_specification.to_sql("dim_spesifikasi_kamar", conn, index=False, if_exists="replace")
         dim_regulation.to_sql("dim_fasilitas_aturan", conn, index=False, if_exists="replace")
@@ -372,14 +406,35 @@ def build_survey_warehouse():
         conn.execute(view_sql)
         conn.commit()
 
-    # Synchronize active warehouse DB so API and ML read the exact same 923-row survey warehouse
+    # Synchronize active warehouse DB so API and ML read the exact same survey warehouse
     shutil.copy2(DB_PATH, ACTIVE_DB_PATH)
+    model_ready_count = int(fact_table["model_ready"].sum())
+    _update_quality_report_warehouse_status(len(fact_table), model_ready_count)
 
     print("Warehouse survey dibuat:", DB_PATH)
     print("Warehouse aktif disinkronkan:", ACTIVE_DB_PATH)
     print("Fact rows:", len(fact_table))
-    print("Model-ready rows:", int(fact_table["model_ready"].sum()))
+    print("Model-ready rows:", model_ready_count)
+    return {
+        "status": "ok",
+        "db_path": str(DB_PATH),
+        "active_db_path": str(ACTIVE_DB_PATH),
+        "fact_rows": int(len(fact_table)),
+        "model_ready": model_ready_count,
+    }
+
+
+def run_full_pipeline() -> dict:
+    """Single canonical entrypoint running survey normalization followed by star-schema warehouse build."""
+    return build_survey_warehouse(refresh_staging=True)
 
 
 if __name__ == "__main__":
-    build_survey_warehouse()
+    parser = argparse.ArgumentParser(description="Build TobaKost survey SQLite star schema warehouse.")
+    parser.add_argument(
+        "--full",
+        action="store_true",
+        help="Run survey normalization before rebuilding the star schema warehouse.",
+    )
+    args = parser.parse_args()
+    build_survey_warehouse(refresh_staging=args.full)

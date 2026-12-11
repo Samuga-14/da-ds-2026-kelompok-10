@@ -21,7 +21,7 @@ audit tindakan pembersihan logis tersedia di `data/quality/survey_quality_v1.jso
 | `klasifikasi_jarak_*` | Klasifikasi tingkat kedekatan jarak untuk 7 fasilitas/lokasi | ordinal | 4 Kelas | `Sangat Dekat (<= 500 m)`, `Dekat (501 - 1000 m)`, `Sedang (1001 - 3000 m)`, `Jauh (> 3000 m)` |
 | `luas_kamar_m2` | Luas kamar kos | rasio | Meter persegi (`m²`) | Format perkalian (`4x4`, `3,5x5`, `4*3`) dihitung otomatis ($P \times L$); input panjang 1 sisi $1,5 \le s \le 4,0$ (`3`, `4 m`) dikonversi ke $s^2$; batas valid kamar kos: $4,0 \le \text{luas} \le 36,0\text{ m}^2$ |
 | `jumlah_lantai` | Posisi lantai kamar (numerik) | ordinal | Lantai (`1`–`4`) | `bawah tanah` dipetakan ke `1`; lantai di atas `5` (mis. `9`) dipetakan ke `4` |
-| `kategori_lantai` | Kategori posisi lantai kamar | ordinal | `1`, `2`, `3`, `4 - 5` | Lantai `> 5` dikelompokkan ke dalam kategori `4 - 5` |
+| `kategori_lantai` | Kategori posisi lantai kamar | ordinal | `1`, `2`, `3`, `4` | Nilai lantai `>= 4` (mis. `9`) diseragamkan menjadi angka `4` (bebas auto-format tanggal di Excel) |
 | `jumlah_fasilitas` | Total item fasilitas kamar tidur & kamar mandi yang tersedia | rasio | Hitungan bulat (`0`–`19`) | Penjumlahan 19 indikator fasilitas kamar & kamar mandi yang bernilai `1` |
 | `periode_sewa` | Periode pembayaran sewa (`per bulan` atau `per tahun`) | nominal | Lowercase | |
 | `sewa_tahunan` | Penanda kontrak sewa tahunan (`1` = tahunan, `0` = bulanan) | biner | `0` / `1` | |

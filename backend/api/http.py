@@ -947,7 +947,12 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                 result["model_error"] = str(exc)
             if result["database"] != "connected" or result["model"] != "loaded":
                 result["status"] = "degraded"
-            self._send_json(result)
+            status_code = (
+                HTTPStatus.SERVICE_UNAVAILABLE
+                if result["status"] == "degraded"
+                else HTTPStatus.OK
+            )
+            self._send_json(result, status_code)
             return
 
         if path == "/api/capabilities":
@@ -1086,7 +1091,11 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                     "status": "ok",
                     "warehouse_records": records_count,
                     "best_algorithm": bundle["best_algorithm"],
-                    "message": "Pipeline Normalisasi Survei 928 Baris, ETL Star Schema, & Pelatihan 4 Model Regresi berhasil dijalankan ulang.",
+                    "quality_report_updated": os.path.exists(SURVEY_QUALITY_PATH),
+                    "message": (
+                        "Pipeline Normalisasi Survei, ETL Star Schema, & Pelatihan 4 Model Regresi "
+                        f"berhasil dijalankan ulang ({records_count} baris accepted)."
+                    ),
                 })
             except Exception as exc:
                 self._send_api_exception(exc)
