@@ -1,16 +1,8 @@
 """
-Load normalized survey staging data (`data/staging/survey_clean_v1.csv`)
-into the unified Toba survey star schema warehouse:
-  - `data/tobakost_survey_warehouse.db` (canonical survey warehouse, active accepted rows)
-  - `data/tobakost_warehouse.db` (synchronized runtime copy consumed by API & ML)
-
-Both databases share the exact same star schema (`dim_lokasi`, `dim_spesifikasi_kamar`,
-`dim_fasilitas_aturan`, `dim_kontrak_sewa`, `fact_sewa_kos`, and `vw_mart_kos_lengkap`)
-with both survey-native columns (e.g. `jarak_*_m`, `klasifikasi_jarak_*`, `kategori_lantai`,
-`ac`, `wifi`, `model_ready`) and API/ML compatibility columns (`ac_non_ac`, `wifi_non_wifi`,
-`jarak_ke_*_km`, `skor_kelengkapan_fasilitas`, `indeks_aksesibilitas_lokasi`, `latitude`,
-`longitude`) so that dashboard, analytics service, and ML models read from a single
-source of truth.
+Load normalized survey staging data (`data/staging/survey_clean_v1.csv`) into the canonical
+Toba survey warehouse (`data/tobakost_survey_warehouse.db`). The DDL contract in
+`warehouse/ddl/star_schema.sql` is executed explicitly, then the transformed DataFrames
+are appended to the constrained tables.
 """
 
 from __future__ import annotations
@@ -19,8 +11,9 @@ import argparse
 from contextlib import closing
 from datetime import datetime, timezone
 import json
-import shutil
+import os
 import sqlite3
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -30,9 +23,9 @@ import pandas as pd
 BASE_DIR = Path(__file__).resolve().parents[1]
 STAGING_PATH = BASE_DIR / "data" / "staging" / "survey_clean_v1.csv"
 DB_PATH = BASE_DIR / "data" / "tobakost_survey_warehouse.db"
-ACTIVE_DB_PATH = BASE_DIR / "data" / "tobakost_warehouse.db"
 REPORT_PATH = BASE_DIR / "data" / "quality" / "survey_quality_v1.json"
 NORMALIZE_SCRIPT = BASE_DIR / "etl" / "normalize_survey.py"
+DDL_PATH = BASE_DIR / "warehouse" / "ddl" / "star_schema.sql"
 
 # Centroid coordinates for the 16 districts (kecamatan) of Toba Regency
 KECAMATAN_COORDS = {
@@ -107,11 +100,145 @@ def _update_quality_report_warehouse_status(fact_rows: int, model_ready_rows: in
     REPORT_PATH.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
 
+def _validate_database(conn: sqlite3.Connection, expected_fact_rows: int) -> None:
+    integrity = conn.execute("PRAGMA integrity_check").fetchone()
+    if integrity is None or integrity[0] != "ok":
+        raise RuntimeError(f"SQLite integrity_check gagal: {integrity}")
+
+    foreign_key_errors = conn.execute("PRAGMA foreign_key_check").fetchall()
+    if foreign_key_errors:
+        raise RuntimeError(f"Foreign key check gagal: {foreign_key_errors}")
+
+    required_objects = {
+        "dim_lokasi",
+        "dim_spesifikasi_kamar",
+        "dim_fasilitas_aturan",
+        "dim_kontrak_sewa",
+        "fact_sewa_kos",
+        "vw_mart_kos_lengkap",
+    }
+    objects = {
+        row[0]
+        for row in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type IN ('table', 'view')"
+        )
+    }
+    missing = required_objects - objects
+    if missing:
+        raise RuntimeError(f"Objek warehouse tidak ditemukan: {sorted(missing)}")
+
+    fact_rows = int(conn.execute("SELECT COUNT(*) FROM fact_sewa_kos").fetchone()[0])
+    if fact_rows != expected_fact_rows:
+        raise RuntimeError(
+            f"Jumlah fact tidak sesuai: diharapkan {expected_fact_rows}, ditemukan {fact_rows}"
+        )
+
+    rejected = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM fact_sewa_kos WHERE accepted_for_analysis <> 1"
+        ).fetchone()[0]
+    )
+    if rejected:
+        raise RuntimeError(f"Fact warehouse memuat {rejected} baris bukan accepted")
+
+    null_keys = conn.execute(
+        """
+        SELECT
+            SUM(id_kost IS NULL),
+            SUM(id_lokasi IS NULL),
+            SUM(id_spesifikasi IS NULL),
+            SUM(id_aturan IS NULL),
+            SUM(id_kontrak IS NULL)
+        FROM fact_sewa_kos
+        """
+    ).fetchone()
+    if any(value not in (None, 0) for value in null_keys):
+        raise RuntimeError(f"Key fakta mengandung NULL: {null_keys}")
+
+    duplicate_id = int(
+        conn.execute(
+            "SELECT COUNT(*) - COUNT(DISTINCT id_kost) FROM fact_sewa_kos"
+        ).fetchone()[0]
+    )
+    if duplicate_id:
+        raise RuntimeError(f"Duplicate id_kost ditemukan: {duplicate_id}")
+
+    for dimension, key in (
+        ("dim_lokasi", "id_lokasi"),
+        ("dim_spesifikasi_kamar", "id_spesifikasi"),
+        ("dim_fasilitas_aturan", "id_aturan"),
+        ("dim_kontrak_sewa", "id_kontrak"),
+    ):
+        dimension_key_errors = conn.execute(
+            f"""
+            SELECT
+                SUM({key} IS NULL),
+                COUNT(*) - COUNT(DISTINCT {key})
+            FROM {dimension}
+            """
+        ).fetchone()
+        if any(value not in (None, 0) for value in dimension_key_errors):
+            raise RuntimeError(
+                f"Key dimensi {dimension} tidak valid: {dimension_key_errors}"
+            )
+
+        orphan_count = int(
+            conn.execute(
+                f"""
+                SELECT COUNT(*)
+                FROM fact_sewa_kos f
+                LEFT JOIN {dimension} d ON f.{key} = d.{key}
+                WHERE d.{key} IS NULL
+                """
+            ).fetchone()[0]
+        )
+        if orphan_count:
+            raise RuntimeError(f"Orphan {dimension}: {orphan_count}")
+
+
+def _write_database(
+    dim_location: pd.DataFrame,
+    dim_specification: pd.DataFrame,
+    dim_regulation: pd.DataFrame,
+    dim_contract: pd.DataFrame,
+    fact_table: pd.DataFrame,
+) -> None:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    ddl_sql = DDL_PATH.read_text(encoding="utf-8")
+
+    with tempfile.TemporaryDirectory(dir=DB_PATH.parent) as tmpdir:
+        tmp_db = Path(tmpdir) / "warehouse.db"
+        with closing(sqlite3.connect(tmp_db)) as conn:
+            conn.execute("PRAGMA foreign_keys = ON")
+            conn.executescript(ddl_sql)
+
+            dim_location.to_sql(
+                "dim_lokasi", conn, index=False, if_exists="append"
+            )
+            dim_specification.to_sql(
+                "dim_spesifikasi_kamar", conn, index=False, if_exists="append"
+            )
+            dim_regulation.to_sql(
+                "dim_fasilitas_aturan", conn, index=False, if_exists="append"
+            )
+            dim_contract.to_sql(
+                "dim_kontrak_sewa", conn, index=False, if_exists="append"
+            )
+            fact_table.to_sql(
+                "fact_sewa_kos", conn, index=False, if_exists="append"
+            )
+            conn.commit()
+
+            _validate_database(conn, len(fact_table))
+
+        os.replace(tmp_db, DB_PATH)
+
+
 def build_survey_warehouse(refresh_staging: bool = False) -> dict:
     if refresh_staging or not STAGING_PATH.exists():
         _run_normalize()
 
-    df = pd.read_csv(STAGING_PATH)
+    df = pd.read_csv(STAGING_PATH, sep=None, engine="python")
     df = df.loc[df["accepted_for_analysis"].eq(1)].copy().reset_index(drop=True)
     if df.empty:
         raise ValueError("Tidak ada baris staging yang lolos validasi dasar.")
@@ -371,54 +498,22 @@ def build_survey_warehouse(refresh_staging: bool = False) -> dict:
     ]
     fact_table = fact[fact_columns].copy()
 
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    if DB_PATH.exists():
-        DB_PATH.unlink()
-
-    with closing(sqlite3.connect(DB_PATH)) as conn:
-        dim_location.to_sql("dim_lokasi", conn, index=False, if_exists="replace")
-        dim_specification.to_sql("dim_spesifikasi_kamar", conn, index=False, if_exists="replace")
-        dim_regulation.to_sql("dim_fasilitas_aturan", conn, index=False, if_exists="replace")
-        dim_contract.to_sql("dim_kontrak_sewa", conn, index=False, if_exists="replace")
-        fact_table.to_sql("fact_sewa_kos", conn, index=False, if_exists="replace")
-
-        extra_loc = [c for c in location_columns if c not in fact_columns and c != "nama_kost"]
-        extra_spec = [c for c in specification_columns if c not in fact_columns]
-        extra_reg = [c for c in regulation_columns if c not in fact_columns]
-        extra_con = [c for c in contract_columns if c not in fact_columns]
-
-        select_parts = (
-            ["f.*"]
-            + [f"l.{c}" for c in extra_loc]
-            + [f"s.{c}" for c in extra_spec]
-            + [f"a.{c}" for c in extra_reg]
-            + [f"k.{c}" for c in extra_con]
-        )
-        view_sql = (
-            "CREATE VIEW vw_mart_kos_lengkap AS\nSELECT\n    "
-            + ",\n    ".join(select_parts)
-            + "\nFROM fact_sewa_kos f\n"
-            "JOIN dim_lokasi l ON f.id_lokasi = l.id_lokasi\n"
-            "JOIN dim_spesifikasi_kamar s ON f.id_spesifikasi = s.id_spesifikasi\n"
-            "JOIN dim_fasilitas_aturan a ON f.id_aturan = a.id_aturan\n"
-            "JOIN dim_kontrak_sewa k ON f.id_kontrak = k.id_kontrak"
-        )
-        conn.execute(view_sql)
-        conn.commit()
-
-    # Synchronize active warehouse DB so API and ML read the exact same survey warehouse
-    shutil.copy2(DB_PATH, ACTIVE_DB_PATH)
+    _write_database(
+        dim_location,
+        dim_specification,
+        dim_regulation,
+        dim_contract,
+        fact_table,
+    )
     model_ready_count = int(fact_table["model_ready"].sum())
     _update_quality_report_warehouse_status(len(fact_table), model_ready_count)
 
     print("Warehouse survey dibuat:", DB_PATH)
-    print("Warehouse aktif disinkronkan:", ACTIVE_DB_PATH)
     print("Fact rows:", len(fact_table))
     print("Model-ready rows:", model_ready_count)
     return {
         "status": "ok",
         "db_path": str(DB_PATH),
-        "active_db_path": str(ACTIVE_DB_PATH),
         "fact_rows": int(len(fact_table)),
         "model_ready": model_ready_count,
     }

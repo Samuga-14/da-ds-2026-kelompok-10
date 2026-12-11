@@ -176,13 +176,17 @@ def _json_safe(value):
     return value
 
 
+def _read_survey_staging_csv(path):
+    return pd.read_csv(path, sep=None, engine="python")
+
+
 def _build_survey_eda_payload():
     base_dir = Path(BASE_DIR)
     staging_path = base_dir / "data" / "staging" / "survey_clean_v1.csv"
     if not staging_path.exists():
         return None
 
-    df = pd.read_csv(staging_path)
+    df = _read_survey_staging_csv(staging_path)
     analysis = df.loc[df["accepted_for_analysis"].eq(1)].copy()
     prices = pd.to_numeric(analysis["harga_bulanan_norm"], errors="coerce").dropna()
     areas = pd.to_numeric(analysis["luas_kamar_m2"], errors="coerce").dropna()
@@ -291,8 +295,22 @@ def _read_summary_filters(query):
         ]
         resident_categories = [
             row[0] for row in conn.execute(
-                "SELECT DISTINCT kategori_penghuni FROM dim_fasilitas_aturan "
-                "WHERE kategori_penghuni IS NOT NULL ORDER BY kategori_penghuni"
+                "SELECT DISTINCT a.kategori_penghuni "
+                "FROM fact_sewa_kos AS f "
+                "JOIN dim_fasilitas_aturan AS a ON f.id_aturan = a.id_aturan "
+                "WHERE f.accepted_for_analysis = 1 "
+                "AND a.kategori_penghuni IS NOT NULL "
+                "ORDER BY a.kategori_penghuni"
+            ).fetchall()
+        ]
+        tenant_statuses = [
+            row[0] for row in conn.execute(
+                "SELECT DISTINCT a.status_penyewa "
+                "FROM fact_sewa_kos AS f "
+                "JOIN dim_fasilitas_aturan AS a ON f.id_aturan = a.id_aturan "
+                "WHERE f.accepted_for_analysis = 1 "
+                "AND a.status_penyewa IS NOT NULL "
+                "ORDER BY a.status_penyewa"
             ).fetchall()
         ]
         kos_types = [
@@ -320,6 +338,10 @@ def _read_summary_filters(query):
         "kategori_penghuni": (
             [str(value).lower() for value in resident_categories],
             resident_categories,
+        ),
+        "status_penyewa": (
+            [str(value).lower() for value in tenant_statuses],
+            tenant_statuses,
         ),
         "jenis_kos": (
             [str(value).lower() for value in kos_types],
@@ -452,7 +474,7 @@ def get_issue44_data_payload():
         raise FileNotFoundError(f"CSV sumber pada manifest tidak ditemukan: {raw_path}")
 
     raw = pd.read_csv(raw_path)
-    staging = pd.read_csv(staging_path)
+    staging = _read_survey_staging_csv(staging_path)
     required_staging_columns = {
         "accepted_for_analysis",
         "nama_kost",
@@ -727,7 +749,13 @@ def insert_new_kos_to_dw(payload):
     lok_row = cur.execute(
         "SELECT id_lokasi FROM dim_lokasi WHERE kecamatan = ? LIMIT 1", (kecamatan,)
     ).fetchone()
-    id_lokasi = lok_row[0] if lok_row else "LOK_001"
+    if lok_row is None:
+        lok_row = cur.execute(
+            "SELECT id_lokasi FROM dim_lokasi ORDER BY id_lokasi LIMIT 1"
+        ).fetchone()
+    if lok_row is None:
+        raise sqlite3.IntegrityError("Tidak ada dim_lokasi yang dapat dipakai untuk insert.")
+    id_lokasi = lok_row[0]
 
     tipe_km = "dalam" if int(payload.get("km_dalam", 1)) == 1 else "luar"
     ac_str = "ac" if int(payload.get("is_ac", 0)) == 1 else "non-ac"
@@ -735,15 +763,42 @@ def insert_new_kos_to_dw(payload):
         "SELECT id_spesifikasi FROM dim_spesifikasi_kamar WHERE tipe_kamar_mandi = ? AND ac_non_ac = ? LIMIT 1",
         (tipe_km, ac_str)
     ).fetchone()
-    id_spesifikasi = spk_row[0] if spk_row else "SPK_001"
+    if spk_row is None:
+        spk_row = cur.execute(
+            "SELECT id_spesifikasi FROM dim_spesifikasi_kamar ORDER BY id_spesifikasi LIMIT 1"
+        ).fetchone()
+    if spk_row is None:
+        raise sqlite3.IntegrityError("Tidak ada dim_spesifikasi_kamar yang dapat dipakai untuk insert.")
+    id_spesifikasi = spk_row[0]
 
     wifi_str = "wifi" if int(payload.get("is_wifi", 1)) == 1 else "non-wifi"
     atr_row = cur.execute(
         "SELECT id_aturan FROM dim_fasilitas_aturan WHERE wifi_non_wifi = ? LIMIT 1", (wifi_str,)
     ).fetchone()
-    id_aturan = atr_row[0] if atr_row else "ATR_001"
+    if atr_row is None:
+        atr_row = cur.execute(
+            "SELECT id_aturan FROM dim_fasilitas_aturan ORDER BY id_aturan LIMIT 1"
+        ).fetchone()
+    if atr_row is None:
+        raise sqlite3.IntegrityError("Tidak ada dim_fasilitas_aturan yang dapat dipakai untuk insert.")
+    id_aturan = atr_row[0]
 
-    id_kontrak = "KTK_01"
+    kontrak_row = cur.execute(
+        """
+        SELECT id_kontrak
+        FROM dim_kontrak_sewa
+        WHERE sewa_tahunan = 0
+        ORDER BY id_kontrak
+        LIMIT 1
+        """
+    ).fetchone()
+    if kontrak_row is None:
+        kontrak_row = cur.execute(
+            "SELECT id_kontrak FROM dim_kontrak_sewa ORDER BY id_kontrak LIMIT 1"
+        ).fetchone()
+    if kontrak_row is None:
+        raise sqlite3.IntegrityError("Tidak ada dim_kontrak_sewa yang dapat dipakai untuk insert.")
+    id_kontrak = kontrak_row[0]
     harga_bulanan = int(payload.get("harga_bulanan_norm", 700000))
     jarak_kampus = float(payload.get("jarak_ke_kampus_kantor_sekolah_terdekat_km", 0.8))
     jarak_pasar = float(payload.get("jarak_ke_pasar_km", 1.0))
@@ -888,6 +943,10 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
             "/frontend/js/app.js": (
                 os.path.join(BASE_DIR, "frontend", "js", "app.js"),
                 "text/javascript; charset=utf-8",
+            ),
+            "/frontend/data/toba-kecamatan.geojson": (
+                os.path.join(BASE_DIR, "frontend", "data", "toba-kecamatan.geojson"),
+                "application/geo+json; charset=utf-8",
             ),
             "/reports/figures/issue-30/ringkasan_jarak_meter.json": (
                 os.path.join(

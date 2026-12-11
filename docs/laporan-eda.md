@@ -9,7 +9,7 @@ telah dinormalisasi ada di staging dan warehouse. Snapshot staging/warehouse his
 | Lapisan | Baris | Keterangan |
 |---|---:|---|
 | Raw `SurveyKosTobaNew.csv` | 594 | 35 kolom; tidak diubah oleh analisis |
-| Staging `survey_clean_v1.csv` | 569 | 109 kolom; tidak ada sel kosong |
+| Staging `survey_clean_v1.csv` | 569 | 109 kolom; 557 sel kosong, semuanya `rejection_reason` pada accepted |
 | Accepted (`accepted_for_analysis = 1`) | 557 | Satu kohort analisis untuk semua hasil di bawah |
 | Rejected (`accepted_for_analysis = 0`) | 12 | Memiliki alasan penolakan pada staging |
 | Warehouse `fact_sewa_kos` | 557 | Seluruh baris fact berstatus accepted |
@@ -17,6 +17,8 @@ telah dinormalisasi ada di staging dan warehouse. Snapshot staging/warehouse his
 
 Pipeline menstandarkan nama, membuang 1 baris entitas non-kos dan 24 baris kos duplikat sebelum
 menghasilkan 569 baris staging. Pada staging akhir tidak ada duplikasi exact maupun logis.
+Blank `rejection_reason` pada 557 baris accepted berarti tidak ada alasan penolakan dan bukan
+missing yang tidak dijelaskan.
 Sebanyak 12 baris ditolak oleh aturan domain; alasan baris dapat mencakup lebih dari satu kondisi.
 Harga tahunan dinyatakan sebagai ekuivalen bulanan pada `harga_bulanan_norm`. Statistik deskriptif
 tidak menghapus 27 baris yang ditandai sebagai kandidat anomali IQR; nilai tersebut tetap bagian
@@ -156,6 +158,71 @@ Perbandingan deskriptif median tarif pada sebagian variabel fasilitas:
 | Keamanan | Penjaga/Satpam | 77 | 775.000 |
 | Keamanan | CCTV | 163 | 666.667 |
 | Keamanan | Tidak Ada | 249 | 575.000 |
+
+### Uji statistik jumlah dan jenis fasilitas kamar
+
+Analisis menggunakan 557 baris `accepted_for_analysis = 1`. Pemeriksaan menemukan 0 nilai kosong,
+0 nilai tidak valid, dan 0 ketidaksesuaian antara `jumlah_fasilitas` dan jumlah indikatornya.
+Sebanyak 19 indikator fasilitas kamar/kamar mandi membentuk `jumlah_fasilitas`; Wi-Fi diuji
+terpisah karena tersedia sebagai fitur fasilitas, tetapi tidak termasuk dalam hitungan 19 indikator.
+Harga yang dibandingkan adalah `harga_bulanan_norm` dalam Rp/bulan.
+
+Korelasi Spearman antara jumlah fasilitas dan harga menghasilkan **ρ = 0,6361, p = 1,70 × 10⁻⁶⁴,
+n = 557**. Hubungannya positif, kuat, dan signifikan secara statistik pada α = 0,05: kos dengan
+jumlah fasilitas lebih banyak cenderung memiliki tarif bulanan lebih tinggi pada sampel ini.
+Korelasi menunjukkan asosiasi peringkat, bukan bahwa penambahan fasilitas menyebabkan kenaikan
+harga.
+
+Setiap fasilitas dibandingkan antara kelompok ada dan tidak ada memakai uji Mann-Whitney U dua sisi.
+Karena ada 20 pengujian, nilai p dikoreksi dengan prosedur Benjamini-Hochberg (BH); signifikansi
+ditentukan dari q-BH < 0,05. Kolom `Δ median` adalah median kelompok ada dikurangi median kelompok
+tidak ada. Nilai U dihitung dengan kelompok fasilitas ada sebagai kelompok pertama.
+Ukuran efek rank-biserial positif berarti peringkat harga pada kelompok ada cenderung lebih tinggi;
+besarannya menunjukkan arah/kekuatan perbedaan peringkat, bukan selisih rupiah.
+
+| Fasilitas | n ada/tidak | Median ada (Rp) | Median tidak (Rp) | Δ median (Rp) | Rank-biserial | U | p | q-BH |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Pemanas air | 21/536 | 1.350.000 | 666.667 | +683.333 | +0,981 | 11.149 | 2,2e-14 | 4,4e-14 |
+| AC | 32/525 | 1.204.167 | 650.000 | +554.167 | +0,932 | 16.232,5 | 7,4e-19 | 2,5e-18 |
+| Shower | 126/431 | 850.000 | 625.000 | +225.000 | +0,775 | 48.201,5 | 4,1e-40 | 4,1e-39 |
+| Wi-Fi | 389/168 | 725.000 | 525.000 | +200.000 | +0,707 | 55.775,5 | 3,8e-40 | 4,1e-39 |
+| Televisi | 45/512 | 975.000 | 650.000 | +325.000 | +0,666 | 19.187 | 1,2e-13 | 2,2e-13 |
+| Kamar mandi dalam | 490/67 | 700.000 | 500.000 | +200.000 | +0,657 | 27.196 | 2,5e-18 | 7,1e-18 |
+| Dipan | 379/178 | 725.000 | 550.000 | +175.000 | +0,559 | 52.586,5 | 1,7e-26 | 1,1e-25 |
+| Lemari | 461/96 | 700.000 | 500.000 | +200.000 | +0,501 | 33.204,5 | 1,1e-14 | 2,4e-14 |
+| Kulkas pribadi | 21/536 | 1.050.000 | 675.000 | +375.000 | +0,498 | 8.428 | 1,1e-4 | 1,2e-4 |
+| Kloset duduk | 106/451 | 818.750 | 650.000 | +168.750 | +0,497 | 35.786,5 | 1,5e-15 | 3,7e-15 |
+| Kasur | 513/44 | 675.000 | 462.500 | +212.500 | +0,492 | 16.840 | 5,8e-8 | 8,4e-8 |
+| Cermin | 242/315 | 750.000 | 600.000 | +150.000 | +0,490 | 56.790 | 3,2e-23 | 1,6e-22 |
+| Rak sepatu | 182/375 | 775.000 | 625.000 | +150.000 | +0,467 | 50.045 | 3,7e-19 | 1,5e-18 |
+| Bak mandi | 466/91 | 650.000 | 750.000 | -100.000 | -0,313 | 14.566 | 2,2e-6 | 2,8e-6 |
+| Gantungan baju | 260/297 | 725.000 | 625.000 | +100.000 | +0,310 | 50.569 | 2,7e-10 | 4,5e-10 |
+| Meja belajar | 419/138 | 700.000 | 600.000 | +100.000 | +0,307 | 37.796,5 | 5,8e-8 | 8,4e-8 |
+| Gorden | 394/163 | 700.000 | 600.000 | +100.000 | +0,285 | 41.275 | 1,1e-7 | 1,5e-7 |
+| Ventilasi | 459/98 | 687.500 | 600.000 | +87.500 | +0,284 | 28.877 | 9,9e-6 | 1,2e-5 |
+| Gayung | 493/64 | 666.667 | 704.167 | -37.500 | -0,220 | 12.305 | 0,0041 | 0,0041 |
+| Kloset jongkok | 214/343 | 625.000 | 700.000 | -75.000 | -0,190 | 29.714,5 | 1,5e-4 | 1,6e-4 |
+
+Semua **20 dari 20** perbandingan tetap signifikan setelah koreksi BH. Efek rank-biserial paling
+kuat terlihat pada pemanas air (0,981); selisih median absolut terbesarnya juga pada pemanas air,
+sekitar Rp683.333/bulan. Perbandingan AC menunjukkan median Rp1.204.167 saat tersedia dan
+Rp650.000 saat tidak tersedia (selisih Rp554.167/bulan). Wi-Fi dan kamar mandi dalam masing-masing
+memiliki selisih median Rp200.000/bulan. Sebaliknya, median kelompok dengan bak mandi, gayung, dan
+kloset jongkok lebih rendah. Uji Mann-Whitney membandingkan peringkat/distribusi kelompok; median
+di tabel adalah ringkasan deskriptif dan bukan ukuran tunggal yang diuji secara langsung.
+
+Temuan ini menggambarkan bahwa pada survei kos Kabupaten Toba, jumlah fasilitas yang lebih banyak
+serta beberapa fasilitas tertentu berasosiasi dengan tarif yang lebih tinggi. Perbedaan tidak
+membuktikan fasilitas tersebut menyebabkan tarif naik atau turun: analisis satu per satu ini tidak
+mengendalikan luas kamar, kecamatan, periode sewa, maupun kombinasi fasilitas lain. Kelompok
+pemanas air, kulkas pribadi, dan AC juga relatif kecil (masing-masing n ada 21, 21, dan 32), sehingga
+estimasi kelompok tersebut perlu dibaca dengan hati-hati.
+
+Visualisasi gabungan tersedia di
+[`reports/figures/why-happened/01_pengaruh_fasilitas_kamar.png`](../reports/figures/why-happened/01_pengaruh_fasilitas_kamar.png);
+hasil lengkap dan dapat direproduksi disimpan di
+[`reports/figures/why-happened/01_pengaruh_fasilitas_kamar.json`](../reports/figures/why-happened/01_pengaruh_fasilitas_kamar.json).
+Jalankan `python reports/analisis_pengaruh_fasilitas.py` untuk mengulang analisis.
 
 Korelasi peringkat Spearman harga dengan jarak menunjukkan hubungan yang bervariasi dan umumnya
 lemah:
