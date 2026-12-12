@@ -1,0 +1,25 @@
+{
+  "model": "Linear Regression (Baseline)",
+  "privacy_mode": "aggregate_public",
+  "n_test": 105,
+  "bin_count": 10,
+  "min_bin_size": 10,
+  "coarsen_rp_step": 5000,
+  "mae_rp": 74556.66,
+  "rmse_rp": 91986.5,
+  "mean_residual_rp": 10000.0,
+  "std_residual_rp": 90000.0,
+  "positive_bin_count": 6,
+  "negative_bin_count": 4,
+  "highest_positive_bin": {
+    "bin_label": "Kelompok 8 (n=10)",
+    "residual_mean_rp": 70000.0,
+    "abs_error_mean_rp": 90000.0
+  },
+  "lowest_negative_bin": {
+    "bin_label": "Kelompok 10 (n=10)",
+    "residual_mean_rp": -50000.0,
+    "abs_error_mean_rp": 65000.0
+  },
+  "privacy_note": "Public output contains only k-anonymous aggregate bins (n >= 10, rounded to Rp5.000). No individual scatter points, individual extreme rows, or single-observation min/max extrema are published (Policy #42)."
+}
