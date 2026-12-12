@@ -23,7 +23,7 @@ class FairPriceAndSimulationTests(unittest.TestCase):
             "Linear Regression (Baseline)": self.model,
             "Ridge Regression (L2 Tuned)": self.model,
             "Random Forest Regressor (Tuned)": self.model,
-            "Gradient Boosting / XGBoost (Tuned)": self.model,
+            "Gradient Boosting (Tuned)": self.model,
         }
 
     def test_classify_fair_price_categories(self):

@@ -374,7 +374,7 @@ def enrich_price_analysis(df, models, threshold_pct: float = FAIR_PRICE_THRESHOL
         models["Ridge Regression (L2 Tuned)"].predict(df[FEATURE_COLS])
     ).astype(int)
     df["pred_gb"] = np.round(
-        models["Gradient Boosting / XGBoost (Tuned)"].predict(df[FEATURE_COLS])
+        models["Gradient Boosting (Tuned)"].predict(df[FEATURE_COLS])
     ).astype(int)
     df["pred_ols"] = np.round(
         models["Linear Regression (Baseline)"].predict(df[FEATURE_COLS])
