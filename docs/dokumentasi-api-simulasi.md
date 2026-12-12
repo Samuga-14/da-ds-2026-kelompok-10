@@ -6,6 +6,8 @@ Dokumentasi ini menjelaskan penggunaan API Machine Learning pada aplikasi TobaKo
 
 API menggunakan metode HTTP POST dengan format request dan response JSON.
 
+[Kebijakan #22](klasifikasi-harga-wajar.md) menetapkan model manifest sebagai referensi kewajaran standar dan ±6% sebagai toleransi operasional. Dokumentasi kontrak di bawah menggambarkan API yang tersedia pada baseline audit. Penyelarasan referensi model, kategori, warna, dan alasan di API/UI dilacak di #28, #33, #39, dan #45.
+
 ## 2. Endpoint API
 
 | Endpoint | Method | Fungsi |
