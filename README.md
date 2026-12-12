@@ -36,11 +36,12 @@ da-ds-2026-kelompok-10/
 ├── etl/
 │   └── run_etl_star_schema.py             # Pipeline ETL otomatis (CSV Google Form -> SQLite Star Schema)
 └── models/
-    ├── artifacts/                          # Artifact model hasil training
-    └── registry/                           # Manifest versi model dan dataset
-    ├── train_models.py                    # Skrip pelatihan & evaluasi 4 algoritma regresi Machine Learning
-    ├── best_rf_model.pkl                  # Generated lokal oleh training (tidak di-commit)
-    └── metrics_summary.json               # Ringkasan metrik R2, MAE, RMSE, dan MAPE pada Test Set
+    ├── artifacts/                          # Folder artefak rilis per versi (releases/<release_id>/, tidak di-commit)
+    ├── registry/                           # Manifest penunjuk rilis aktif (model_manifest.json, tidak di-commit)
+    ├── train_models.py                     # Entrypoint pelatihan & publikasi rilis grouped 5-fold CV
+    ├── train_grouped_candidate.py          # Pelatihan & evaluasi 4 algoritma pada grouped split (418 train / 105 holdout)
+    ├── grouped_release.py                  # Validasi integritas SHA-256 & publikasi atomik per versi
+    └── tuning_report.json                  # Ringkasan tuning & metrik CV/holdout rilis terbaru
 ```
 
 Dokumen koordinasi:
@@ -185,4 +186,4 @@ Model `.pkl` terikat pada versi scikit-learn yang membuatnya. Jika health check 
 python models/train_models.py
 ```
 
-Server tidak melatih ulang model diam-diam saat startup. Endpoint prediksi menggunakan semua model yang benar-benar tersimpan dalam bundle dan memilih model terbaik berdasarkan MAE pada test set.
+Server tidak melatih ulang model diam-diam saat startup. Endpoint prediksi menggunakan seluruh model yang tersimpan pada rilis aktif yang ditunjuk `models/registry/model_manifest.json`, dengan model utama dipilih berdasarkan **mean 5-fold CV MAE terendah pada data latih grouped split** (bukan berdasarkan MAE test set). Ringkasan hasil grouped 523 terbaru dan sensitivitas 544 tersedia di `reports/experiments/issue-112/README.md`.

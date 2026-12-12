@@ -3,21 +3,23 @@
 ## Status
 
 Model aktif menggunakan empat algoritma regresi yang dilatih menggunakan data
-model-ready dari Data Warehouse Survei Kabupaten Toba. Evaluasi menggunakan
-pembagian data training dan testing sebesar 80:20 dengan random_state=42.
-Metrik performa yang dicantumkan merupakan hasil evaluasi pada test set,
-bukan jaminan performa untuk seluruh pasar kos di Kabupaten Toba.
+model-ready dari Data Warehouse Survei Kabupaten Toba dengan grouped split per
+properti (`data/split_ids_ablation.csv`: 418 data latih 5-fold CV dan 105 data
+uji holdout; lihat `reports/experiments/issue-112/README.md` untuk ringkasan
+lengkap kohort primer 523 dan sensitivitas 544). Metrik performa yang dicantumkan
+merupakan hasil evaluasi pada holdout set, bukan jaminan performa untuk seluruh
+pasar kos di Kabupaten Toba.
 
 ## Ringkasan
 
 Target prediksi: `harga_bulanan_norm` (tarif sewa kos bulanan ekuivalen dalam Rupiah).
 - Algoritma: Linear Regression, Ridge Regression, Random Forest, dan Gradient Boosting.
 - Dataset: 523 observasi model-ready dari Data Warehouse Survei Kabupaten Toba.
-- Pembagian data: 418 data training dan 105 data testing (80:20, `random_state=42`).
-- Cross-validation: 5-Fold dengan `random_state=42`.
+- Pembagian data: 418 data training dan 105 data holdout uji (grouped split per properti pada `data/split_ids_ablation.csv`).
+- Cross-validation: 5-Fold GroupKFold pada data latih.
 - Jumlah fitur: 21 fitur prediktor.
-- Algoritma terbaik berdasarkan MAE test set: Random Forest Regressor (Tuned).
-- Artifact model: `models/best_rf_model.pkl`.
+- Algoritma terbaik berdasarkan mean 5-fold training CV MAE: `Gradient Boosting (Tuned)`.
+- Artifact model: rilis berversi di `models/artifacts/releases/<release_id>/best_rf_model.pkl` (ditunjuk oleh `models/registry/model_manifest.json`).
 - Feature engineering: `models/features.py`.
 - Metrik evaluasi: `models/metrics_summary.json`.
 - Laporan tuning: `models/tuning_report.json`.
@@ -80,4 +82,4 @@ Kategori kewajaran harga ditentukan menggunakan ambang 6%:
 
 Kategori tersebut menunjukkan perbandingan harga aktual terhadap estimasi model, bukan bukti mutlak bahwa harga kos murah atau mahal di pasar. Interpretasi hasil tetap bergantung pada kualitas data, karakteristik kos, dan kemampuan model dalam memperkirakan tarif sewa.
 
-**Perbedaan dengan kalkulator API:** analitik dashboard menggunakan prediksi Random Forest (`pred_rf`) untuk menentukan label kewajaran harga, sedangkan kalkulator API menggunakan model terpilih berdasarkan MAE pada test set. Oleh karena itu, label kewajaran harga pada analitik dashboard tidak selalu sama dengan hasil atau rentang estimasi kalkulator API.
+**Perbedaan dengan kalkulator API:** analitik dashboard menggunakan prediksi Random Forest (`pred_rf`) untuk menentukan label kewajaran harga, sedangkan kalkulator API menggunakan model terpilih berdasarkan mean 5-fold training CV MAE pada grouped split (`Gradient Boosting (Tuned)`). Oleh karena itu, label kewajaran harga pada analitik dashboard tidak selalu sama dengan hasil atau rentang estimasi kalkulator API.

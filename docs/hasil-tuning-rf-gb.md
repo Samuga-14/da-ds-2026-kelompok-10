@@ -1,9 +1,13 @@
-# Hasil Hyperparameter Tuning (5-Fold CV) Random Forest & Gradient Boosting (Issue #36 / #18-B)
+# Hasil Hyperparameter Tuning (5-Fold CV) Random Forest & Gradient Boosting (Issue #36 / #18-B — Arsip Historis 509 Data)
 
-- **Sumber Data:** `data/tobakost_survey_warehouse.db` (`vw_mart_kos_lengkap`, subset `model_ready = 1`)
-- **Ukuran Dataset:** **509 baris** (`407 train` / `102 test`, rasio 80:20, `random_state=42` — tersimpan di `data/split_ids.csv`)
-- **Skrip Reproducible:** `models/train_models.py`
-- **Artefak Output:** `models/best_rf_model.pkl`, `models/metrics_summary.json`, `models/tuning_report.json`, `models/registry/model_manifest.json`
+> **Status: Arsip Historis (Kohort 509, Random Split 80:20).**
+> Dokumen ini menyimpan hasil eksperimen historis CP3 pada **509 baris** dengan random split (`data/split_ids.csv`) dan **bukan** acuan model produksi aktif.
+> Untuk hasil pelatihan produksi terbaru pada **kohort grouped 523** (`418 train / 105 holdout`, `data/split_ids_ablation.csv`, seleksi berdasarkan **5-fold training CV MAE** dengan pemenang **`Gradient Boosting (Tuned)`**, serta laporan sensitivitas 544 terpisah), lihat **[`reports/experiments/issue-112/README.md`](../reports/experiments/issue-112/README.md)** dan **[`models/tuning_report.json`](../models/tuning_report.json)**.
+
+- **Sumber Data (Historis):** `data/tobakost_survey_warehouse.db` (`vw_mart_kos_lengkap`, subset historis `model_ready = 1`)
+- **Ukuran Dataset (Historis):** **509 baris** (`407 train` / `102 test`, rasio 80:20, `random_state=42` — tersimpan di `data/split_ids.csv`)
+- **Skrip Reproducible Aktif:** `models/train_models.py` (mendelegasikan ke `models/grouped_release.py` dan `models/train_grouped_candidate.py`)
+- **Artefak Output Rilis Aktif:** `models/artifacts/releases/<release_id>/` yang ditunjuk secara atomik oleh `models/registry/model_manifest.json`, serta ringkasan tracked di `models/tuning_report.json`
 
 ---
 

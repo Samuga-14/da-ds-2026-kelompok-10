@@ -1,6 +1,8 @@
 """Reviewed production bridge for #112. Install only after API labels/tests are migrated.
 Explicit --publish required. Stop local server first. Preserve historical CSV split.
-No network, no git operations; manifest published last, individual files atomic.
+No network, no git operations; writes each release into an immutable versioned folder
+under models/artifacts/releases/<release_id>/ and switches models/registry/model_manifest.json
+atomically last so any failed publish keeps the previously active model intact.
 """
 import argparse
 import json
@@ -15,6 +17,62 @@ import sklearn
 from models.features import FEATURE_COLS
 from models.holdout_payload import load_holdout_payload
 from models.train_grouped_candidate import GB, OLS, RF, RIDGE, ROOT, metrics, run, sha256
+
+RELEASE_ARTIFACTS = (
+    ("best_rf_model.pkl", "artifact_sha256", "model_artifact"),
+    ("metrics_summary.json", "metrics_sha256", "metrics_artifact"),
+    ("tuning_report.json", "tuning_sha256", "tuning_artifact"),
+    ("holdout_predictions.csv", "holdout_sha256", "holdout_artifact"),
+)
+
+
+def _write_json_atomic(dest, payload):
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(prefix=".manifest-", suffix=".tmp", dir=dest.parent)
+    temp_path = Path(temp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, indent=2, allow_nan=False)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp_path, dest)
+    finally:
+        temp_path.unlink(missing_ok=True)
+
+
+def _copy_file_atomic(src, dest):
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(prefix=".artifact-", suffix=".tmp", dir=dest.parent)
+    temp_path = Path(temp_name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            with Path(src).open("rb") as source:
+                shutil.copyfileobj(source, handle)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp_path, dest)
+    finally:
+        temp_path.unlink(missing_ok=True)
+
+
+def _build_release_id(manifest, releases_root):
+    rows = manifest.get("model_ready_rows", "unknown")
+    short_hash = str(manifest["artifact_sha256"])[:12]
+    base_id = f"grouped-{rows}-{short_hash}"
+    candidate_id = base_id
+    suffix = 2
+    while (Path(releases_root) / candidate_id).exists():
+        candidate_id = f"{base_id}-v{suffix}"
+        suffix += 1
+    return candidate_id
+
+
+def _copy_release_artifact(src, dest, expected_sha256):
+    shutil.copyfile(src, dest)
+    if sha256(dest) != expected_sha256:
+        raise IOError(f"Copied artifact hash mismatch: {dest.name}")
 
 
 def validate_candidate(candidate):
@@ -35,12 +93,7 @@ def validate_candidate(candidate):
         or manifest["sklearn_version"] != sklearn.__version__
     ):
         raise ValueError("Manifest not compatible")
-    for file_name, key in [
-        ("best_rf_model.pkl", "artifact_sha256"),
-        ("metrics_summary.json", "metrics_sha256"),
-        ("tuning_report.json", "tuning_sha256"),
-        ("holdout_predictions.csv", "holdout_sha256"),
-    ]:
+    for file_name, key, _ in RELEASE_ARTIFACTS:
         if sha256(candidate / file_name) != manifest.get(key):
             raise ValueError(f"Hash mismatch: {file_name}")
     from etl.normalize_survey import RAW_PATH
@@ -70,31 +123,71 @@ def validate_candidate(candidate):
     return manifest
 
 
-def publish(candidate):
+def publish(candidate, *, root=ROOT, release_id=None):
     candidate = Path(candidate)
-    validate_candidate(candidate)
-    paths = {
-        "best_rf_model.pkl": "models/best_rf_model.pkl",
-        "metrics_summary.json": "models/metrics_summary.json",
-        "tuning_report.json": "models/tuning_report.json",
-        "holdout_predictions.csv": "models/artifacts/holdout_predictions.csv",
-        "model_manifest.json": "models/registry/model_manifest.json",
-    }
-    for name, rel in paths.items():
-        dest = ROOT / rel
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as f:
-            temp = Path(f.name)
-        try:
-            shutil.copyfile(candidate / name, temp)
-            os.replace(temp, dest)
-        finally:
-            temp.unlink(missing_ok=True)
-    print("Published reviewed primary artifacts. Restart backend and run integration tests.")
+    root = Path(root)
+    manifest = validate_candidate(candidate)
+
+    releases_root = root / "models" / "artifacts" / "releases"
+    releases_root.mkdir(parents=True, exist_ok=True)
+    version_id = release_id or _build_release_id(manifest, releases_root)
+    if (
+        not version_id
+        or "/" in version_id
+        or "\\" in version_id
+        or version_id in {".", ".."}
+    ):
+        raise ValueError("Invalid release_id")
+    release_dir = releases_root / version_id
+    if release_dir.exists():
+        raise FileExistsError(f"Release folder already exists: {release_dir}")
+
+    staging_dir = Path(
+        tempfile.mkdtemp(prefix=f".staging-{version_id}-", dir=releases_root)
+    )
+    manifest_dest = root / "models" / "registry" / "model_manifest.json"
+    promoted = False
+    activated = False
+    try:
+        published_manifest = dict(manifest)
+        published_manifest["release_id"] = version_id
+        for file_name, hash_key, manifest_key in RELEASE_ARTIFACTS:
+            _copy_release_artifact(
+                candidate / file_name,
+                staging_dir / file_name,
+                manifest[hash_key],
+            )
+            published_manifest[manifest_key] = (
+                f"models/artifacts/releases/{version_id}/{file_name}"
+            )
+
+        os.replace(staging_dir, release_dir)
+        promoted = True
+
+        # Single atomic manifest switch activates the new versioned release.
+        _write_json_atomic(manifest_dest, published_manifest)
+        activated = True
+    except Exception:
+        if staging_dir.exists():
+            shutil.rmtree(staging_dir, ignore_errors=True)
+        if promoted and not activated and release_dir.exists():
+            shutil.rmtree(release_dir, ignore_errors=True)
+        raise
+
+    # Mirror summary JSON for tracked reporting after active manifest has switched.
+    _copy_file_atomic(
+        release_dir / "tuning_report.json",
+        root / "models" / "tuning_report.json",
+    )
+    print(
+        f"Published reviewed primary artifacts to release '{version_id}'. "
+        "Restart backend and run integration tests."
+    )
+    return published_manifest
 
 
 def train_and_publish():
-    """Canonical grouped training + validation + atomic publish entrypoint."""
+    """Canonical grouped training + validation + atomic versioned publish entrypoint."""
     with tempfile.TemporaryDirectory(prefix="tobakost-grouped-") as tmp:
         out = Path(tmp) / "candidate"
         run(ROOT / "data/split_ids_ablation.csv", out)
