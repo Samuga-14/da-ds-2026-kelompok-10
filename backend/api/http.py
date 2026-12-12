@@ -42,6 +42,14 @@ from services.analytics_service import (
     simulate_facility_upgrades,
 )
 from services.database import connect, connection, ensure_readable_object, validate
+from services.public_disclosure import (
+    MIN_PUBLIC_GROUP,
+    merge_histogram_bins,
+    public_distance_report,
+    public_storytelling,
+    rounded_price,
+    visible_group_keys,
+)
 from server_config import (
     BASE_DIR,
     DB_PATH,
@@ -62,6 +70,7 @@ MODEL_DIR = os.path.join(BASE_DIR, "models")
 REGISTRY_MANIFEST_PATH = os.path.join(MODEL_DIR, "registry", "model_manifest.json")
 GROUPED_SPLIT_PATH = os.path.join(BASE_DIR, "data", "split_ids_ablation.csv")
 MANIFEST_REQUIRED_KEYS = ("model_artifact", "features", "best_algorithm", "sklearn_version")
+DISTANCE_REPORT_URL = "/reports/figures/issue-30/ringkasan_jarak_meter.json"
 _PUBLIC_ID_SALT = secrets.token_hex(16)
 _PUBLIC_ANALYTICS_RECORD_COLUMNS = frozenset({
     "ac",
@@ -470,10 +479,11 @@ def _build_survey_eda_payload(*, include_private=False):
             .reset_index()
             .sort_values("median")
         )
+        visible = visible_group_keys(result["count"], len(prices))
         items = []
         for _, row in result.iterrows():
             cnt = int(row["count"])
-            if not include_private and cnt < 5:
+            if not include_private and row.name not in visible:
                 continue
             med = float(row["median"])
             items.append(
@@ -504,12 +514,19 @@ def _build_survey_eda_payload(*, include_private=False):
         if include_private
         else np.histogram(areas, bins=12, range=(area_min, area_max))
     )
+    price_counts, price_edges = (values.tolist() for values in hist_prices)
+    area_counts, area_edges = (values.tolist() for values in hist_areas)
+    if not include_private:
+        price_counts, price_edges = merge_histogram_bins(price_counts, price_edges)
+        area_counts, area_edges = merge_histogram_bins(area_counts, area_edges)
 
     def _facility_stat(mask):
         subset = pd.to_numeric(
             analysis.loc[mask, "harga_bulanan_norm"], errors="coerce"
         ).dropna()
         if subset.empty:
+            return {"median": None, "count": 0}
+        if not include_private and min(len(subset), len(prices) - len(subset)) < MIN_PUBLIC_GROUP:
             return {"median": None, "count": 0}
         med = float(subset.median())
         return {
@@ -541,11 +558,13 @@ def _build_survey_eda_payload(*, include_private=False):
             "harga": pd.to_numeric(analysis["harga_bulanan_norm"], errors="coerce"),
             "jarak": pd.to_numeric(analysis[column], errors="coerce"),
         }).dropna()
+        if not include_private and len(pair) < MIN_PUBLIC_GROUP:
+            continue
         corr = float(pair.corr(method="spearman").iloc[0, 1]) if len(pair) >= 2 else 0.0
         distance_corr[column] = corr
 
-    q1 = float(prices.quantile(0.25))
-    q3 = float(prices.quantile(0.75))
+    q1 = float(prices.quantile(0.25)) if len(prices) else 0.0
+    q3 = float(prices.quantile(0.75)) if len(prices) else 0.0
     iqr = q3 - q1
     lower = q1 - 1.5 * iqr
     upper = q3 + 1.5 * iqr
@@ -563,8 +582,19 @@ def _build_survey_eda_payload(*, include_private=False):
         "logical_duplicates": int(df["duplicate_logis"].sum()) if "duplicate_logis" in df else 0,
         "outliers": int(df["price_anomaly_iqr"].sum()) if "price_anomaly_iqr" in df else 0,
         "model_ready": int(df["model_ready"].sum()) if "model_ready" in df else 0,
-        "missing": [{"column": str(column), "count": int(count)} for column, count in missing.items() if count > 0],
+        "missing": [
+            {"column": str(column), "count": int(count)}
+            for column, count in missing.items()
+            if count > 0 and (include_private or min(count, len(df) - count) >= MIN_PUBLIC_GROUP)
+        ],
     }
+    if not include_private:
+        accepted = len(analysis)
+        for name, total in (("exact_duplicates", len(df)), ("logical_duplicates", len(df)),
+                            ("outliers", accepted), ("model_ready", accepted)):
+            count = quality[name]
+            if 0 < min(count, total - count) < MIN_PUBLIC_GROUP:
+                del quality[name]
 
     pair_df = pd.DataFrame(
         {
@@ -582,7 +612,7 @@ def _build_survey_eda_payload(*, include_private=False):
     n_bins = max(1, min(12, n_pairs // min(min_eda_bin, max(1, n_pairs))))
     area_price_bins = []
     for idx, indices in enumerate(np.array_split(np.arange(n_pairs), n_bins), start=1):
-        if len(indices) == 0:
+        if len(indices) == 0 or (not include_private and len(indices) < min_eda_bin):
             continue
         chunk = pair_df.iloc[indices]
         area_price_bins.append(
@@ -599,13 +629,14 @@ def _build_survey_eda_payload(*, include_private=False):
             }
         )
 
+    median_price = float(prices.median()) if len(prices) else None
     outlier_payload = {
         "n_total": int(len(prices)),
         "outlier_count": outlier_count,
         "q1_rp": q1 if include_private else float(_coarsen_public_rp(q1)),
-        "median_rp": float(prices.median())
+        "median_rp": median_price
         if include_private
-        else float(_coarsen_public_rp(prices.median())),
+        else _coarsen_public_rp(median_price),
         "q3_rp": q3 if include_private else float(_coarsen_public_rp(q3)),
         "lower_fence_rp": lower
         if include_private
@@ -617,23 +648,28 @@ def _build_survey_eda_payload(*, include_private=False):
         outlier_payload["prices"] = prices.tolist()
         outlier_payload["lower"] = lower
         outlier_payload["upper"] = upper
+    elif len(prices) < MIN_PUBLIC_GROUP:
+        outlier_payload = {}
+    elif 0 < min(outlier_count, len(prices) - outlier_count) < MIN_PUBLIC_GROUP:
+        del outlier_payload["outlier_count"]
 
     payload = {
         "privacy_mode": "authorized_admin" if include_private else "aggregate_public",
         "quality": quality,
         "price_histogram": {
-            "counts": hist_prices[0].tolist(),
-            "edges": hist_prices[1].tolist(),
-            "median": float(prices.median())
-            if include_private
-            else float(_coarsen_public_rp(prices.median())),
+            "counts": price_counts,
+            "edges": price_edges,
+            "median": median_price if include_private else (
+                _coarsen_public_rp(median_price) if price_counts else None
+            ),
         },
         "area_histogram": {
-            "counts": hist_areas[0].tolist(),
-            "edges": hist_areas[1].tolist(),
-            "median": float(areas.median())
-            if include_private
-            else round(round(float(areas.median()) * 2.0) / 2.0, 1),
+            "counts": area_counts,
+            "edges": area_edges,
+            "median": (
+                float(areas.median()) if include_private
+                else round(round(float(areas.median()) * 2.0) / 2.0, 1)
+            ) if area_counts else None,
         },
         "kecamatan": median_rows("kecamatan"),
         "kategori_penghuni": median_rows("kategori_penghuni"),
@@ -651,6 +687,8 @@ def _build_survey_eda_payload(*, include_private=False):
             for _, row in pair_df.iterrows()
         ]
     return payload
+
+
 def _read_summary_filters(query):
     """Read and validate the supported /api/summary query parameters."""
     with connection() as conn:
@@ -780,6 +818,30 @@ def _read_summary_filters(query):
     return filters
 
 
+def _public_price_summary(query):
+    """Offer one fixed cohort, so anonymous requests cannot subtract filtered results."""
+    summary = get_price_summary() if not query else None
+    suppressed = summary is None or min(
+        summary["total_kos"], summary["valid_price_count"]
+    ) < MIN_PUBLIC_GROUP
+    prices = summary["price_statistics"] if not suppressed else {}
+    return {
+        "status": "ok",
+        "privacy_mode": "fixed_public_cohort",
+        "suppressed": suppressed,
+        "total_data": summary["total_data"] if not suppressed else 0,
+        "total_kos": summary["total_kos"] if not suppressed else 0,
+        "valid_price_count": summary["valid_price_count"] if not suppressed else 0,
+        "price_statistics": {
+            "mean": rounded_price(prices["mean"], step=25_000) if prices else None,
+            "median": rounded_price(prices["median"], step=25_000) if prices else None,
+            "minimum": None,
+            "maximum": None,
+        },
+        "message": "Ringkasan ini tidak tersedia dalam mode agregat publik." if suppressed else None,
+    }
+
+
 def _build_holdout_evaluation(manifest, *, include_individual=False):
     """Build verified holdout-only evaluation payload; never falls back to warehouse rows.
 
@@ -872,7 +934,7 @@ def get_full_analytics_payload(*, include_private=False, allow_public_rows=None)
     # Feature importance dari Random Forest & Gradient Boosting
     rf_model = all_models["Random Forest Regressor (Tuned)"]
     survey_eda = _build_survey_eda_payload(include_private=include_private)
-    storytelling = get_storytelling_insights(df)
+    storytelling = get_storytelling_insights(df) if include_private else public_storytelling(df)
     if include_private:
         records = df.to_dict(orient="records")
     elif public_rows_enabled:
@@ -1298,7 +1360,7 @@ def get_capabilities(request):
         "permissions": {
             "read_analytics": True,
             "predict": True,
-            "row_data_access": is_admin or ALLOW_PUBLIC_ROW_DATA,
+            "row_data_access": is_admin,
             "write_warehouse": is_admin,
             "refresh_pipeline": is_admin,
         },
@@ -1317,7 +1379,8 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
         allowed_origins = {f"http://localhost:{PORT}", f"http://127.0.0.1:{PORT}"}
         if origin in allowed_origins:
             self.send_header("Access-Control-Allow-Origin", origin)
-        self.send_header("Vary", "Origin")
+        self.send_header("Vary", "Origin, X-API-Key")
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         if self.command != "HEAD":
@@ -1389,6 +1452,18 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(content)
 
+    def _send_distance_report(self):
+        source = Path(BASE_DIR) / DISTANCE_REPORT_URL.lstrip("/")
+        try:
+            report = json.loads(source.read_text(encoding="utf-8"))
+            if not _is_admin_request(self.headers):
+                report = public_distance_report(report)
+            self._send_json(report)
+        except FileNotFoundError:
+            self._send_json({"error": "Ringkasan jarak tidak tersedia."}, HTTPStatus.NOT_FOUND)
+        except Exception as exc:
+            self._send_api_exception(exc)
+
     def _static_files(self):
         return {
             "/": (FRONTEND_HTML_PATH, "text/html; charset=utf-8"),
@@ -1413,16 +1488,6 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                 os.path.join(BASE_DIR, "frontend", "data", "toba-kecamatan.geojson"),
                 "application/geo+json; charset=utf-8",
             ),
-            "/reports/figures/issue-30/ringkasan_jarak_meter.json": (
-                os.path.join(
-                    BASE_DIR,
-                    "reports",
-                    "figures",
-                    "issue-30",
-                    "ringkasan_jarak_meter.json",
-                ),
-                "application/json; charset=utf-8",
-            ),
         }
 
     def do_OPTIONS(self):
@@ -1440,6 +1505,10 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         path = parsed.path
+
+        if path == DISTANCE_REPORT_URL:
+            self._send_distance_report()
+            return
 
         static_file = self._static_files().get(path)
         if static_file:
@@ -1483,7 +1552,8 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
             try:
                 self._send_json(
                     get_full_analytics_payload(
-                        include_private=_is_admin_request(self.headers)
+                        include_private=_is_admin_request(self.headers),
+                        allow_public_rows=False,
                     )
                 )
             except Exception as exc:
@@ -1494,7 +1564,8 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
             try:
                 self._send_json(
                     get_issue44_data_payload(
-                        include_private=_is_admin_request(self.headers)
+                        include_private=_is_admin_request(self.headers),
+                        allow_public_rows=False,
                     )
                 )
             except Exception as exc:
@@ -1503,24 +1574,33 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
 
         if path == "/api/summary":
             try:
-                qs = parse_qs(parsed.query, keep_blank_values=True)
-                filters = _read_summary_filters(qs)
-                self._send_json(get_price_summary(filters))
+                if _is_admin_request(self.headers):
+                    filters = _read_summary_filters(parse_qs(parsed.query, keep_blank_values=True))
+                    self._send_json(get_price_summary(filters))
+                else:
+                    self._send_json(_public_price_summary(parsed.query))
             except Exception as exc:
                 self._send_api_exception(exc)
             return
 
         if path == "/api/storytelling":
             try:
+                include_private = _is_admin_request(self.headers)
+                query = "SELECT * FROM vw_mart_kos_lengkap"
+                if not include_private:
+                    query += " WHERE accepted_for_analysis = 1"
                 with connection() as conn:
-                    df_s = pd.read_sql_query("SELECT * FROM vw_mart_kos_lengkap", conn)
+                    df_s = pd.read_sql_query(query, conn)
                 try:
                     bundle = load_model_bundle()
                     df_s = add_model_features(df_s)
                     df_s = enrich_price_analysis(df_s, bundle["all_models"])
                 except Exception:
                     pass
-                self._send_json(get_storytelling_insights(df_s))
+                if include_private:
+                    self._send_json(get_storytelling_insights(df_s))
+                else:
+                    self._send_json(public_storytelling(df_s))
             except Exception as exc:
                 self._send_api_exception(exc)
             return
@@ -1582,11 +1662,6 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                 if is_admin:
                     privacy_mode = "authorized_admin"
                     row_access_restricted = False
-                elif ALLOW_PUBLIC_ROW_DATA:
-                    privacy_mode = "public_redacted"
-                    row_access_restricted = False
-                    rows = _sanitize_public_warehouse_rows(rows)
-                    columns = _sanitize_public_warehouse_columns(columns)
                 else:
                     privacy_mode = "public_schema_only"
                     row_access_restricted = True
@@ -1609,6 +1684,9 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
 
     def do_HEAD(self):
         path = urlparse(self.path).path
+        if path == DISTANCE_REPORT_URL:
+            self._send_distance_report()
+            return
         static_file = self._static_files().get(path)
         if static_file:
             file_path, content_type = static_file

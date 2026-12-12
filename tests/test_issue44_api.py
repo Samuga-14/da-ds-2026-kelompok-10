@@ -82,13 +82,7 @@ class ActiveAcceptedDataApiTest(unittest.TestCase):
         with mock.patch.object(server, "ALLOW_PUBLIC_ROW_DATA", True):
             opt_status, opt_payload = self.get_active_data()
         self.assertEqual(opt_status, 200)
-        self.assertEqual(opt_payload["privacy_mode"], "public_redacted")
-        self.assertFalse(opt_payload["row_access_restricted"])
-        self.assertEqual(len(opt_payload["records"]), 557)
-        self.assertTrue(all(row["accepted_for_analysis"] == 1 for row in opt_payload["records"]))
-        self.assertEqual(len({row["id_kost"] for row in opt_payload["records"]}), 557)
-        self.assertEqual(len({row["kode_unit_kos"] for row in opt_payload["records"]}), 557)
-        self.assertTrue(all(row["harga_bulanan_norm"] > 0 for row in opt_payload["records"]))
+        self.assertEqual(opt_payload, payload)
 
     def test_staging_manifest_acceptance_and_rejections_match(self):
         manifest_path = Path(server.SURVEY_QUALITY_PATH)
@@ -121,10 +115,10 @@ class ActiveAcceptedDataApiTest(unittest.TestCase):
         self.assertEqual(int(staging["model_ready"].sum()), 523)
 
     def test_warehouse_records_match_accepted_staging_rows_without_duplicates(self):
-        with mock.patch.object(server, "ALLOW_PUBLIC_ROW_DATA", True):
-            status, payload = self.get_active_data()
+        with mock.patch.object(server, "ADMIN_API_KEY", "test-admin"):
+            status, payload = self.get_active_data(headers={"X-API-Key": "test-admin"})
         self.assertEqual(status, 200)
-        self.assertEqual(payload["privacy_mode"], "public_redacted")
+        self.assertEqual(payload["privacy_mode"], "authorized_admin")
         staging = pd.read_csv(server.SURVEY_STAGING_PATH, sep=None, engine="python")
         accepted = staging.loc[staging["accepted_for_analysis"].eq(1)]
         records = pd.DataFrame(payload["records"])
@@ -144,7 +138,7 @@ class ActiveAcceptedDataApiTest(unittest.TestCase):
             return Counter(map(tuple, frame.to_numpy()))
 
         self.assertEqual(signature_counts(staging_signatures), signature_counts(api_signatures))
-        self.assertTrue(records["id_kost"].astype(str).str.startswith("PUB_").all())
+        self.assertTrue(records["id_kost"].astype(str).str.startswith("KOST_").all())
 
         with mock.patch.object(server, "ADMIN_API_KEY", "audit-key-issue44"):
             admin_status, admin_payload = self.get_active_data(
