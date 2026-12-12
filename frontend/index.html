@@ -389,7 +389,14 @@
         <div class="card-dark">
           <h3 class="text-base font-semibold text-white mb-2">Hubungan Fasilitas dengan Harga</h3>
           <div id="plotFacilityPriceComparison" class="plot-box"></div>
-          <p class="text-xs text-slate-400 mt-2">Interpretasi: median tarif dengan AC, Wi-Fi, atau kamar mandi dalam dibandingkan dengan kondisi tanpa fasilitas tersebut.</p>
+          <div id="plotFacilityPriceComparisonEmpty" class="chart-empty-state hidden" role="status"></div>
+          <p class="text-xs text-slate-400 mt-2">Interpretasi: median tarif dengan AC, Wi-Fi, atau kamar mandi dalam dibandingkan langsung dengan unit tanpa fasilitas tersebut beserta jumlah sampel (n).</p>
+        </div>
+        <div class="card-dark">
+          <h3 class="text-base font-semibold text-white mb-2">Sebaran &amp; Outlier Tarif (Boxplot IQR)</h3>
+          <div id="plotPriceOutlierBox" class="plot-box"></div>
+          <div id="plotPriceOutlierBoxEmpty" class="chart-empty-state hidden" role="status"></div>
+          <p class="text-xs text-slate-400 mt-2">Menampilkan kuartil (Q1–Q3), median, dan titik pencilan (outlier) tarif bulanan pada data terfilter.</p>
         </div>
       </div>
 
@@ -397,14 +404,21 @@
         <div class="card-dark">
           <h3 class="text-base font-semibold text-white mb-2">Skor Kelengkapan Fasilitas dan Tarif</h3>
           <div id="plotFasilitasTarif" class="plot-box"></div>
-          <p class="text-xs text-slate-400 mt-2">Interpretasi: skor yang lebih tinggi berarti fasilitas lebih lengkap. Pola naik menunjukkan kecenderungan tarif meningkat bersama kelengkapan fasilitas.</p>
+          <div id="plotFasilitasTarifEmpty" class="chart-empty-state hidden" role="status"></div>
+          <p class="text-xs text-slate-400 mt-2">Interpretasi: skor lebih tinggi berarti fasilitas lebih lengkap; garis putus-putus merangkum tren linear dan nilai r (Pearson).</p>
+        </div>
+        <div class="card-dark">
+          <h3 class="text-base font-semibold text-white mb-2">Ringkasan Kualitas Data Survei (ETL &amp; Audit)</h3>
+          <div id="plotQualityOverview" class="plot-box"></div>
+          <div id="plotQualityOverviewEmpty" class="chart-empty-state hidden" role="status"></div>
+          <p class="text-xs text-slate-400 mt-2">Ringkasan jumlah baris mentah, baris lolos validasi (accepted), siap model, duplikat, dan anomali harga IQR dari audit backend.</p>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">Kategori Furnitur dan Tarif berdasarkan AC</h3>
-          <p class="text-xs text-slate-400 mb-2">Rata-rata tarif dibandingkan menurut kelengkapan furnitur untuk kos ber-AC dan non-AC.</p>
+          <h3 class="text-base font-semibold text-white mb-2">Kategori Furnitur dan Median Tarif berdasarkan AC</h3>
+          <p class="text-xs text-slate-400 mb-2">Median tarif dibandingkan menurut kelengkapan furnitur untuk kos ber-AC dan non-AC.</p>
           <div id="plotFurniturKategori" class="plot-box"></div>
           <div id="plotFurniturKategoriEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
@@ -416,9 +430,15 @@
         </div>
         <div class="card-dark">
           <h3 class="text-base font-semibold text-white mb-2">Keamanan Kos dan Aturan Jam Malam</h3>
-          <p class="text-xs text-slate-400 mb-2">Rata-rata tarif dibandingkan menurut kategori keamanan dan aturan akses malam.</p>
+          <p class="text-xs text-slate-400 mb-2">Median tarif dibandingkan menurut kategori keamanan dan aturan akses malam.</p>
           <div id="plotKeamananTarif" class="plot-box"></div>
           <div id="plotKeamananTarifEmpty" class="chart-empty-state hidden" role="status"></div>
+        </div>
+        <div class="card-dark">
+          <h3 class="text-base font-semibold text-white mb-2">Skema Listrik &amp; Lahan Parkir terhadap Median Tarif</h3>
+          <p class="text-xs text-slate-400 mb-2">Perbandingan median tarif berdasarkan skema biaya listrik dan ketersediaan lahan parkir.</p>
+          <div id="plotListrikParkirTarif" class="plot-box"></div>
+          <div id="plotListrikParkirTarifEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
       </div>
     </section>
@@ -482,10 +502,10 @@
           <div id="plotScatterJarakEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">Peringkat Korelasi Spearman Jarak terhadap Tarif</h3>
+          <h3 class="text-base font-semibold text-white mb-2">Peringkat Korelasi Spearman Jarak terhadap Tarif (Dinamis)</h3>
           <div id="plotJarakTarif" class="plot-box"></div>
           <div id="plotJarakTarifEmpty" class="chart-empty-state hidden" role="status"></div>
-          <p class="text-xs text-slate-400 mt-2">Korelasi negatif berarti jarak yang lebih jauh cenderung terkait dengan tarif lebih rendah. Ini asosiasi deskriptif, bukan bukti sebab-akibat.</p>
+          <p class="text-xs text-slate-400 mt-2">Dihitung langsung dari data terfilter saat ini. Korelasi negatif berarti jarak lebih jauh cenderung terkait dengan tarif lebih rendah (asosiasi deskriptif).</p>
         </div>
       </div>
 
