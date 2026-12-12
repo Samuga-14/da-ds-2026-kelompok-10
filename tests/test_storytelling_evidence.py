@@ -47,6 +47,15 @@ class StorytellingEvidenceContractTests(unittest.TestCase):
             self.assertGreaterEqual(item["n"], 10)
             self.assertEqual(item["median_rp"] % 5000, 0)
 
+        diag = ev["diagnostics"]
+        self.assertEqual(diag["facility_diagnostics"]["n_accepted"], 557)
+        self.assertEqual(diag["distance_diagnostics"]["n_accepted"], 557)
+        for fac in diag["facility_diagnostics"]["top_facilities"]:
+            self.assertGreaterEqual(fac["n_present"], 10)
+            self.assertGreaterEqual(fac["n_absent"], 10)
+            self.assertEqual(fac["median_present_rp"] % 5000, 0)
+            self.assertEqual(fac["median_absent_rp"] % 5000, 0)
+
     def test_get_storytelling_insights_removes_legacy_923_and_roi_claims(self):
         with sqlite3.connect(DB_PATH) as conn:
             df = pd.read_sql_query(
