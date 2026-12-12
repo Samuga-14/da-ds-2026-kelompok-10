@@ -107,7 +107,12 @@ def validate_candidate(candidate):
         m, key=lambda name: (m[name]["CV_MAE_5Fold"], name)
     ):
         raise ValueError("Invalid selection")
-    payload = load_holdout_payload(candidate / "holdout_predictions.csv", split, manifest)
+    payload = load_holdout_payload(
+        candidate / "holdout_predictions.csv",
+        split,
+        manifest,
+        include_individual=True,
+    )
     if set(payload["by_model"]) != expected:
         raise ValueError("Holdout model names differ")
     for name, rows in payload["by_model"].items():

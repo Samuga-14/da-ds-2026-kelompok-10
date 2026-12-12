@@ -9,7 +9,9 @@ Cara Menjalankan:
 Server akan otomatis berjalan di http://localhost:8000 dan membuka browser.
 """
 import hashlib
+import hmac
 import os
+import secrets
 import sys
 import json
 import logging
@@ -28,6 +30,7 @@ import pandas as pd
 import sklearn
 
 from models.features import FEATURE_COLS, add_derived_features, add_model_features, build_feature_frame
+from models.holdout_payload import load_holdout_payload
 from services.analytics_service import (
     FACILITY_FILTERS,
     SIMULATABLE_FACILITIES,
@@ -46,6 +49,7 @@ from server_config import (
     FRONTEND_HTML_PATH,
     HOST,
     ADMIN_API_KEY,
+    ALLOW_PUBLIC_ROW_DATA,
     MODEL_PKL_PATH,
     PORT,
     SURVEY_QUALITY_PATH,
@@ -56,7 +60,269 @@ LOGGER = logging.getLogger("tobakost")
 MODEL_BUNDLE = None
 MODEL_DIR = os.path.join(BASE_DIR, "models")
 REGISTRY_MANIFEST_PATH = os.path.join(MODEL_DIR, "registry", "model_manifest.json")
+GROUPED_SPLIT_PATH = os.path.join(BASE_DIR, "data", "split_ids_ablation.csv")
 MANIFEST_REQUIRED_KEYS = ("model_artifact", "features", "best_algorithm", "sklearn_version")
+_PUBLIC_ID_SALT = secrets.token_hex(16)
+_PUBLIC_ANALYTICS_RECORD_COLUMNS = frozenset({
+    "ac",
+    "ac_non_ac",
+    "accepted_for_analysis",
+    "ada_cermin",
+    "ada_dipan",
+    "ada_kasur",
+    "ada_kulkas_pribadi",
+    "ada_lemari",
+    "ada_meja_belajar",
+    "ada_shower",
+    "ada_tv",
+    "ada_water_heater",
+    "air_gunung",
+    "air_pdam",
+    "air_sumur_bor",
+    "air_sumur_gali",
+    "aturan_jam_malam_masuk",
+    "bebas_24jam",
+    "dapur",
+    "dapur_bersama",
+    "dapur_pribadi",
+    "desa_kelurahan",
+    "fasilitas",
+    "fasilitas_cuci_jemur",
+    "fasilitas_dapur_kulkas",
+    "fasilitas_kamar_detail",
+    "harga_bulanan_norm",
+    "id_kost",
+    "indeks_aksesibilitas_lokasi",
+    "is_ac",
+    "is_tahunan",
+    "is_wifi",
+    "jarak_fasilitas_kesehatan_m",
+    "jarak_ibadah_m",
+    "jarak_jalan_raya_m",
+    "jarak_kampus_sekolah_tempatkerja_m",
+    "jarak_ke_jalan_raya_m",
+    "jarak_ke_kampus_kantor_sekolah_terdekat_km",
+    "jarak_ke_pasar_km",
+    "jarak_krusial_km",
+    "jarak_laundry_m",
+    "jarak_pasar_minimarket_m",
+    "jarak_pusat_kota_m",
+    "jarak_tempat_ibadah_m",
+    "jenis_kos",
+    "jumlah_lantai",
+    "kategori_lantai",
+    "kategori_penghuni",
+    "keamanan_cctv",
+    "keamanan_kos",
+    "keamanan_penjaga",
+    "kecamatan",
+    "kelengkapan_kamar_mandi",
+    "klasifikasi_jarak_fasilitas_kesehatan",
+    "klasifikasi_jarak_jalan_raya",
+    "klasifikasi_jarak_kampus_sekolah_tempatkerja",
+    "klasifikasi_jarak_laundry",
+    "klasifikasi_jarak_pasar_minimarket",
+    "klasifikasi_jarak_pusat_kota",
+    "klasifikasi_jarak_tempat_ibadah",
+    "kloset_duduk",
+    "kloset_jongkok",
+    "km_dalam",
+    "kode_unit_kos",
+    "lahan_parkir",
+    "listrik_termasuk",
+    "luas_kamar_m2",
+    "nama_kost",
+    "parkir_mobil",
+    "parkir_motor",
+    "periode_sewa",
+    "pred_rf",
+    "selisih_persen",
+    "sewa_tahunan_bulanan",
+    "skema_biaya_listrik",
+    "skor_kelengkapan_fasilitas",
+    "status_kewajaran",
+    "status_penyewa",
+    "sumber_air_utama",
+    "tahun_mulai_sewa",
+    "tipe_kamar_mandi",
+    "wifi",
+    "wifi_non_wifi",
+})
+_PUBLIC_ISSUE44_RECORD_COLUMNS = frozenset({
+    "accepted_for_analysis",
+    "ac_non_ac",
+    "aturan_jam_malam_masuk",
+    "desa_kelurahan",
+    "fasilitas_cuci_jemur",
+    "fasilitas_dapur_kulkas",
+    "fasilitas_kamar_detail",
+    "harga_bulanan_norm",
+    "id_kost",
+    "jenis_kos",
+    "kategori_lantai",
+    "kategori_penghuni",
+    "keamanan_kos",
+    "kecamatan",
+    "kelengkapan_kamar_mandi",
+    "kode_unit_kos",
+    "lahan_parkir",
+    "luas_kamar_m2",
+    "nama_kost",
+    "periode_sewa",
+    "sewa_tahunan_bulanan",
+    "skema_biaya_listrik",
+    "status_penyewa",
+    "sumber_air_utama",
+    "tahun_mulai_sewa",
+    "tipe_kamar_mandi",
+    "wifi_non_wifi",
+})
+_PUBLIC_WAREHOUSE_STRIPPED_COLUMNS = frozenset({
+    "biaya_tambahan_rp",
+    "duplicate_logis",
+    "exact_duplicate",
+    "harga_masih_berlaku",
+    "harga_sewa",
+    "id_aturan",
+    "id_kontrak",
+    "id_lokasi",
+    "id_spesifikasi",
+    "is_biaya_tambahan",
+    "kos_aktif",
+    "latitude",
+    "longitude",
+    "model_ready",
+    "nama_tempat_krusial",
+    "price_anomaly_iqr",
+    "source_url",
+    "status_harga",
+    "tujuan_utama",
+})
+
+
+def _is_admin_request(headers):
+    return bool(ADMIN_API_KEY) and headers.get("X-API-Key") == ADMIN_API_KEY
+
+
+def _public_record_id(raw_id):
+    digest = hmac.new(
+        _PUBLIC_ID_SALT.encode("utf-8"),
+        str(raw_id).encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()[:12].upper()
+    return f"PUB_{digest}"
+
+
+def _coarsen_public_rp(value, step=5000):
+    if value is None:
+        return None
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError):
+        return value
+    if not math.isfinite(numeric):
+        return None
+    return int(round(numeric / step) * step)
+
+
+def _public_kos_label(row):
+    kecamatan = str(row.get("kecamatan") or "").strip()
+    return f"Unit Kos ({kecamatan})" if kecamatan else "Unit Kos (Tersamarkan)"
+
+
+def _sanitize_public_analytics_records(records):
+    """Apply strict UI allowlist and strip split IDs, kos names, and raw residuals from public records."""
+    sanitized = []
+    for row in records:
+        item = {
+            key: value
+            for key, value in row.items()
+            if key in _PUBLIC_ANALYTICS_RECORD_COLUMNS
+        }
+        raw_id = row.get("id_kost")
+        if raw_id is not None:
+            public_id = _public_record_id(raw_id)
+            item["id_kost"] = public_id
+            if "kode_unit_kos" in item:
+                item["kode_unit_kos"] = public_id
+        if "nama_kost" in item:
+            item["nama_kost"] = _public_kos_label(item)
+        if "pred_rf" in item:
+            item["pred_rf"] = _coarsen_public_rp(item["pred_rf"])
+        if "selisih_persen" in item and item["selisih_persen"] is not None:
+            try:
+                val = float(item["selisih_persen"])
+                item["selisih_persen"] = round(val, 0) if math.isfinite(val) else None
+            except (TypeError, ValueError):
+                item["selisih_persen"] = None
+        sanitized.append(item)
+    sanitized.sort(
+        key=lambda r: (
+            str(r.get("kecamatan") or ""),
+            float(r.get("harga_bulanan_norm") or 0),
+            str(r.get("id_kost") or ""),
+        )
+    )
+    return sanitized
+
+
+def _sanitize_public_issue44_records(records):
+    """Apply Issue #44 allowlist and mask raw split IDs and kos names for public callers."""
+    sanitized = []
+    for row in records:
+        item = {
+            key: value
+            for key, value in row.items()
+            if key in _PUBLIC_ISSUE44_RECORD_COLUMNS
+        }
+        raw_id = row.get("id_kost")
+        if raw_id is not None:
+            public_id = _public_record_id(raw_id)
+            item["id_kost"] = public_id
+            if "kode_unit_kos" in item:
+                item["kode_unit_kos"] = public_id
+        if "nama_kost" in item:
+            item["nama_kost"] = _public_kos_label(item)
+        sanitized.append(item)
+    sanitized.sort(
+        key=lambda r: (
+            str(r.get("kecamatan") or ""),
+            float(r.get("harga_bulanan_norm") or 0),
+            str(r.get("id_kost") or ""),
+        )
+    )
+    return sanitized
+
+
+def _sanitize_public_warehouse_rows(rows):
+    """Redact row identifiers, kos names, and sensitive linking columns in public warehouse previews."""
+    sanitized = []
+    has_id = False
+    for row in rows:
+        item = {
+            key: value
+            for key, value in row.items()
+            if key not in _PUBLIC_WAREHOUSE_STRIPPED_COLUMNS
+        }
+        raw_id = row.get("id_kost")
+        if raw_id is not None:
+            has_id = True
+            public_id = _public_record_id(raw_id)
+            item["id_kost"] = public_id
+            if "kode_unit_kos" in item:
+                item["kode_unit_kos"] = public_id
+        elif item.get("kode_unit_kos") is not None:
+            item["kode_unit_kos"] = _public_record_id(item["kode_unit_kos"])
+        if "nama_kost" in item:
+            item["nama_kost"] = _public_kos_label(row)
+        sanitized.append(item)
+    if has_id:
+        sanitized.sort(key=lambda r: str(r.get("id_kost") or ""))
+    return sanitized
+
+
+def _sanitize_public_warehouse_columns(columns):
+    return [col for col in columns if col not in _PUBLIC_WAREHOUSE_STRIPPED_COLUMNS]
 
 
 class RequestValidationError(ValueError):
@@ -185,7 +451,7 @@ def _read_survey_staging_csv(path):
     return pd.read_csv(path, sep=None, engine="python")
 
 
-def _build_survey_eda_payload():
+def _build_survey_eda_payload(*, include_private=False):
     base_dir = Path(BASE_DIR)
     staging_path = base_dir / "data" / "staging" / "survey_clean_v1.csv"
     if not staging_path.exists():
@@ -204,28 +470,67 @@ def _build_survey_eda_payload():
             .reset_index()
             .sort_values("median")
         )
-        return [
-            {"label": str(row[column]), "median": float(row["median"]), "count": int(row["count"])}
-            for _, row in result.iterrows()
-        ]
+        items = []
+        for _, row in result.iterrows():
+            cnt = int(row["count"])
+            if not include_private and cnt < 5:
+                continue
+            med = float(row["median"])
+            items.append(
+                {
+                    "label": str(row[column]),
+                    "median": med if include_private else float(_coarsen_public_rp(med)),
+                    "count": cnt,
+                }
+            )
+        return items
 
-    hist_prices = np.histogram(prices, bins=12)
-    hist_areas = np.histogram(areas, bins=12)
+    price_min = math.floor(float(prices.min()) / 50000.0) * 50000.0 if len(prices) else 0.0
+    price_max = math.ceil(float(prices.max()) / 50000.0) * 50000.0 if len(prices) else 1000000.0
+    if price_max <= price_min:
+        price_max = price_min + 50000.0
+    area_min = math.floor(float(areas.min()) / 2.0) * 2.0 if len(areas) else 0.0
+    area_max = math.ceil(float(areas.max()) / 2.0) * 2.0 if len(areas) else 36.0
+    if area_max <= area_min:
+        area_max = area_min + 2.0
+
+    hist_prices = (
+        np.histogram(prices, bins=12)
+        if include_private
+        else np.histogram(prices, bins=12, range=(price_min, price_max))
+    )
+    hist_areas = (
+        np.histogram(areas, bins=12)
+        if include_private
+        else np.histogram(areas, bins=12, range=(area_min, area_max))
+    )
+
+    def _facility_stat(mask):
+        subset = pd.to_numeric(
+            analysis.loc[mask, "harga_bulanan_norm"], errors="coerce"
+        ).dropna()
+        if subset.empty:
+            return {"median": None, "count": 0}
+        med = float(subset.median())
+        return {
+            "median": med if include_private else float(_coarsen_public_rp(med)),
+            "count": int(len(subset)),
+        }
 
     wifi_labels = analysis["wifi"].fillna("").astype(str).str.lower().str.contains("ada|tersedia")
     bathroom_labels = analysis["tipe_kamar_mandi"].fillna("").astype(str).str.lower().str.contains("dalam")
     facility_groups = {
         "AC": {
-            "Ada AC": float(pd.to_numeric(analysis.loc[analysis["ac"].eq(1), "harga_bulanan_norm"], errors="coerce").median()) if (analysis["ac"].eq(1)).any() else None,
-            "Tidak ada AC": float(pd.to_numeric(analysis.loc[analysis["ac"].eq(0), "harga_bulanan_norm"], errors="coerce").median()) if (analysis["ac"].eq(0)).any() else None,
+            "Ada AC": _facility_stat(analysis["ac"].eq(1)),
+            "Tidak ada AC": _facility_stat(analysis["ac"].eq(0)),
         },
         "Wi-Fi": {
-            "Ada Wi-Fi": float(pd.to_numeric(analysis.loc[wifi_labels, "harga_bulanan_norm"], errors="coerce").median()) if wifi_labels.any() else None,
-            "Tanpa Wi-Fi": float(pd.to_numeric(analysis.loc[~wifi_labels, "harga_bulanan_norm"], errors="coerce").median()) if (~wifi_labels).any() else None,
+            "Ada Wi-Fi": _facility_stat(wifi_labels),
+            "Tanpa Wi-Fi": _facility_stat(~wifi_labels),
         },
         "Kamar mandi": {
-            "KM dalam": float(pd.to_numeric(analysis.loc[bathroom_labels, "harga_bulanan_norm"], errors="coerce").median()) if bathroom_labels.any() else None,
-            "KM luar/lainnya": float(pd.to_numeric(analysis.loc[~bathroom_labels, "harga_bulanan_norm"], errors="coerce").median()) if (~bathroom_labels).any() else None,
+            "KM dalam": _facility_stat(bathroom_labels),
+            "KM luar/lainnya": _facility_stat(~bathroom_labels),
         },
     }
 
@@ -244,6 +549,7 @@ def _build_survey_eda_payload():
     iqr = q3 - q1
     lower = q1 - 1.5 * iqr
     upper = q3 + 1.5 * iqr
+    outlier_count = int(((prices < lower) | (prices > upper)).sum())
     missing = df.isna().sum().sort_values(ascending=False)
     missing = missing.drop(
         labels=[column for column in ["rejection_reason"] if column in missing.index],
@@ -260,35 +566,91 @@ def _build_survey_eda_payload():
         "missing": [{"column": str(column), "count": int(count)} for column, count in missing.items() if count > 0],
     }
 
-    return {
+    pair_df = pd.DataFrame(
+        {
+            "luas_kamar_m2": pd.to_numeric(analysis["luas_kamar_m2"], errors="coerce"),
+            "harga_bulanan_norm": pd.to_numeric(
+                analysis["harga_bulanan_norm"], errors="coerce"
+            ),
+        }
+    ).dropna()
+    pair_df = pair_df.sort_values(
+        ["luas_kamar_m2", "harga_bulanan_norm"], kind="mergesort"
+    ).reset_index(drop=True)
+    n_pairs = len(pair_df)
+    min_eda_bin = 20
+    n_bins = max(1, min(12, n_pairs // min(min_eda_bin, max(1, n_pairs))))
+    area_price_bins = []
+    for idx, indices in enumerate(np.array_split(np.arange(n_pairs), n_bins), start=1):
+        if len(indices) == 0:
+            continue
+        chunk = pair_df.iloc[indices]
+        area_price_bins.append(
+            {
+                "bin_index": idx,
+                "bin_label": f"Kelompok Luas {idx} (n={len(chunk)})",
+                "n": int(len(chunk)),
+                "area_mean_m2": round(
+                    round(float(chunk["luas_kamar_m2"].mean()) * 2.0) / 2.0, 1
+                ),
+                "price_mean_rp": float(
+                    _coarsen_public_rp(chunk["harga_bulanan_norm"].mean())
+                ),
+            }
+        )
+
+    outlier_payload = {
+        "n_total": int(len(prices)),
+        "outlier_count": outlier_count,
+        "q1_rp": q1 if include_private else float(_coarsen_public_rp(q1)),
+        "median_rp": float(prices.median())
+        if include_private
+        else float(_coarsen_public_rp(prices.median())),
+        "q3_rp": q3 if include_private else float(_coarsen_public_rp(q3)),
+        "lower_fence_rp": lower
+        if include_private
+        else float(max(0, _coarsen_public_rp(lower))),
+        "upper_fence_rp": upper if include_private else float(_coarsen_public_rp(upper)),
+        "coarsen_rp_step": 5000,
+    }
+    if include_private:
+        outlier_payload["prices"] = prices.tolist()
+        outlier_payload["lower"] = lower
+        outlier_payload["upper"] = upper
+
+    payload = {
+        "privacy_mode": "authorized_admin" if include_private else "aggregate_public",
         "quality": quality,
         "price_histogram": {
             "counts": hist_prices[0].tolist(),
             "edges": hist_prices[1].tolist(),
-            "median": float(prices.median()),
+            "median": float(prices.median())
+            if include_private
+            else float(_coarsen_public_rp(prices.median())),
         },
         "area_histogram": {
             "counts": hist_areas[0].tolist(),
             "edges": hist_areas[1].tolist(),
-            "median": float(areas.median()),
+            "median": float(areas.median())
+            if include_private
+            else round(round(float(areas.median()) * 2.0) / 2.0, 1),
         },
         "kecamatan": median_rows("kecamatan"),
         "kategori_penghuni": median_rows("kategori_penghuni"),
-        "area_scatter": [
-            {"area": float(row["luas_kamar_m2"]), "price": float(row["harga_bulanan_norm"])}
-            for _, row in analysis[[ "luas_kamar_m2", "harga_bulanan_norm"]].dropna().iterrows()
-        ],
+        "area_price_bins": area_price_bins,
         "facility_groups": facility_groups,
         "distance_corr": [
             {"label": column.replace("jarak_", "").replace("_m", "").replace("_", " ").title(), "correlation": corr}
             for column, corr in sorted(distance_corr.items(), key=lambda item: item[1])
         ],
-        "outlier": {
-            "prices": prices.tolist(),
-            "lower": lower,
-            "upper": upper,
-        },
+        "outlier": outlier_payload,
     }
+    if include_private:
+        payload["area_scatter"] = [
+            {"area": float(row["luas_kamar_m2"]), "price": float(row["harga_bulanan_norm"])}
+            for _, row in pair_df.iterrows()
+        ]
+    return payload
 def _read_summary_filters(query):
     """Read and validate the supported /api/summary query parameters."""
     with connection() as conn:
@@ -418,11 +780,64 @@ def _read_summary_filters(query):
     return filters
 
 
-def get_full_analytics_payload():
-    """Mengambil seluruh data dari SQLite Star Schema + prediksi ML untuk Frontend."""
+def _build_holdout_evaluation(manifest, *, include_individual=False):
+    """Build verified holdout-only evaluation payload; never falls back to warehouse rows.
+
+    Public callers receive privacy-safe aggregates only (`include_individual=False`).
+    Individual pseudonymous holdout rows require explicit admin authorization.
+    """
+    holdout_rel = str(manifest.get("holdout_artifact") or "models/artifacts/holdout_predictions.csv")
+    holdout_path = os.path.abspath(os.path.join(BASE_DIR, holdout_rel))
+    models_root = os.path.abspath(MODEL_DIR)
+    try:
+        if os.path.commonpath([holdout_path, models_root]) != models_root:
+            raise ValueError("Lokasi artefak holdout berada di luar folder models/.")
+        if not os.path.isfile(holdout_path):
+            raise FileNotFoundError(
+                f"Artefak prediksi holdout tidak ditemukan: {holdout_rel}"
+            )
+        if not os.path.isfile(GROUPED_SPLIT_PATH):
+            raise FileNotFoundError(
+                "File grouped split resmi (data/split_ids_ablation.csv) tidak ditemukan."
+            )
+        return load_holdout_payload(
+            holdout_path,
+            GROUPED_SPLIT_PATH,
+            manifest,
+            include_individual=include_individual,
+        ), None
+    except Exception as exc:
+        LOGGER.warning("Evaluasi holdout Tab 9 tidak tersedia atau gagal verifikasi: %s", exc)
+        return None, str(exc)
+
+
+def get_full_analytics_payload(*, include_private=False, allow_public_rows=None):
+    """Mengambil seluruh data dari SQLite Star Schema + prediksi ML untuk Frontend.
+
+    Secara default pada mode publik (`include_private=False` dan
+    `ALLOW_PUBLIC_ROW_DATA=False`), baris per unit (`records` dan sample
+    `star_schema`) dikosongkan agar tidak dapat ditautkan ke nama kos.
+    """
     bundle = load_model_bundle()
+    manifest = read_model_manifest()
     all_models = bundle["all_models"]
     metrics = bundle["metrics"]
+    evaluation, evaluation_error = _build_holdout_evaluation(
+        manifest, include_individual=False
+    )
+    evaluation_protocol = bundle.get("evaluation_protocol") or manifest.get("evaluation_protocol")
+    public_rows_enabled = (
+        ALLOW_PUBLIC_ROW_DATA if allow_public_rows is None else bool(allow_public_rows)
+    )
+    if include_private:
+        privacy_mode = "authorized_admin"
+        row_access_restricted = False
+    elif public_rows_enabled:
+        privacy_mode = "public_redacted"
+        row_access_restricted = False
+    else:
+        privacy_mode = "public_aggregate_only"
+        row_access_restricted = True
 
     with connection() as conn:
         df = pd.read_sql_query(
@@ -434,10 +849,21 @@ def get_full_analytics_payload():
         for tbl in ["fact_sewa_kos", "dim_lokasi", "dim_spesifikasi_kamar", "dim_fasilitas_aturan", "dim_kontrak_sewa"]:
             cnt = conn.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
             sample_df = pd.read_sql_query(f"SELECT * FROM {tbl} LIMIT 25", conn)
+            sample_columns = list(sample_df.columns)
+            if include_private:
+                sample_rows = sample_df.to_dict(orient="records")
+            elif public_rows_enabled:
+                sample_rows = _sanitize_public_warehouse_rows(
+                    sample_df.to_dict(orient="records")
+                )
+                sample_columns = _sanitize_public_warehouse_columns(sample_columns)
+            else:
+                sample_rows = []
+                sample_columns = _sanitize_public_warehouse_columns(sample_columns)
             tables_info[tbl] = {
                 "count": int(cnt),
-                "columns": list(sample_df.columns),
-                "rows": sample_df.to_dict(orient="records")
+                "columns": sample_columns,
+                "rows": sample_rows,
             }
 
     df = add_model_features(df)
@@ -445,25 +871,36 @@ def get_full_analytics_payload():
 
     # Feature importance dari Random Forest & Gradient Boosting
     rf_model = all_models["Random Forest Regressor (Tuned)"]
-    survey_eda = _build_survey_eda_payload()
+    survey_eda = _build_survey_eda_payload(include_private=include_private)
     storytelling = get_storytelling_insights(df)
+    if include_private:
+        records = df.to_dict(orient="records")
+    elif public_rows_enabled:
+        records = _sanitize_public_analytics_records(df.to_dict(orient="records"))
+    else:
+        records = []
 
     return _json_safe({
         "status": "ok",
+        "privacy_mode": privacy_mode,
+        "row_access_restricted": row_access_restricted,
         "architecture": "Paket A: Python REST API + SQLite Star Schema DW + HTML5/Tailwind/Chart.js/Leaflet",
         "total_records": int(len(df)),
         "best_algorithm": bundle["best_algorithm"],
         "model_version": bundle["sklearn_version"],
         "metrics": metrics,
         "feature_importance": feature_importance(rf_model),
+        "evaluation": evaluation,
+        "evaluation_error": evaluation_error,
+        "evaluation_protocol": evaluation_protocol,
         "star_schema": tables_info,
         "survey_eda": survey_eda,
         "storytelling": storytelling,
-        "records": df.to_dict(orient="records")
+        "records": records,
     })
 
 
-def get_issue44_data_payload():
+def get_issue44_data_payload(*, include_private=False, allow_public_rows=None):
     """Return all accepted rows from the active dataset and verify its ETL provenance."""
     manifest_path = Path(SURVEY_QUALITY_PATH)
     staging_path = Path(SURVEY_STAGING_PATH)
@@ -572,15 +1009,33 @@ def get_issue44_data_payload():
     if sorted(map(tuple, staging_signatures.to_numpy())) != sorted(map(tuple, records_signatures.to_numpy())):
         raise ValueError("Warehouse aktif tidak cocok dengan baris accepted pada staging.")
 
+    public_rows_enabled = (
+        ALLOW_PUBLIC_ROW_DATA if allow_public_rows is None else bool(allow_public_rows)
+    )
+    if include_private:
+        privacy_mode = "authorized_admin"
+        row_access_restricted = False
+        records = records_df.to_dict(orient="records")
+    elif public_rows_enabled:
+        privacy_mode = "public_redacted"
+        row_access_restricted = False
+        records = _sanitize_public_issue44_records(records_df.to_dict(orient="records"))
+    else:
+        privacy_mode = "public_aggregate_only"
+        row_access_restricted = True
+        records = []
+
     return {
         "status": "ok",
+        "privacy_mode": privacy_mode,
+        "row_access_restricted": row_access_restricted,
         "dataset_id": "survey_clean_v1",
         "source_raw_file": raw_name,
         "raw_rows": raw_rows,
         "staging_rows": staging_rows,
         "accepted_rows": accepted_rows,
         "rejected_rows": rejected_rows,
-        "records": records_df.to_dict(orient="records"),
+        "records": records,
     }
 
 
@@ -843,6 +1298,7 @@ def get_capabilities(request):
         "permissions": {
             "read_analytics": True,
             "predict": True,
+            "row_data_access": is_admin or ALLOW_PUBLIC_ROW_DATA,
             "write_warehouse": is_admin,
             "refresh_pipeline": is_admin,
         },
@@ -945,6 +1401,10 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                 os.path.join(BASE_DIR, "frontend", "js", "services", "api.js"),
                 "text/javascript; charset=utf-8",
             ),
+            "/frontend/js/model_evaluation_helpers.js": (
+                os.path.join(BASE_DIR, "frontend", "js", "model_evaluation_helpers.js"),
+                "text/javascript; charset=utf-8",
+            ),
             "/frontend/js/app.js": (
                 os.path.join(BASE_DIR, "frontend", "js", "app.js"),
                 "text/javascript; charset=utf-8",
@@ -1021,14 +1481,22 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
 
         if path == "/api/data":
             try:
-                self._send_json(get_full_analytics_payload())
+                self._send_json(
+                    get_full_analytics_payload(
+                        include_private=_is_admin_request(self.headers)
+                    )
+                )
             except Exception as exc:
                 self._send_api_exception(exc)
             return
 
         if path == "/api/issue44/data":
             try:
-                self._send_json(get_issue44_data_payload())
+                self._send_json(
+                    get_issue44_data_payload(
+                        include_private=_is_admin_request(self.headers)
+                    )
+                )
             except Exception as exc:
                 self._send_api_exception(exc)
             return
@@ -1057,6 +1525,45 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                 self._send_api_exception(exc)
             return
 
+        if path == "/api/evaluation/holdout":
+            if not ADMIN_API_KEY:
+                self._send_json(
+                    {
+                        "status": "error",
+                        "message": "Evaluasi holdout individual dibatasi izin data: set TOBAKOST_ADMIN_API_KEY.",
+                    },
+                    HTTPStatus.SERVICE_UNAVAILABLE,
+                )
+                return
+            if self.headers.get("X-API-Key") != ADMIN_API_KEY:
+                self._send_json(
+                    {
+                        "status": "error",
+                        "message": "API key admin diperlukan untuk mengakses evaluasi holdout individual.",
+                    },
+                    HTTPStatus.UNAUTHORIZED,
+                )
+                return
+            try:
+                manifest = read_model_manifest()
+                evaluation, evaluation_error = _build_holdout_evaluation(
+                    manifest, include_individual=True
+                )
+                if evaluation is None:
+                    self._send_json(
+                        {
+                            "status": "error",
+                            "message": evaluation_error
+                            or "Artefak evaluasi holdout tidak tersedia.",
+                        },
+                        HTTPStatus.SERVICE_UNAVAILABLE,
+                    )
+                    return
+                self._send_json({"status": "ok", "evaluation": evaluation})
+            except Exception as exc:
+                self._send_api_exception(exc)
+            return
+
         if path == "/api/warehouse":
             qs = parse_qs(parsed.query)
             table_name = qs.get("table", ["fact_sewa_kos"])[0]
@@ -1066,15 +1573,33 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                 self._send_json({"status": "error", "message": str(exc)}, HTTPStatus.BAD_REQUEST)
                 return
             try:
+                is_admin = _is_admin_request(self.headers)
                 with connection() as conn:
                     df_t = pd.read_sql_query(f"SELECT * FROM {table_name} LIMIT 100", conn)
                     total_c = conn.execute(f"SELECT COUNT(*) FROM {table_name}").fetchone()[0]
+                rows = df_t.to_dict(orient="records")
+                columns = list(df_t.columns)
+                if is_admin:
+                    privacy_mode = "authorized_admin"
+                    row_access_restricted = False
+                elif ALLOW_PUBLIC_ROW_DATA:
+                    privacy_mode = "public_redacted"
+                    row_access_restricted = False
+                    rows = _sanitize_public_warehouse_rows(rows)
+                    columns = _sanitize_public_warehouse_columns(columns)
+                else:
+                    privacy_mode = "public_schema_only"
+                    row_access_restricted = True
+                    rows = []
+                    columns = _sanitize_public_warehouse_columns(columns)
                 self._send_json({
                     "status": "ok",
+                    "privacy_mode": privacy_mode,
+                    "row_access_restricted": row_access_restricted,
                     "table": table_name,
                     "total_rows": int(total_c),
-                    "columns": list(df_t.columns),
-                    "rows": df_t.to_dict(orient="records")
+                    "columns": columns,
+                    "rows": rows,
                 })
             except Exception as exc:
                 self._send_api_exception(exc)
