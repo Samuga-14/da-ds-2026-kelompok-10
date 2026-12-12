@@ -862,20 +862,25 @@
     <!-- HALAMAN 9 -->
     <section id="tab9" class="tab-section hidden space-y-6">
       <div>
-        <h2 class="text-2xl font-bold text-white">Modul Evaluasi Komparasi Performa Algoritma Regresi, Error Analysis & Model Card</h2>
-        <p class="text-sm text-slate-400 mt-1">Metrik performa membandingkan empat algoritma pada test set. Grafik prediksi dan error analysis menampilkan data kos yang lolos analisis dan mengikuti filter dashboard.</p>
+        <h2 class="text-2xl font-bold text-white">Modul Evaluasi Komparasi Performa Algoritma Regresi, Error Analysis &amp; Model Card</h2>
+        <p class="text-sm text-slate-400 mt-1">Evaluasi terukur 4 algoritma regresi pada holdout grouped resmi (105 observasi uji dari 523 data siap model; 418 data latih 5-fold CV). Panel evaluasi ini bersifat tetap (holdout-only) dan tidak mengikuti filter dashboard global.</p>
+      </div>
+
+      <div id="tab9EvaluationEmpty" class="hidden p-4 rounded-lg border border-amber-700 bg-amber-950/50 text-amber-200 text-sm" role="status">
+        Artefak evaluasi holdout belum tersedia atau gagal verifikasi integritas.
       </div>
 
       <div class="card-dark">
-        <h3 class="text-base font-semibold text-white mb-3">Metrik Empat Model pada Set Uji</h3>
+        <h3 class="text-base font-semibold text-white mb-3">Tabel Perbandingan Metrik Evaluasi 4 Algoritma Regresi (5-Fold Grouped CV &amp; Holdout n = 105)</h3>
         <div class="overflow-x-auto">
           <table id="tableMetricsML">
             <thead>
               <tr>
                 <th>Nama Algoritma Regresi</th>
-                <th>R2 Score (Koefisien Determinasi)</th>
-                <th>MAE (Mean Absolute Error)</th>
-                <th>RMSE (Root Mean Squared Error)</th>
+                <th>CV MAE (5-Fold)</th>
+                <th>R2 Score</th>
+                <th>MAE Holdout</th>
+                <th>RMSE Holdout</th>
                 <th>MAPE (%)</th>
               </tr>
             </thead>
@@ -886,54 +891,52 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">Peringkat Kepentingan Variabel (Feature Importance % - Random Forest)</h3>
-          <div id="plotFeatureImportance" class="plot-box"></div>
-        </div>
-        <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">Harga Aktual vs Prediksi Ridge Regression pada Data Terfilter</h3>
+          <h3 id="tab9ActualVsPredTitle" class="text-base font-semibold text-white mb-2">Harga Aktual vs Prediksi Holdout — Agregat Kelompok (Model Terpilih CV)</h3>
           <div id="plotActualVsPred" class="plot-box"></div>
         </div>
+        <div class="card-dark">
+          <h3 id="tab9ResidualTitle" class="text-base font-semibold text-white mb-2">Residual Plot Holdout — Agregat Kelompok (Prediksi vs Residual)</h3>
+          <div id="plotResidualHoldout" class="plot-box"></div>
+        </div>
+      </div>
+
+      <div class="card-dark">
+        <h3 class="text-base font-semibold text-white mb-2">Peringkat Kepentingan Variabel (Feature Importance % - Random Forest)</h3>
+        <div id="plotFeatureImportance" class="plot-box"></div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="card-dark">
-         <h3 class="text-base font-semibold text-white mb-3">Error Analysis: 8 Unit Kos dengan Error Prediksi Random Forest Terbesar</h3>
-         <p class="text-sm text-slate-400 mb-3">
-           Residual dihitung dari harga aktual dikurangi harga prediksi Random Forest.
-           Residual positif berarti prediksi lebih rendah dari harga aktual,
-           sedangkan residual negatif berarti prediksi lebih tinggi dari harga aktual.
-         </p>
+          <h3 class="text-base font-semibold text-white mb-3">Error Analysis Holdout: Ringkasan Agregat per Kelompok Prediksi (Privasi Publik)</h3>
+          <p id="tab9ErrorPrivacyNote" class="text-sm text-slate-400 mb-3">
+            Untuk mencegah pencocokan ulang dengan rekaman bernama, tampilan publik menyajikan rata-rata agregat kelompok holdout (minimal 10 observasi per kelompok, dibulatkan ke kelipatan Rp 5.000 tanpa median/kuantil individual) dan menyamarkan identitas baris publik. Evaluasi kasus individual dibatasi sesuai izin data (endpoint admin).
+          </p>
           <div class="overflow-x-auto">
             <table id="tableErrorAnalysis">
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Nama Kos</th>
-                  <th>Kecamatan</th>
-                  <th>Aktual</th>
-                  <th>Prediksi</th>
-                  <th>Residual</th>
+                  <th>Kelompok Holdout</th>
+                  <th>n</th>
+                  <th>Rata-rata Aktual</th>
+                  <th>Rata-rata Prediksi</th>
+                  <th>Rata-rata Residual</th>
+                  <th>MAE Kelompok</th>
                 </tr>
               </thead>
               <tbody></tbody>
             </table>
           </div>
-<div class="card-dark space-y-2 text-xs text-slate-300">
-  <h3 class="text-base font-semibold text-white mb-2">Model Card &mdash; Dokumentasi Standar Model Prediksi</h3>
+        </div>
 
-  <p><strong>Nama &amp; Versi Model:</strong> TobaKost-Regressor v2.0 (Ensemble &amp; Regularized Linear Suite)</p>
-
-  <p><strong>Sumber Data:</strong> Survei Kabupaten Toba, terdiri dari 557 observasi lolos analisis dan 523 data siap model (418 data latih dan 105 data uji).</p>
-
-  <p><strong>Target Prediksi (Y):</strong> Tarif sewa kos bulanan ekuivalen (<code>harga_bulanan_norm</code> dalam Rupiah/bulan).</p>
-
-  <p id="modelCardBestMetrics"><strong>Model terpilih berdasarkan CV MAE 5-fold:</strong> menunggu metrik dari bundle model.</p>
-
-  <p id="modelCardVersion"><strong>Runtime model:</strong> menunggu status backend.</p>
-
-  <p><strong>Batasan Penggunaan:</strong> Model dikalibrasi khusus untuk karakteristik pasar kos di Kabupaten Toba dan tidak ditujukan untuk kota metropolitan di luar Toba tanpa pelatihan ulang.</p>
-</div>
-
+        <div class="card-dark space-y-2 text-xs text-slate-300">
+          <h3 class="text-base font-semibold text-white mb-2">Model Card &mdash; Dokumentasi Standar Model Prediksi</h3>
+          <p><strong>Nama &amp; Versi Model:</strong> TobaKost-Regressor v2.0 (Ensemble &amp; Regularized Linear Suite)</p>
+          <p id="modelCardProtocol"><strong>Sumber &amp; Protokol Data:</strong> 557 observasi lolos analisis; 523 data siap model dengan grouped split per properti (418 latih 5-fold CV / 105 holdout uji).</p>
+          <p><strong>Target Prediksi (Y):</strong> Tarif sewa kos bulanan ekuivalen (<code>harga_bulanan_norm</code> dalam Rupiah/bulan).</p>
+          <p id="modelCardBestMetrics"><strong>Model terpilih berdasarkan CV MAE 5-fold:</strong> menunggu metrik dari bundle model.</p>
+          <p id="modelCardVersion"><strong>Runtime model:</strong> menunggu status backend.</p>
+          <p id="modelCardLimitations"><strong>Batasan Penggunaan:</strong> Model dikalibrasi khusus untuk karakteristik pasar kos di Kabupaten Toba pada periode survei yang sama. Kohort 523 disaring dengan IQR historis (sensitivitas 544 dilaporkan terpisah) dan grup properti menggunakan proksi nama + kecamatan + desa.</p>
+        </div>
       </div>
     </section>
 
@@ -1030,6 +1033,7 @@
   </main>
 
   <script src="/frontend/js/services/api.js"></script>
+  <script src="/frontend/js/model_evaluation_helpers.js"></script>
   <script src="/frontend/js/app.js"></script>
 </body>
 </html>

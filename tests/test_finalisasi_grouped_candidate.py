@@ -178,8 +178,18 @@ class CandidateTest(unittest.TestCase):
                 },
             }
 
-            payload = load_holdout_payload(pred_path, split_path, manifest)
+            public_payload = load_holdout_payload(pred_path, split_path, manifest)
+            self.assertEqual(public_payload["scope"], "holdout_only")
+            self.assertEqual(public_payload["privacy_mode"], "aggregate_public")
+            self.assertTrue(public_payload["individual_access_restricted"])
+            self.assertNotIn("by_model", public_payload)
+            self.assertEqual(public_payload["n_test"], 2)
+
+            payload = load_holdout_payload(
+                pred_path, split_path, manifest, include_individual=True
+            )
             self.assertEqual(payload["scope"], "holdout_only")
+            self.assertEqual(payload["privacy_mode"], "individual_authorized")
             self.assertEqual(payload["n_test"], 2)
             self.assertEqual(
                 [row["case"] for row in payload["by_model"]["M1"]],

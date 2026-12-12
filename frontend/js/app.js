@@ -280,19 +280,26 @@
         ALL_RECORDS = fresh.records;
         CURRENT_DATA_SOURCE = 'api';
         apiPayloadApplied = true;
-        try {
-          const issue44Response = await TobaKostApi.issue44();
-          if (!issue44Response.ok) {
-            throw new Error(`Endpoint snapshot Issue #44 merespons HTTP ${issue44Response.status}.`);
+        if (fresh.row_access_restricted) {
+          setIssue44DataAvailability(
+            false,
+            'Mode agregat publik aktif: baris per unit dibatasi sesuai izin data (#42); ringkasan agregat, prediksi, dan evaluasi holdout Tab 9 tetap tersedia.'
+          );
+        } else {
+          try {
+            const issue44Response = await TobaKostApi.issue44();
+            if (!issue44Response.ok) {
+              throw new Error(`Endpoint snapshot Issue #44 merespons HTTP ${issue44Response.status}.`);
+            }
+            const issue44Data = await issue44Response.json();
+            const issue44Warning = getIssue44DatasetWarning(issue44Data, ALL_RECORDS);
+            if (issue44Warning) throw new Error(issue44Warning);
+            setIssue44DataAvailability(true, '', issue44Data);
+          } catch (issue44Error) {
+            const detail = issue44Error instanceof Error ? issue44Error.message : String(issue44Error);
+            setIssue44DataAvailability(false, `Analisis Issue #44 disembunyikan: kohort accepted aktif tidak dapat diverifikasi (${detail}).`);
+            console.error('Kohort accepted aktif tidak tersedia atau tidak valid; panel analisis disembunyikan.', issue44Error);
           }
-          const issue44Data = await issue44Response.json();
-          const issue44Warning = getIssue44DatasetWarning(issue44Data, ALL_RECORDS);
-          if (issue44Warning) throw new Error(issue44Warning);
-          setIssue44DataAvailability(true, '', issue44Data);
-        } catch (issue44Error) {
-          const detail = issue44Error instanceof Error ? issue44Error.message : String(issue44Error);
-          setIssue44DataAvailability(false, `Analisis Issue #44 disembunyikan: kohort accepted aktif tidak dapat diverifikasi (${detail}).`);
-          console.error('Kohort accepted aktif tidak tersedia atau tidak valid; panel analisis disembunyikan.', issue44Error);
         }
         populateGlobalFilterOptions();
         const bestAlgorithm = fresh.best_algorithm || null;
@@ -305,7 +312,17 @@
           });
           selector.value = bestAlgorithm;
         }
-        setDataSourceStatus(`SQLite API · ${ALL_RECORDS.length} sampel`, `SQLite Data Warehouse · ${ALL_RECORDS.length} sampel`, 'API berhasil dimuat dari SQLite Data Warehouse.', 'online');
+        if (fresh.row_access_restricted) {
+          const totalCount = Number(fresh.total_records || 0);
+          setDataSourceStatus(
+            `SQLite API · Agregat Publik (${totalCount} observasi)`,
+            `SQLite Data Warehouse · Mode Agregat Publik (${totalCount} observasi)`,
+            'Mode agregat publik aktif; akses baris per unit dibatasi sesuai izin data.',
+            'online'
+          );
+        } else {
+          setDataSourceStatus(`SQLite API · ${ALL_RECORDS.length} sampel`, `SQLite Data Warehouse · ${ALL_RECORDS.length} sampel`, 'API berhasil dimuat dari SQLite Data Warehouse.', 'online');
+        }
         setApiFallbackNotice('', '');
         applyGlobalFilter();
         await runPredictionCalculator();
@@ -1688,7 +1705,12 @@
         }), PLOTLY_CONFIG);
       }
 
-      if (!rows.length) {
+      const usePublicAggregateEda = !rows.length &&
+        Boolean(APP_PAYLOAD && APP_PAYLOAD.row_access_restricted) &&
+        Array.isArray(surveyPayload.area_price_bins) &&
+        surveyPayload.area_price_bins.length > 0;
+
+      if (!rows.length && !usePublicAggregateEda) {
         const message = 'Tidak ada data yang memenuhi filter global saat ini.';
         ['plotPriceDistribution', 'plotCategoryPrice', 'plotFurnitur'].forEach(id => {
           renderEdaEmptyChart(id, message);
@@ -1698,7 +1720,21 @@
         });
         return;
       }
-      const survey = buildFilteredSurveyEda(rows);
+      const survey = rows.length ? buildFilteredSurveyEda(rows) : {
+        price_histogram: surveyPayload.price_histogram || { counts: [], edges: [], median: 0 },
+        kategori_penghuni: surveyPayload.kategori_penghuni || [],
+        area_scatter: (surveyPayload.area_price_bins || []).map(b => ({
+          area: Number(b.area_mean_m2),
+          price: Number(b.price_mean_rp),
+          label: b.bin_label,
+          n: b.n
+        })),
+        facility_groups: surveyPayload.facility_groups || {
+          AC: { 'Ada AC': { median: null, count: 0 }, 'Tidak ada AC': { median: null, count: 0 } },
+          'Wi-Fi': { 'Ada Wi-Fi': { median: null, count: 0 }, 'Tanpa Wi-Fi': { median: null, count: 0 } },
+          'Kamar mandi': { 'KM dalam': { median: null, count: 0 }, 'KM luar/lainnya': { median: null, count: 0 } }
+        }
+      };
 
       const priceHist = survey.price_histogram;
       if (priceHist.counts.length) {
@@ -1741,12 +1777,27 @@
       const validPricesForBox = rows
         .map(r => positiveFiniteNumber(r.harga_bulanan_norm))
         .filter(price => price !== null);
+      const aggOutlier = usePublicAggregateEda && surveyPayload.outlier &&
+        Number.isFinite(Number(surveyPayload.outlier.median_rp))
+        ? surveyPayload.outlier
+        : null;
       if (setPlotEmptyState(
         'plotPriceOutlierBox',
         'plotPriceOutlierBoxEmpty',
-        validPricesForBox.length ? '' : 'Tidak ada tarif valid untuk menampilkan boxplot outlier.'
+        (validPricesForBox.length || aggOutlier) ? '' : 'Tidak ada tarif valid untuk menampilkan boxplot outlier.'
       )) {
-        Plotly.react('plotPriceOutlierBox', [{
+        const boxTrace = aggOutlier ? {
+          q1: [Number(aggOutlier.q1_rp)],
+          median: [Number(aggOutlier.median_rp)],
+          q3: [Number(aggOutlier.q3_rp)],
+          lowerfence: [Number(aggOutlier.lower_fence_rp)],
+          upperfence: [Number(aggOutlier.upper_fence_rp)],
+          x: ['Agregat Survei'],
+          type: 'box',
+          name: `Ringkasan IQR Survei (n=${aggOutlier.n_total})`,
+          marker: { color: '#f59e0b' },
+          line: { color: '#2563eb' }
+        } : {
           y: validPricesForBox,
           type: 'box',
           name: `Tarif Bulanan (n=${validPricesForBox.length})`,
@@ -1754,7 +1805,8 @@
           marker: { color: '#f59e0b', outliercolor: '#ef4444', size: 6 },
           line: { color: '#2563eb' },
           hovertemplate: 'Tarif: Rp %{y:,.0f}/bln<extra></extra>'
-        }], baseDarkLayout({
+        };
+        Plotly.react('plotPriceOutlierBox', [boxTrace], baseDarkLayout({
           margin: { t: 20, r: 20, b: 50, l: 80 },
           yaxis: { title: 'Tarif Bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' }
         }), PLOTLY_CONFIG);
@@ -1793,11 +1845,16 @@
       areaPriceTraces.push({
         x: areaScatter.map(item => item.area),
         y: areaScatter.map(item => item.price),
+        text: usePublicAggregateEda ? areaScatter.map(item => item.label || '') : undefined,
         type: 'scatter',
         mode: 'markers',
-        name: `Unit kos (n = ${areaScatter.length})`,
-        marker: { color: '#f59e0b', size: 7, opacity: 0.65 },
-        hovertemplate: 'Luas: %{x:.1f} m²<br>Tarif: Rp %{y:,.0f}/bulan<extra></extra>'
+        name: usePublicAggregateEda
+          ? `Kelompok luas (${areaScatter.length} kelompok agregat)`
+          : `Unit kos (n = ${areaScatter.length})`,
+        marker: { color: '#f59e0b', size: usePublicAggregateEda ? 9 : 7, opacity: 0.75 },
+        hovertemplate: usePublicAggregateEda
+          ? '<b>%{text}</b><br>Rata-rata luas: %{x:.1f} m²<br>Rata-rata tarif: Rp %{y:,.0f}/bulan<extra></extra>'
+          : 'Luas: %{x:.1f} m²<br>Tarif: Rp %{y:,.0f}/bulan<extra></extra>'
       });
       Plotly.react('plotFurnitur', areaPriceTraces, baseDarkLayout({
         xaxis: { title: 'Luas kamar (m²)' },
@@ -2747,24 +2804,54 @@ async function recalcFairnessAndSim() {
 
     function renderTab9() {
       const m = APP_PAYLOAD.metrics || {};
+      const protocol = APP_PAYLOAD.evaluation_protocol || {};
       const bestAlgorithm = APP_PAYLOAD.best_algorithm || null;
       const bestMetrics = bestAlgorithm ? m[bestAlgorithm] : null;
-      document.getElementById('modelCardBestMetrics').textContent = bestMetrics
-        ? `Model terpilih berdasarkan CV MAE 5-fold: ${bestAlgorithm} (CV MAE ${fmtRp(bestMetrics.CV_MAE_5Fold)}, Holdout R² ${bestMetrics.R2}, MAE ${fmtRp(bestMetrics.MAE)}, RMSE ${fmtRp(bestMetrics.RMSE)}, MAPE ${bestMetrics.MAPE}%).`
-        : 'Model terpilih berdasarkan CV MAE 5-fold: metrik belum tersedia.';
-      document.getElementById('modelCardVersion').textContent = APP_PAYLOAD.model_version
-        ? `Runtime model: scikit-learn ${APP_PAYLOAD.model_version}.`
-        : 'Runtime model: versi belum tersedia dari API.';
+      const fmtDecimal = (value, digits) => Number.isFinite(Number(value))
+        ? Number(value).toFixed(digits)
+        : '—';
+      const esc = value => String(value ?? '').replace(
+        /[&<>"']/g,
+        ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])
+      );
+
+      const bestMetricsEl = document.getElementById('modelCardBestMetrics');
+      if (bestMetricsEl) {
+        bestMetricsEl.textContent = bestMetrics
+          ? `Model terpilih berdasarkan CV MAE 5-fold: ${bestAlgorithm} (CV MAE ${fmtRp(bestMetrics.CV_MAE_5Fold)}, Holdout R² ${fmtDecimal(bestMetrics.R2, 4)}, MAE ${fmtRp(bestMetrics.MAE)}, RMSE ${fmtRp(bestMetrics.RMSE)}, MAPE ${fmtDecimal(bestMetrics.MAPE, 2)}%).`
+          : 'Model terpilih berdasarkan CV MAE 5-fold: metrik belum tersedia.';
+      }
+
+      const versionEl = document.getElementById('modelCardVersion');
+      if (versionEl) {
+        versionEl.textContent = APP_PAYLOAD.model_version
+          ? `Runtime model: scikit-learn ${APP_PAYLOAD.model_version}.`
+          : 'Runtime model: versi belum tersedia dari API.';
+      }
+
+      const protocolEl = document.getElementById('modelCardProtocol');
+      if (protocolEl && protocol.n_rows) {
+        protocolEl.textContent = `Sumber & Protokol Data: ${protocol.n_rows} data siap model (${protocol.n_train} latih ${protocol.cv_folds || 5}-fold CV / ${protocol.n_test} holdout uji, unit split ${protocol.split_unit || 'property_group'}, seleksi ${protocol.selection || 'minimum_mean_training_cv_mae'}).`;
+      }
+
+      const limitationsEl = document.getElementById('modelCardLimitations');
+      if (limitationsEl && protocol.limitations) {
+        limitationsEl.textContent = `Batasan Penggunaan: ${protocol.limitations}`;
+      }
+
       const tbody = document.querySelector('#tableMetricsML tbody');
-      tbody.innerHTML = Object.entries(m).map(([name, val]) => `
-        <tr>
-          <td class="font-semibold text-white">${name}${name === bestAlgorithm ? ' · Terbaik berdasarkan CV MAE' : ''}</td>
-          <td class="text-emerald-400 font-bold">${val.R2}</td>
-          <td>${fmtRp(val.MAE)}</td>
-          <td>${fmtRp(val.RMSE)}</td>
-          <td>${val.MAPE}%</td>
-        </tr>
-      `).join('');
+      if (tbody) {
+        tbody.innerHTML = Object.entries(m).map(([name, val]) => `
+          <tr>
+            <td class="font-semibold text-white">${esc(name)}${name === bestAlgorithm ? ' · Terbaik berdasarkan CV MAE' : ''}</td>
+            <td class="text-sky-300 font-semibold">${Number.isFinite(Number(val.CV_MAE_5Fold)) ? fmtRp(val.CV_MAE_5Fold) : '—'}</td>
+            <td class="text-emerald-400 font-bold">${fmtDecimal(val.R2, 4)}</td>
+            <td>${fmtRp(val.MAE)}</td>
+            <td>${fmtRp(val.RMSE)}</td>
+            <td>${fmtDecimal(val.MAPE, 2)}%</td>
+          </tr>
+        `).join('');
+      }
 
       const fi = [...(APP_PAYLOAD.feature_importance || [])].reverse();
       Plotly.react('plotFeatureImportance', [{
@@ -2775,40 +2862,102 @@ async function recalcFairnessAndSim() {
         marker: { color: '#3b82f6' }
       }], baseDarkLayout({ margin: { t: 20, r: 20, b: 40, l: 190 }, xaxis: { title: 'Kontribusi Kepentingan (%)', gridcolor: '#e2e8f0' } }), PLOTLY_CONFIG);
 
-      const sampleTest = FILTERED_RECORDS.slice(0, 120);
-      const actualVsPredTraces = sampleTest.length ? [
+      const helper = typeof TobaKostEvaluation !== 'undefined' ? TobaKostEvaluation : null;
+      const view = helper && typeof helper.evaluationView === 'function'
+        ? helper.evaluationView(APP_PAYLOAD)
+        : null;
+      const emptyEl = document.getElementById('tab9EvaluationEmpty');
+      const titleEl = document.getElementById('tab9ActualVsPredTitle');
+      const residualTitleEl = document.getElementById('tab9ResidualTitle');
+      const errorTbody = document.querySelector('#tableErrorAnalysis tbody');
+
+      const scatterTraces = view ? [
         {
-          x: sampleTest.map(r => r.harga_bulanan_norm),
-          y: sampleTest.map(r => r.pred_ridge),
-          text: sampleTest.map(r => `${r.id_kost} - ${r.nama_kost}`),
-          mode: 'markers',
-          name: 'Prediksi Ridge Tuned',
-          marker: { color: '#10b981', size: 8, opacity: 0.82 }
+          ...view.traces[0],
+          marker: { color: '#10b981', size: 10, opacity: 0.88 }
         },
         {
-          x: [Math.min(...sampleTest.map(r => r.harga_bulanan_norm)), Math.max(...sampleTest.map(r => r.harga_bulanan_norm))],
-          y: [Math.min(...sampleTest.map(r => r.harga_bulanan_norm)), Math.max(...sampleTest.map(r => r.harga_bulanan_norm))],
-          mode: 'lines',
-          name: 'Garis Ideal (Y = Y_hat)',
+          ...view.traces[1],
           line: { color: '#f59e0b', dash: 'dash', width: 2 }
         }
       ] : [];
-      Plotly.react('plotActualVsPred', actualVsPredTraces, baseDarkLayout({
-        xaxis: { title: 'Harga Aktual (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' },
-        yaxis: { title: 'Harga Prediksi ML (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
+
+      const residualTraces = view && Array.isArray(view.residualTraces) ? [
+        {
+          ...view.residualTraces[0],
+          marker: { color: '#38bdf8', size: 10, opacity: 0.88 }
+        },
+        {
+          ...view.residualTraces[1],
+          line: { color: '#f59e0b', dash: 'dash', width: 2 }
+        }
+      ] : [];
+
+      if (!view) {
+        if (emptyEl) {
+          emptyEl.textContent = APP_PAYLOAD.evaluation_error
+            ? `Evaluasi holdout belum tersedia (${APP_PAYLOAD.evaluation_error}). Grafik dan error analysis tidak menggunakan data terfilter.`
+            : 'Artefak evaluasi holdout resmi belum tersedia atau gagal verifikasi integritas. Grafik dan error analysis tidak menggunakan data terfilter.';
+          emptyEl.classList.remove('hidden');
+        }
+        if (titleEl) {
+          titleEl.textContent = 'Harga Aktual vs Prediksi Holdout (Belum Tersedia)';
+        }
+        if (residualTitleEl) {
+          residualTitleEl.textContent = 'Residual Plot Holdout (Belum Tersedia)';
+        }
+      } else {
+        if (emptyEl) {
+          emptyEl.classList.add('hidden');
+        }
+        const scopeLabel = view.mode === 'aggregate_public'
+          ? `${view.binCount} kelompok agregat, n = ${view.n}`
+          : `n = ${view.n}`;
+        if (titleEl) {
+          titleEl.textContent = `Harga Aktual vs Prediksi Holdout — ${view.name} (${scopeLabel})`;
+        }
+        if (residualTitleEl) {
+          residualTitleEl.textContent = `Residual Plot Holdout — ${view.name} (${scopeLabel})`;
+        }
+      }
+
+      Plotly.react('plotActualVsPred', scatterTraces, baseDarkLayout({
+        xaxis: { title: 'Harga Aktual Holdout (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' },
+        yaxis: { title: view ? `Prediksi ${view.name} (Rp/Bln)` : 'Harga Prediksi Holdout (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
       }), PLOTLY_CONFIG);
 
-      const worst = [...FILTERED_RECORDS].sort((a, b) => b.abs_error - a.abs_error).slice(0, 8);
-      document.querySelector('#tableErrorAnalysis tbody').innerHTML = worst.map(r => `
-        <tr>
-          <td>${r.id_kost}</td>
-          <td class="font-medium text-white">${r.nama_kost}</td>
-          <td>${r.kecamatan}</td>
-          <td>${fmtRp(r.harga_bulanan_norm)}</td>
-          <td>${fmtRp(r.pred_rf)}</td>
-          <td class="text-rose-400 font-semibold">${fmtRp(r.selisih_rp)}</td>
-        </tr>
-      `).join('');
+      Plotly.react('plotResidualHoldout', residualTraces, baseDarkLayout({
+        xaxis: { title: view ? `Prediksi ${view.name} (Rp/Bln)` : 'Harga Prediksi Holdout (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' },
+        yaxis: { title: 'Residual (Aktual - Prediksi, Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
+      }), PLOTLY_CONFIG);
+
+      if (errorTbody) {
+        if (!view) {
+          errorTbody.innerHTML = '';
+        } else if (view.mode === 'aggregate_public') {
+          errorTbody.innerHTML = view.bins.map(b => `
+            <tr>
+              <td class="font-medium text-white">${esc(b.bin_label)}</td>
+              <td>${b.n}</td>
+              <td>${fmtRp(b.actual_mean_rp)}</td>
+              <td>${fmtRp(b.predicted_mean_rp)}</td>
+              <td class="${b.residual_mean_rp >= 0 ? 'text-amber-300' : 'text-rose-400'} font-semibold">${b.residual_mean_rp >= 0 ? '+' : ''}${fmtRp(b.residual_mean_rp)}</td>
+              <td>${fmtRp(b.abs_error_mean_rp)}</td>
+            </tr>
+          `).join('');
+        } else {
+          errorTbody.innerHTML = view.worst.map(r => `
+            <tr>
+              <td class="font-mono text-white">${esc(r.case)}</td>
+              <td>1</td>
+              <td>${fmtRp(r.actual_rp)}</td>
+              <td>${fmtRp(r.predicted_rp)}</td>
+              <td class="${r.residual_rp >= 0 ? 'text-amber-300' : 'text-rose-400'} font-semibold">${r.residual_rp >= 0 ? '+' : ''}${fmtRp(r.residual_rp)}</td>
+              <td>${fmtRp(Math.abs(r.residual_rp))}</td>
+            </tr>
+          `).join('');
+        }
+      }
     }
 
     function renderTab10() {
