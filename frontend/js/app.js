@@ -2795,6 +2795,12 @@
     }
 
     function updatePredictionUi(data) {
+      const selectedLabelEl = document.getElementById('outSelectedAlgoLabel');
+      if (selectedLabelEl) {
+        selectedLabelEl.textContent = data.selected_algorithm
+          ? `Hasil Prediksi Algoritma Pilihan (${data.selected_algorithm})`
+          : 'Hasil Prediksi Algoritma Pilihan';
+      }
       document.getElementById('outPredBulanan').textContent = Number.isFinite(data.predicted_monthly_rp)
         ? `${fmtRp(data.predicted_monthly_rp)} / bln`
         : `Prediksi ${data.selected_algorithm} tidak tersedia`;
@@ -2804,6 +2810,16 @@
       document.getElementById('outPredTahunan').textContent = Number.isFinite(data.predicted_yearly_rp)
         ? `Estimasi kontrak tahunan: ${fmtRp(data.predicted_yearly_rp)} / tahun`
         : '';
+      const refEl = document.getElementById('outStandardReference');
+      if (refEl) {
+        const refAlgo = data.reference_algorithm || data.best_algorithm || 'Model Manifest';
+        const refRp = Number.isFinite(data.reference_monthly_rp)
+          ? data.reference_monthly_rp
+          : (data.all_predictions && Number.isFinite(data.all_predictions[refAlgo]) ? data.all_predictions[refAlgo] : null);
+        refEl.textContent = Number.isFinite(refRp)
+          ? `Referensi kewajaran standar (${refAlgo}): ${fmtRp(refRp)} / bln`
+          : `Referensi kewajaran standar (${refAlgo}): tidak tersedia`;
+      }
       document.getElementById('outSkorFas').textContent = `${data.skor_kelengkapan_fasilitas} / 10`;
       document.getElementById('outIndeksAks').textContent = `${data.indeks_aksesibilitas_lokasi} / 100`;
 
@@ -2837,10 +2853,15 @@
     }
 
     function updateEvalKosSelection() {
-      const id = document.getElementById('evalSelectKos').value;
+      const sel = document.getElementById('evalSelectKos');
+      const id = sel ? sel.value : '';
       const item = ALL_RECORDS.find(r => r.id_kost === id) || ALL_RECORDS[0];
-      if (!item) return;
-      document.getElementById('evalHargaPemilik').value = item.harga_bulanan_norm;
+      const hargaInput = document.getElementById('evalHargaPemilik');
+      if (item && hargaInput) {
+        hargaInput.value = item.harga_bulanan_norm;
+      } else if (hargaInput && !hargaInput.value) {
+        hargaInput.value = 675000;
+      }
       recalcFairnessAndSim();
     }
 
@@ -2852,11 +2873,31 @@ async function recalcFairnessAndSim() {
     errorEl.classList.add('hidden');
     errorEl.textContent = '';
 
-    // 1. Ambil data kos yang dipilih
-    const id = document.getElementById('evalSelectKos').value;
-    const item = ALL_RECORDS.find(r => r.id_kost === id) || ALL_RECORDS[0];
-
-    if (!item) return;
+    // 1. Ambil data kos yang dipilih atau gunakan profil default saat mode agregat publik
+    const selElKos = document.getElementById('evalSelectKos');
+    const id = selElKos ? selElKos.value : '';
+    const item = ALL_RECORDS.find(r => r.id_kost === id) || ALL_RECORDS[0] || {
+      harga_bulanan_norm: 675000,
+      luas_kamar_m2: 12,
+      jumlah_lantai: 1,
+      km_dalam: 1,
+      is_ac: 0,
+      is_wifi: 1,
+      ada_tv: 0,
+      ada_meja_belajar: 1,
+      parkir_mobil: 0,
+      dapur_pribadi: 0,
+      dapur_bersama: 1,
+      keamanan_penjaga: 0,
+      keamanan_cctv: 1,
+      bebas_24jam: 1,
+      listrik_termasuk: 0,
+      is_tahunan: 0,
+      jarak_ke_kampus_kantor_sekolah_terdekat_km: 0.5,
+      jarak_ke_pasar_km: 0.6,
+      jarak_krusial_km: 0.9,
+      jarak_ke_jalan_raya_m: 50
+    };
 
     const offered = Number(
       document.getElementById('evalHargaPemilik').value ||
@@ -2882,7 +2923,7 @@ async function recalcFairnessAndSim() {
       upgrades.push('ada_meja_belajar');
     }
 
-    // 3. Siapkan data untuk API backend
+    // 3. Siapkan data untuk API backend (menggunakan model produksi aktif dari manifest)
     const payload = {
       algorithm: APP_PAYLOAD.best_algorithm,
 
@@ -2932,45 +2973,47 @@ async function recalcFairnessAndSim() {
       throw new Error('Respons API tidak memiliki nilai simulasi yang valid.');
     }
 
-    // 6. Tampilkan harga dan selisih harga
-    const diff = offered - pred;
-    const pct = pred !== 0 ? (diff / pred) * 100 : 0;
+    // 6. Tampilkan evaluasi kewajaran harga langsung dari kontrak API (#22/#28/#39)
+    const fairHelper = typeof TobaKostFairPrice !== 'undefined' && TobaKostFairPrice.fairPriceView
+      ? TobaKostFairPrice.fairPriceView
+      : null;
+    const fairView = fairHelper ? fairHelper(result) : null;
+    const refModel = (fairView && fairView.referenceModel) || result.reference_algorithm || APP_PAYLOAD.best_algorithm || 'Model Manifest';
+    const refPrice = (fairView && Number.isFinite(fairView.referencePrice))
+      ? fairView.referencePrice
+      : (Number.isFinite(Number(result.reference_monthly_rp)) ? Number(result.reference_monthly_rp) : pred);
 
-    document.getElementById('evalPredHarga').textContent = fmtRp(pred);
+    const refLabelEl = document.getElementById('evalRefModelLabel');
+    if (refLabelEl) {
+      refLabelEl.textContent = `Harga Referensi Wajar Standar (${refModel})`;
+    }
+    document.getElementById('evalPredHarga').textContent = fmtRp(refPrice);
 
     const selEl = document.getElementById('evalSelisihText');
-
-    selEl.textContent =
-      `Selisih: ${diff >= 0 ? '+' : ''}${fmtRp(diff)} ` +
-      `(${diff >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
-
-    selEl.className = diff < -40000
-      ? 'text-xs mt-1 text-emerald-400 font-semibold'
-      : diff > 40000
-        ? 'text-xs mt-1 text-rose-400 font-semibold'
-        : 'text-xs mt-1 text-blue-400 font-semibold';
-
-    // 7. Tampilkan status kewajaran harga
     const box = document.getElementById('evalStatusBox');
 
-    if (pct < -6) {
-      box.className =
-        'p-3.5 rounded-lg border border-emerald-700 bg-emerald-950/60 text-emerald-200 text-sm';
-      box.textContent =
-        'Status: SANGAT HEMAT (UNDERPRICED) — Tarif di bawah prediksi harga pasar.';
-    } else if (pct > 6) {
-      box.className =
-        'p-3.5 rounded-lg border border-rose-700 bg-rose-950/60 text-rose-200 text-sm';
-      box.textContent =
-        'Status: KEMAHALAN (OVERPRICED) — Tarif di atas prediksi harga pasar.';
+    if (fairView) {
+      const sign = fairView.delta >= 0 ? '+' : '';
+      const pctSign = fairView.percent >= 0 ? '+' : '';
+      selEl.textContent =
+        `Selisih: ${sign}${fmtRp(fairView.delta)} (${pctSign}${fairView.percent.toFixed(2)}%) — toleransi ±${fairView.threshold.toFixed(2)}% inklusif`;
+      selEl.className = fairView.textClass;
+
+      box.className = fairView.boxClass;
+      box.textContent = `Status: ${fairView.status} — ${fairView.reason}`;
     } else {
-      box.className =
-        'p-3.5 rounded-lg border border-blue-800 bg-blue-950/60 text-blue-200 text-sm';
-      box.textContent =
-        'Status: HARGA WAJAR (FAIR PRICE) — Sesuai prediksi harga pasar.';
+      selEl.textContent = result.fair_price_error || 'Evaluasi kewajaran harga belum tersedia dari API.';
+      selEl.className = 'text-xs mt-1 text-slate-400';
+      box.className = 'p-3.5 rounded-lg border border-slate-700 bg-slate-900/60 text-slate-300 text-sm';
+      box.textContent = result.fair_price_error || 'Masukkan tarif bulanan positif untuk mengevaluasi kewajaran harga.';
     }
 
-    // 8. Tampilkan hasil upgrade dari backend
+    // 7. Tampilkan hasil upgrade dari backend (estimator yang sama untuk baseline & upgrade)
+    const simAlgoEl = document.getElementById('simAlgoLabel');
+    if (simAlgoEl) {
+      const simModel = result.simulation_algorithm || result.selected_algorithm || APP_PAYLOAD.best_algorithm || 'Model Aktif';
+      simAlgoEl.textContent = `Estimasi Tarif Baru Setelah Upgrade (${simModel})`;
+    }
     document.getElementById('simNewPrice').textContent = fmtRp(newTarif);
 
     document.getElementById('simDeltaText').textContent =

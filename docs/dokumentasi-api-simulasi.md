@@ -6,7 +6,7 @@ Dokumentasi ini menjelaskan penggunaan API Machine Learning pada aplikasi TobaKo
 
 API menggunakan metode HTTP POST dengan format request dan response JSON.
 
-[Kebijakan #22](klasifikasi-harga-wajar.md) menetapkan model manifest sebagai referensi kewajaran standar dan ±6% sebagai toleransi operasional. Dokumentasi kontrak di bawah menggambarkan API yang tersedia pada baseline audit. Penyelarasan referensi model, kategori, warna, dan alasan di API/UI dilacak di #28, #33, #39, dan #45.
+[Kebijakan #22](klasifikasi-harga-wajar.md) menetapkan model manifest aktif (`Gradient Boosting (Tuned)`) sebagai referensi kewajaran standar dan ±6,00% inklusif (setelah pembulatan dua desimal di server) sebagai toleransi operasional. Kontrak di bawah sudah diselaraskan penuh untuk `#28`, `#33`, dan `#39`.
 
 ## 2. Endpoint API
 
@@ -54,18 +54,14 @@ Endpoint ini digunakan untuk memprediksi harga sewa bulanan kos berdasarkan kara
 
 Respons prediksi mencakup:
 - `status`
-- `selected_algorithm`
-- `predicted_monthly_rp`
-- `predicted_yearly_rp`
-- `range_min_rp`
-- `range_max_rp`
-- `mae_rp`
-- `skor_kelengkapan_fasilitas`
-- `indeks_aksesibilitas_lokasi`
-- `best_algorithm`
-- `all_predictions`
+- `selected_algorithm` (algoritma pilihan pengguna untuk eksperimen)
+- `predicted_monthly_rp` & `predicted_yearly_rp` (prediksi dari `selected_algorithm`)
+- `reference_algorithm` & `reference_monthly_rp` (referensi kewajaran standar dari model manifest aktif, yaitu `Gradient Boosting (Tuned)`)
+- `range_min_rp`, `range_max_rp`, `mae_rp`
+- `skor_kelengkapan_fasilitas`, `indeks_aksesibilitas_lokasi`
+- `best_algorithm`, `all_predictions`
 
-Jika harga aktual dikirimkan, respons juga dapat memuat `fair_price_evaluation`.
+Jika `actual_monthly_rp` (angka positif finite) dikirimkan, respons menyertakan `fair_price_evaluation` yang dihitung terhadap `reference_monthly_rp` (model manifest aktif) dengan field: `actual_monthly_rp`, `predicted_monthly_rp`, `reference_monthly_rp`, `reference_model`, `selisih_rp`, `selisih_persen` (dibulatkan 2 desimal), `threshold_persen` (`6.0`), `kategori_harga` (`murah` | `wajar` | `mahal`), `status_kewajaran`, `warna_indikator` (`emerald` | `blue` | `rose`), dan `alasan_rekomendasi`. Jika model referensi tidak tersedia, `fair_price_evaluation` bernilai `null` dan `fair_price_error` diisi penjelasan.
 
 ## 4. Endpoint Simulasi Fasilitas
 
@@ -137,10 +133,13 @@ Fitur upgrade yang didukung:
 
 Respons simulasi mencakup:
 - `status`
+- `simulation_algorithm` & `selected_algorithm` (estimator yang sama dipakai untuk baseline, tiap upgrade individual, dan kombinasi upgrade)
+- `reference_algorithm` & `reference_monthly_rp` (referensi kewajaran standar dari model manifest aktif)
 - `baseline_monthly_rp`
 - `combined_upgrade_monthly_rp`
 - `combined_delta_rp`
-- `simulations`
+- `simulations` (kosong jika `upgrades: []`; fasilitas yang sudah aktif bernilai `previously_active: true` dan `delta_monthly_rp: 0`)
+- `fair_price_evaluation` (opsional bila `actual_monthly_rp` dikirim; dievaluasi terhadap `reference_monthly_rp` dengan aturan ±6,00% inklusif)
 - `limitations`
 
 Setiap elemen dalam `simulations` mencakup:
