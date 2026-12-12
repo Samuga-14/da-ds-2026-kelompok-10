@@ -24,9 +24,9 @@ Seluruh PR `#149`–`#156` telah **merged** ke `develop` (`a140ba05062a900176df0
 | `#155` | `feat/diagnostics-15-26-43-47-34-20-45` | `@esthefanysipahutar` (atribusi `@NovsianaSilalahi` & `@intansrg30`) | `#15`, `#26`, `#43`, `#47`, `#34`, `#20`, `#45` | **MERGED** (`a140ba0`) | Output privat tetap di `../TobaKost-private/` |
 | `#156` | `develop-2` | `@intansrg30` | `#47` (`docs/laporan-keamanan-parkir-akses-24-jam.md`) | **MERGED** (`170ee73`) | Diselaraskan pembulatan `#42` & Holm vs BH |
 
-**Hasil Pengujian Finalisasi Teknis (Di Atas `develop` `a140ba0`):**
-- `python -m unittest discover -s tests -p "test_*.py"` → **`138/138` lulus (`OK`)** (termasuk uji perlindungan komplemen `#42` dan uji dinamis `snapshot_sha256` `#45`).
-- `node --test tests/*.js` → **`57/57` lulus (`OK`)**.
+**Hasil Pengujian Finalisasi Teknis (Branch PR `#157` di Atas `develop` `a140ba0`):**
+- `python -m unittest discover -s tests -p "test_*.py"` → **`141/141` lulus (`OK`, `46.567s`)** (mencakup uji sensitivitas `cohort_snapshot_sha256` per variabel dengan `n` tetap, validasi artefak historis `diagnostic_artifacts_summary()`, perlindungan komplemen dengan *missing values* terhadap total kohort publik, dan verifikasi judul non-kausal).
+- `node --test tests/*.js` → **`57/57` lulus (`OK`, `685.8ms`)**.
 
 ---
 
@@ -64,15 +64,16 @@ Seluruh PR `#149`–`#156` telah **merged** ke `develop` (`a140ba05062a900176df0
 
 - **Visualisasi publik & layout (`#117` PR `#153` oleh `@Samuga-14`):** Audit Chrome aktual pada `docs/qa-dashboard-117.md` memverifikasi **14 visualisasi publik** (mencakup 5 jenis *advanced*: **box plot**, **treemap**, **choropleth BIG**, **heatmap**, **small multiples**), **4 KPI pembanding**, `0` horizontal overflow desktop (`1440px`) dan mobile (`390px`), `0` error konsol normal, loading, simulasi HTTP `503`, cross-filter treemap–peta, dan drill-down popup kecamatan.
 - **Label & state (`#116` PR `#151`):** Tidak ada lagi teks UI stale `600/480/120/509/556/923` maupun `tobakost_dw.db`; perbedaan `557 accepted`, `523 model-ready`, dan `105 holdout` terverifikasi di `tests/test_frontend_issue116_labels_states.js`.
-- **Audit Chrome Headless Aktual Pasca-Integrasi (`develop` `a140ba0` + finalisasi teknis):**
+- **Audit Chrome Headless Aktual Pasca-Integrasi (PR `#157` di Atas `develop` `a140ba0`):**
   - Dijalankan langsung melalui Chrome Headless (`1440×900` desktop & `390×844` mobile) terhadap server HTTP lokal:
-    - **Visualisasi publik terender berisi data:** **`14` kontainer Plotly aktif** (`plotPublicDistrictTree`, `plotPriceDistribution`, `plotCategoryPrice`, `plotFurnitur`, `plotFacilityPriceComparison`, `plotPriceOutlierBox`, `plotQualityOverview`, `plotHeatmapKorelasi`, `plotIssue30Spearman`, `plotIssue30DistanceTiers`, `plotSimWaterfall` publik, `plotActualVsPred`, `plotResidualHoldout`, `plotFeatureImportance`) plus choropleth BIG Leaflet.
-    - **4 KPI pembanding Tab 1 terverifikasi:** `557 Unit` (`523 siap model`), `557 unit` (`505 observasi di kecamatan terpublikasi`), `9` (`9 dari 16 kecamatan`), `Rp 675.000` (`Median antar-kecamatan terpublikasi: Rp 600.000`).
+    - **Visualisasi publik terender berisi data:** **`15` visual publik aktif** (`14` kontainer Plotly: `plotPublicDistrictTree`, `plotPriceDistribution`, `plotCategoryPrice`, `plotFurnitur`, `plotFacilityPriceComparison`, `plotPriceOutlierBox`, `plotQualityOverview`, `plotHeatmapKorelasi`, `plotIssue30Spearman`, `plotIssue30DistanceTiers`, `plotSimWaterfall` publik, `plotActualVsPred`, `plotResidualHoldout`, `plotFeatureImportance` + **`16` poligon choropleth BIG Leaflet**).
+    - **4 KPI pembanding Tab 1 terverifikasi:** `557 Unit` (`523 observasi siap model sebagai pembanding`), `557 unit` (`505 observasi di kecamatan terpublikasi`), `9` (`9 dari 16 kecamatan memiliki agregat publik`), `Rp 675.000` (`Median antar-kecamatan terpublikasi: Rp 600.000`).
     - **Overflow & error:** **`0` tab overflow** pada desktop (`1440px`) dan mobile (`390px`), **`0` runtime exception** pada seluruh 10 tab.
-    - **Tab 6 (`#45`):** Menampilkan headline `557 observasi accepted`, `5` temuan diagnostik dinamis (`snapshot_sha256`), `2` rekomendasi penyewa, `2` rekomendasi pemilik kos, dan batasan `#42`.
-    - **Tab 7 (`#39`, `#22`):** Submit prediksi `Ridge Regression (L2 Tuned)` menampilkan `#outStandardReference`: `Referensi kewajaran standar (Gradient Boosting (Tuned)): Rp 689.436 / bln` terpisah dari algoritma pilihan.
-    - **Tab 8 (`#39`, `#22`):** `#evalStatusBox` menampilkan status & alasan langsung dari API (`Fair Price (Harga Wajar)`, `±6.00% inklusif`) dan `plotSimWaterfall` merender delta simulasi pada mode publik.
-    - **Tab 9 (`#111`):** `plotActualVsPred`, `plotResidualHoldout`, dan `plotFeatureImportance` terender penuh pada mode agregat publik (`105` holdout).
+    - **Tab 6 (`#45`):** Menampilkan headline `557 observasi accepted`, `5` temuan diagnostik deskriptif non-kausal (`snapshot_sha256`), `2` rekomendasi penyewa, `2` rekomendasi pemilik kos, dan batasan `#42` (`hasForbidden = false`, `hasCausalTitle = false`).
+    - **Tab 7 (`#39`, `#22`):** Eksekusi prediksi menampilkan `#outPredBulanan` (`Rp 689.436 / bln`) dan `#outStandardReference`: `Referensi kewajaran standar (Gradient Boosting (Tuned)): Rp 689.436 / bln`.
+    - **Tab 8 (`#39`, `#22`):** `#evalStatusBox` menampilkan status & alasan langsung dari API (`Fair Price (Harga Wajar)`, `±6.00% inklusif`, selisih `-0.25%`) dan `plotSimWaterfall` (`1` trace) terender pada mode publik.
+    - **Tab 9 (`#111`):** `plotActualVsPred` (`2` trace), `plotResidualHoldout` (`2` trace), `plotFeatureImportance` (`1` trace), `10` baris tabel error agregat `#tableErrorAnalysis`, dan Model Card (`CV MAE Rp 80.621`, `Holdout R² 0.6769`, `MAE Rp 74.756`, `RMSE Rp 92.338`) terender penuh.
+    - **Kondisi gagal (simulasi HTTP `503` pada mobile `390×844`):** `#apiFallbackNotice` menampilkan pesan kegagalan (`API merespons HTTP 503: Simulated 503`, snapshot HTML lama tidak dipakai) dan `#kpiTotalUnit` dibersihkan menjadi `—`.
 
 ---
 
@@ -85,9 +86,9 @@ Seluruh PR `#149`–`#156` telah **merged** ke `develop` (`a140ba05062a900176df0
 - **Artefak publik aman `#42` pada PR `#155`:**
   - `docs/laporan-diagnostik-why-happened.md` dan 4 grafik agregat publik di `reports/figures/why-happened/public/` (hanya kelompok `n >= 10`, pembulatan `Rp5.000`, Lantai 3–4 dan `>24–36 m²` disembunyikan).
   - `services/storytelling_evidence.py`, `services/public_disclosure.py`, `services/analytics_service.py`, `frontend/index.html`, dan `frontend/js/app.js` (Tab 6) kini mempublikasikan 5 `key_findings` terverifikasi, `recommendations` (`untuk_penyewa`, `untuk_pemilik_kos`), dan `limitations` tanpa angka `923`, tanpa klaim kausal/ROI, dan tanpa kebocoran kelompok `< 10` atau data individual (`#42`).
-- **Perbaikan finalisasi teknis `#42` & `#45` (pasca-merge `#155` & `#156`):**
-  - **Perlindungan komplemen kelompok kecil (`#42`):** `docs/laporan-diagnostik-why-happened.md`, grafik `reports/figures/why-happened/public/01_lantai_dan_luas_agregat.png`, dan `services/storytelling_evidence.py` menggabungkan kelas lantai atas menjadi `Lantai >= 2` (`n = 168`, total `389 + 168 = 557`) dan ekor atas luas menjadi `>16 m²` (`n = 25`, total `67 + 320 + 145 + 25 = 557`) sehingga tidak ada komplemen `< 10` yang dapat diturunkan dari total `557`.
-  - **Pengikatan snapshot & perhitungan dinamis (`#45`):** `build_public_storytelling_narrative(df)` kini menghitung seluruh angka agregat aman langsung dari DataFrame aktif dan mengikatnya pada `snapshot_sha256` deterministik (teruji pada `tests/test_storytelling_evidence.py` agar perubahan data tidak pernah menyajikan angka lama).
+- **Perbaikan finalisasi teknis `#42` & `#45` (PR `#157`, pasca-merge `#155` & `#156`):**
+  - **Perlindungan komplemen kelompok kecil (`#42`):** `docs/laporan-diagnostik-why-happened.md`, grafik `reports/figures/why-happened/public/01_lantai_dan_luas_agregat.png`, `services/storytelling_evidence.py`, dan `services/public_disclosure.py` menggabungkan kelas lantai atas menjadi `Lantai >= 2` (`n = 168`, total `389 + 168 = 557`) dan ekor atas luas menjadi `>16 m²` (`n = 25`, total `67 + 320 + 145 + 25 = 557`), serta memberlakukan perlindungan komplemen terhadap **total kohort publik (`len(rows)`) termasuk saat terdapat *missing values*** pada luas, lantai, fasilitas, dan jarak.
+  - **Pengikatan snapshot deterministik & validasi artefak historis (`#45`):** `cohort_snapshot_sha256()` mencakup seluruh 21 variabel yang memengaruhi `evidence()` dan narasi (harga, kecamatan, kewajaran, luas, lantai, fasilitas, keamanan/parkir/jam malam, dan jarak) dengan serialisasi JSON deterministik; `diagnostic_artifacts_summary()` memvalidasi kecocokan snapshot aktif dan mengecualikan artefak historis yang tidak cocok (`historical_mismatch_excluded`); seluruh judul narasi dipastikan deskriptif non-kausal.
   - **Penyelarasan PR `#156` (`docs/laporan-keamanan-parkir-akses-24-jam.md` oleh `@intansrg30`):** Kontribusi analisis & uji Holm-Bonferroni Intan dipertahankan penuh, seluruh rata-rata dan median Rupiah dibulatkan ke kelipatan `Rp5.000` (`#42`), serta perbedaan **koreksi Holm-Bonferroni (FWER)** dari **Benjamini-Hochberg (`q_BH`, FDR)** didokumentasikan eksplisit.
 
 ---
@@ -109,8 +110,9 @@ Seluruh PR `#149`–`#156` telah **merged** ke `develop` (`a140ba05062a900176df0
 - [x] Kontrak harga wajar `#22` (`±6,00%` inklusif, model manifest, pemisahan algoritma pilihan vs referensi standar, hapus warna `Rp40.000`) terimplementasi & teruji (PR `#150`).
 - [x] Audit label `557/523/105` & state dashboard `#116` (PR `#151`) serta 14 visual publik `#117` (PR `#153`, approved) kompatibel tanpa konflik.
 - [x] Proteksi teknis server `#42` terverifikasi penuh (`129/129` Python, `55/55` JS, smoke test HTTP).
-- [x] Paket diagnostik Novsiana (`#15`, `#26`) & Intan (`#43`, `#47`, `#34`, `#20`), laporan keamanan PR `#156`, dan finalisasi Storytelling `#45` (dinamis + `snapshot_sha256` + perlindungan komplemen `#42`) terintegrasi penuh (**`138/138` Python**, **`57/57` JS**; output privat tetap di `../TobaKost-private/`).
-- [x] Seluruh PR `#149`–`#156` merged ke `develop` (`a140ba0`); audit Chrome Headless desktop (`1440px`) & mobile (`390px`) pada Tab 1–10 (termasuk Tab 6, 7, 8, 9) lulus dengan `0` overflow dan `0` runtime error.
-- [ ] Review & merge independen PR finalisasi teknis ini ke `develop`.
-- [ ] **Keputusan PM `@Samuga-14` pada `#42`:** bukti izin/persetujuan responden survei, keputusan visibility repository & penanganan file data terlacak di GitHub, serta persetujuan publikasi.
-- [ ] Deployment `#58` + UAT `#115` + jurnal `#114` (ditahan sesuai batas tahap saat ini; belum merge ke `main` atau tag `v1.0-final`).
+- [x] Paket diagnostik Novsiana (`#15`, `#26`) & Intan (`#43`, `#47`, `#34`, `#20`), laporan keamanan PR `#156`, dan finalisasi Storytelling `#45` (hash 21 variabel deterministik, validasi artefak historis, perlindungan komplemen penuh termasuk *missing values*, judul non-kausal) terintegrasi penuh (**`141/141` Python**, **`57/57` JS**; output privat tetap di `../TobaKost-private/`).
+- [x] Seluruh PR `#149`–`#156` merged ke `develop` (`a140ba0`); audit Chrome Headless desktop (`1440px`) & mobile (`390px`) pada Tab 1–10 (termasuk Tab 6, 7, 8, 9 dan simulasi HTTP `503`) lulus dengan `15` visual publik, `4` KPI, `0` overflow, dan `0` runtime error.
+- [ ] Review & merge independen **PR `#157`** ke `develop` (setelah merge, issue `#43`, `#47`, `#34`, `#20`, `#45`, `#60` dapat diverifikasi dan ditutup).
+- [ ] **Blocker Deployment `#58` (`render.yaml`):** Baris `buildCommand` pada `render.yaml` saat ini masih menjalankan `train_models.train_and_save()` saat build Render. Perbaikannya ditangani pada tahap deployment `#58` terpisah agar Render memuat artefak produksi tervalidasi dari `models/registry/model_manifest.json` (`grouped-523-503226fc5cc8`) tanpa retraining saat build.
+- [ ] **Keputusan PM `@Samuga-14` pada `#42` & `#22`:** bukti izin/persetujuan responden survei, keputusan visibility repository & penanganan file data terlacak di GitHub, serta persetujuan publikasi dan penerimaan akhir `#22`.
+- [ ] Deployment `#58` + UAT `#115` + jurnal `#90/#114/#59` + laporan akhir/code freeze/merge `main`/tag `v1.0-final` (`#118`, `#119`, `#62`) — ditahan sesuai batas tahap saat ini.

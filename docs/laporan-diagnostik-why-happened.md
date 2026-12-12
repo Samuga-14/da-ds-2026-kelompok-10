@@ -1,4 +1,4 @@
-# Laporan Diagnostik Faktor Penentu Tarif Kos — Why Did It Happen (`#15`, `#26`, `#43`, `#47`, `#34`, `#20`)
+# Laporan Diagnostik Asosiasi Faktor Tarif Kos — Why Did It Happen (`#15`, `#26`, `#43`, `#47`, `#34`, `#20`)
 
 **Atribusi Kontribusi:**
 - Paket analisis & tes kualitas/EDA/fasilitas (`#15`, `#26`): `@NovsianaSilalahi` (`reports/finalisasi_eda_novsi.py`)
@@ -23,7 +23,7 @@ Seluruh analisis `#15`, `#26`, `#43`, `#47`, `#34`, dan `#20` dijalankan pada sn
 
 ---
 
-## 2. Lima Jawaban Diagnostik Faktor Penentu Tarif (`#26`, `#43`, `#47`, `#34`, `#20`)
+## 2. Lima Jawaban Diagnostik Asosiasi Faktor Tarif (`#26`, `#43`, `#47`, `#34`, `#20`)
 
 Seluruh uji statistik bersifat **eksploratif (asosiasi deskriptif, bukan sebab-akibat)** dengan koreksi *Benjamini-Hochberg* (`q_BH`).
 

@@ -1,10 +1,12 @@
 """Privacy-safe aggregate storytelling evidence & dynamic narrative helper (#45, #42).
 
 Computes all storytelling statistics live from the active survey DataFrame and binds
-the output to a deterministic cohort `snapshot_sha256`. Enforces Policy #42:
-k-anonymous group suppression (`min_group >= 10`) with complement protection
-(`visible_group_keys`), Rp5.000 price coarsening, zero small-group leaks, zero legacy
-923 figures, and zero causal or ROI claims.
+the output to a deterministic cohort `snapshot_sha256` covering every variable used
+by evidence and narrative generation. Enforces Policy #42: k-anonymous group
+suppression (`min_group >= 10`) with complement protection against the full public
+cohort total (including missing-value complements), Rp5.000 price coarsening,
+validation of external diagnostic JSON artifacts against the active cohort, strictly
+descriptive non-causal wording, zero legacy 923 figures, and zero ROI claims.
 """
 
 from __future__ import annotations
@@ -31,9 +33,66 @@ DISTANCE_DIAGNOSTIC_PATH = (
     BASE_DIR / "reports" / "figures" / "issue-30" / "ringkasan_jarak_meter.json"
 )
 
+STORYTELLING_SNAPSHOT_COLS = (
+    "harga_bulanan_norm",
+    "kecamatan",
+    "status_kewajaran",
+    "luas_kamar_m2",
+    "jumlah_lantai",
+    "jumlah_fasilitas",
+    "skor_kelengkapan_fasilitas",
+    "is_ac",
+    "ac",
+    "km_dalam",
+    "is_wifi",
+    "wifi",
+    "parkir_mobil",
+    "keamanan_penjaga",
+    "keamanan_cctv",
+    "keamanan_kos",
+    "lahan_parkir",
+    "aturan_jam_malam_masuk",
+    "jarak_jalan_raya_m",
+    "jarak_ke_jalan_raya_m",
+    "jarak_ke_kampus_kantor_sekolah_terdekat_km",
+)
+
+FACILITY_LABELS = {
+    "km_dalam": "Kamar Mandi Dalam",
+    "is_ac": "Pendingin Ruangan (AC)",
+    "is_wifi": "Internet Wi-Fi",
+    "parkir_mobil": "Parkir Mobil",
+    "keamanan_penjaga": "Keamanan Penjaga / Satpam",
+    "keamanan_cctv": "Keamanan CCTV",
+}
+
 
 def _fmt_rp(value: int) -> str:
     return f"Rp{int(value):,}".replace(",", ".")
+
+
+def _canonical_cell(value):
+    """Normalize a cell value to a deterministic JSON-serializable primitive."""
+    if value is None:
+        return None
+    if isinstance(value, (bool, np.bool_)):
+        return int(value)
+    if isinstance(value, (int, np.integer)):
+        return int(value)
+    if isinstance(value, (float, np.floating)):
+        fval = float(value)
+        if not np.isfinite(fval):
+            return None
+        if fval.is_integer():
+            return int(fval)
+        return round(fval, 6)
+    try:
+        if pd.isna(value):
+            return None
+    except (TypeError, ValueError):
+        pass
+    text = str(value).strip()
+    return text if text != "" else None
 
 
 def _valid_price_frame(rows: pd.DataFrame) -> pd.DataFrame:
@@ -46,27 +105,37 @@ def _valid_price_frame(rows: pd.DataFrame) -> pd.DataFrame:
     return d.loc[d["harga_bulanan_norm"].notna() & d["harga_bulanan_norm"].gt(0)].copy()
 
 
+def _safe_missing_complement(valid_n: int, public_total: int, min_group: int) -> bool:
+    """Ensure published valid counts do not expose a small missing-value complement (< min_group)."""
+    if valid_n < min_group or valid_n > public_total:
+        return False
+    missing_n = public_total - valid_n
+    return missing_n == 0 or missing_n >= min_group
+
+
 def cohort_snapshot_sha256(rows: pd.DataFrame) -> str | None:
-    """Compute a deterministic SHA-256 fingerprint for the active validated price cohort."""
-    d = _valid_price_frame(rows)
-    if d.empty:
+    """Compute a deterministic SHA-256 fingerprint across all evidence & narrative variables."""
+    if not isinstance(rows, pd.DataFrame) or rows.empty:
         return None
-    fingerprint_cols = [
-        col
-        for col in (
-            "harga_bulanan_norm",
-            "luas_kamar_m2",
-            "jumlah_lantai",
-            "kecamatan",
-            "keamanan_kos",
-            "lahan_parkir",
-            "aturan_jam_malam_masuk",
+    present_cols = [col for col in STORYTELLING_SNAPSHOT_COLS if col in rows.columns]
+    if "harga_bulanan_norm" not in present_cols:
+        return None
+
+    serialized_rows = []
+    for row in rows[present_cols].itertuples(index=False, name=None):
+        canonical_row = [_canonical_cell(cell) for cell in row]
+        serialized_rows.append(
+            json.dumps(canonical_row, separators=(",", ":"), ensure_ascii=False)
         )
-        if col in d.columns
-    ]
-    normalized = d[fingerprint_cols].fillna("").astype(str)
-    records = sorted("|".join(row) for row in normalized.itertuples(index=False, name=None))
-    payload = "\n".join(records).encode("utf-8")
+    serialized_rows.sort()
+
+    envelope = {
+        "schema_version": "storytelling_snapshot_v2",
+        "total_rows": int(len(rows)),
+        "columns": present_cols,
+        "rows": serialized_rows,
+    }
+    payload = json.dumps(envelope, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
 
 
@@ -88,78 +157,154 @@ def _spearman_rho(x: pd.Series, y: pd.Series) -> tuple[float, int] | None:
 
 
 def diagnostic_artifacts_summary(
+    rows: pd.DataFrame | None = None,
     *,
+    snapshot_sha256: str | None = None,
     min_group: int = MIN_PUBLIC_GROUP,
     price_step: int = PUBLIC_PRICE_STEP,
 ) -> dict:
-    """Summarize verified diagnostic artifacts tracked on develop (n=557 accepted).
+    """Summarize tracked diagnostic artifacts only when validated against the active cohort.
 
-    Filters all group-level metrics to `min_group >= 10` and rounds Rupiah figures to
-    `price_step` (Rp5.000) per policy #42.
+    Mismatched or unvalidated historical artifacts are NOT loaded as active statistics
+    and are explicitly recorded under `historical_artifacts`.
     """
+    d = _valid_price_frame(rows) if isinstance(rows, pd.DataFrame) else pd.DataFrame()
+    public_total = int(len(rows)) if isinstance(rows, pd.DataFrame) else 0
+    active_n = int(len(d))
+    active_hash = snapshot_sha256 or (cohort_snapshot_sha256(rows) if isinstance(rows, pd.DataFrame) else None)
+
     summary: dict = {
+        "snapshot_sha256": active_hash,
         "facility_diagnostics": None,
         "distance_diagnostics": None,
+        "historical_artifacts": [],
         "pending_team_inputs": [],
     }
 
     if FACILITY_DIAGNOSTIC_PATH.is_file():
         raw = json.loads(FACILITY_DIAGNOSTIC_PATH.read_text(encoding="utf-8"))
         spearman = raw.get("spearman") or {}
-        top_tests = []
-        for item in raw.get("mann_whitney_tests") or []:
-            n_pres = int(item.get("n_present") or 0)
-            n_abs = int(item.get("n_absent") or 0)
-            if min(n_pres, n_abs) < min_group:
-                continue
-            top_tests.append(
+        art_n = int((raw.get("audit") or {}).get("accepted_rows") or 0)
+        art_rho = spearman.get("rho")
+
+        matches_active = False
+        if (
+            not d.empty
+            and public_total == active_n == art_n
+            and "jumlah_fasilitas" in d.columns
+            and art_rho is not None
+        ):
+            live_sp = _spearman_rho(d["jumlah_fasilitas"], d["harga_bulanan_norm"])
+            if live_sp is not None and live_sp[1] == art_n and abs(live_sp[0] - float(art_rho)) <= 1e-4:
+                matches_active = True
+
+        if matches_active:
+            top_tests = []
+            for item in raw.get("mann_whitney_tests") or []:
+                n_pres = int(item.get("n_present") or 0)
+                n_abs = int(item.get("n_absent") or 0)
+                vis_pair = visible_group_keys({"present": n_pres, "absent": n_abs}, public_total)
+                if vis_pair != {"present", "absent"} or min(n_pres, n_abs) < min_group:
+                    continue
+                med_p = rounded_price(item["median_present_rp_per_bulan"], price_step)
+                med_a = rounded_price(item["median_absent_rp_per_bulan"], price_step)
+                top_tests.append(
+                    {
+                        "facility": str(item.get("facility") or item.get("column")),
+                        "n_present": n_pres,
+                        "n_absent": n_abs,
+                        "median_present_rp": med_p,
+                        "median_absent_rp": med_a,
+                        "delta_median_rp": int(med_p - med_a),
+                        "p_value_bh": float(item.get("p_value_bh", 1.0)),
+                    }
+                )
+            summary["facility_diagnostics"] = {
+                "snapshot_status": "verified_active_cohort",
+                "is_historical": False,
+                "snapshot_sha256": active_hash,
+                "n_accepted": art_n,
+                "spearman_rho": round(float(art_rho), 4),
+                "top_facilities": top_tests[:6],
+            }
+        else:
+            summary["historical_artifacts"].append(
                 {
-                    "facility": str(item.get("facility") or item.get("column")),
-                    "n_present": n_pres,
-                    "n_absent": n_abs,
-                    "median_present_rp": rounded_price(item["median_present_rp_per_bulan"], price_step),
-                    "median_absent_rp": rounded_price(item["median_absent_rp_per_bulan"], price_step),
-                    "delta_median_rp": int(
-                        rounded_price(item["median_present_rp_per_bulan"], price_step)
-                        - rounded_price(item["median_absent_rp_per_bulan"], price_step)
+                    "artifact": FACILITY_DIAGNOSTIC_PATH.name,
+                    "snapshot_status": "historical_mismatch_excluded",
+                    "is_historical": True,
+                    "artifact_n_accepted": art_n,
+                    "active_n_accepted": active_n,
+                    "reason": (
+                        "Artefak diagnostik fasilitas bersifat historis atau tidak cocok dengan "
+                        "snapshot kohort aktif sehingga tidak dimuat sebagai statistik aktif."
                     ),
-                    "p_value_bh": float(item.get("p_value_bh", 1.0)),
                 }
             )
-        summary["facility_diagnostics"] = {
-            "n_accepted": int((raw.get("audit") or {}).get("accepted_rows") or 0),
-            "spearman_rho": round(float(spearman.get("rho", 0.0)), 4) if spearman else None,
-            "top_facilities": top_tests[:6],
-        }
 
     if DISTANCE_DIAGNOSTIC_PATH.is_file():
         raw_d = json.loads(DISTANCE_DIAGNOSTIC_PATH.read_text(encoding="utf-8"))
-        corrs = [
-            {
-                "label": str(row["label"]),
-                "n": int(row["n"]),
-                "spearman_rho": round(float(row["spearman_rho"]), 4),
-                "distance_median_m": int(round(float(row["distance_median_m"]) / 50) * 50),
+        art_n = int(raw_d.get("accepted_n") or 0)
+        art_med = ((raw_d.get("numeric_quality") or {}).get("harga_bulanan_norm") or {}).get("median")
+        road_row = next(
+            (r for r in (raw_d.get("spearman_correlations") or []) if r.get("distance_column") == "jarak_jalan_raya_m"),
+            None,
+        )
+        road_col = next((c for c in ("jarak_jalan_raya_m", "jarak_ke_jalan_raya_m") if c in d.columns), None)
+
+        matches_active = False
+        if (
+            not d.empty
+            and public_total == active_n == art_n
+            and art_med is not None
+            and road_row is not None
+            and road_col is not None
+        ):
+            live_med = float(d["harga_bulanan_norm"].median())
+            live_sp = _spearman_rho(d[road_col], d["harga_bulanan_norm"])
+            if (
+                abs(live_med - float(art_med)) <= 1.0
+                and live_sp is not None
+                and live_sp[1] == art_n
+                and abs(live_sp[0] - float(road_row["spearman_rho"])) <= 1e-4
+            ):
+                matches_active = True
+
+        if matches_active:
+            corrs = [
+                {
+                    "label": str(row["label"]),
+                    "n": int(row["n"]),
+                    "spearman_rho": round(float(row["spearman_rho"]), 4),
+                    "distance_median_m": int(round(float(row["distance_median_m"]) / 50) * 50),
+                }
+                for row in (raw_d.get("spearman_correlations") or [])
+                if _safe_missing_complement(int(row.get("n") or 0), public_total, min_group)
+                and row.get("distance_median_m") is not None
+            ]
+            summary["distance_diagnostics"] = {
+                "snapshot_status": "verified_active_cohort",
+                "is_historical": False,
+                "snapshot_sha256": active_hash,
+                "n_accepted": art_n,
+                "spearman_correlations": corrs,
             }
-            for row in (raw_d.get("spearman_correlations") or [])
-            if int(row.get("n") or 0) >= min_group and row.get("distance_median_m") is not None
-        ]
-        summary["distance_diagnostics"] = {
-            "n_accepted": int(raw_d.get("accepted_n") or 0),
-            "spearman_correlations": corrs,
-        }
+        else:
+            summary["historical_artifacts"].append(
+                {
+                    "artifact": DISTANCE_DIAGNOSTIC_PATH.name,
+                    "snapshot_status": "historical_mismatch_excluded",
+                    "is_historical": True,
+                    "artifact_n_accepted": art_n,
+                    "active_n_accepted": active_n,
+                    "reason": (
+                        "Artefak diagnostik jarak bersifat historis atau tidak cocok dengan "
+                        "snapshot kohort aktif sehingga tidak dimuat sebagai statistik aktif."
+                    ),
+                }
+            )
 
     return summary
-
-
-FACILITY_LABELS = {
-    "km_dalam": "Kamar Mandi Dalam",
-    "is_ac": "Pendingin Ruangan (AC)",
-    "is_wifi": "Internet Wi-Fi",
-    "parkir_mobil": "Parkir Mobil",
-    "keamanan_penjaga": "Keamanan Penjaga / Satpam",
-    "keamanan_cctv": "Keamanan CCTV",
-}
 
 
 def build_public_storytelling_narrative(
@@ -170,27 +315,29 @@ def build_public_storytelling_narrative(
 ) -> dict:
     """Compute #42-safe diagnostic findings, recommendations, and limitations live from `rows`.
 
-    Binds output to `snapshot_sha256` and never emits hardcoded numbers from a different
-    dataset. Every published group enforces `n >= min_group` and complement protection via
-    `visible_group_keys`, with all Rupiah figures rounded to `price_step` (Rp5.000).
+    Binds output to `snapshot_sha256`, uses strictly descriptive non-causal titles, and
+    enforces complement protection against the full public cohort total (`len(rows)`)
+    even when columns contain missing values.
     """
     if min_group < MIN_PUBLIC_GROUP:
         raise ValueError(f"min_group must be at least {MIN_PUBLIC_GROUP} per policy #42.")
 
+    public_total = int(len(rows)) if isinstance(rows, pd.DataFrame) else 0
     d = _valid_price_frame(rows)
-    n_obs = int(len(d))
-    snap_hash = cohort_snapshot_sha256(d)
+    n_valid = int(len(d))
+    snap_hash = cohort_snapshot_sha256(rows)
 
+    valid_cohort_safe = _safe_missing_complement(n_valid, public_total, min_group)
     limitations = (
-        f"Seluruh temuan dihitung langsung dari {n_obs} observasi survei accepted di Kabupaten Toba "
+        f"Seluruh temuan dihitung langsung dari {public_total} observasi survei accepted di Kabupaten Toba "
         "(asosiasi deskriptif, bukan klaim sebab-akibat atau sensus menyeluruh). "
-        "Kelompok kecil (n < 10) digabung atau disembunyikan bersama perlindungan komplemen, dan "
-        "seluruh angka tarif publik dibulatkan ke Rp5.000 sesuai kebijakan privasi #42."
-        if n_obs >= min_group
+        "Kelompok kecil (n < 10) serta komplemen terhadap total kohort publik (termasuk data kosong) "
+        "digabung atau disembunyikan, dan seluruh tarif publik dibulatkan ke Rp5.000 sesuai kebijakan #42."
+        if valid_cohort_safe
         else "Agregat survei menggunakan tarif bulanan yang dibulatkan dan menyembunyikan kelompok kecil."
     )
 
-    if n_obs < min_group:
+    if not valid_cohort_safe:
         return {
             "snapshot_sha256": snap_hash,
             "n_observations": None,
@@ -209,7 +356,7 @@ def build_public_storytelling_narrative(
     )
     if fac_count_col:
         sp = _spearman_rho(d[fac_count_col], d["harga_bulanan_norm"])
-        if sp is not None:
+        if sp is not None and _safe_missing_complement(sp[1], public_total, min_group):
             rho_val, sp_n = sp
             fac_parts.append(
                 f"Pada {sp_n} observasi accepted, kelengkapan fasilitas berkorelasi dengan tarif "
@@ -227,25 +374,26 @@ def build_public_storytelling_narrative(
         flag = pd.to_numeric(d[col], errors="coerce")
         g1 = d.loc[flag.eq(1), "harga_bulanan_norm"]
         g0 = d.loc[flag.eq(0), "harga_bulanan_norm"]
-        if min(len(g1), len(g0)) >= min_group and (len(g1) + len(g0)) == n_obs:
+        vis_pair = visible_group_keys({"with": int(len(g1)), "without": int(len(g0))}, public_total)
+        if vis_pair == {"with", "without"} and min(len(g1), len(g0)) >= min_group:
             m1 = _fmt_rp(rounded_price(g1.median(), price_step))
             m0 = _fmt_rp(rounded_price(g0.median(), price_step))
             fac_snippets.append(f"{label} (n = {len(g1)} vs {len(g0)}, median bulat {m1} vs {m0})")
     if fac_snippets:
-        fac_parts.append("Perbandingan deskriptif (n >= 10): " + "; ".join(fac_snippets) + ".")
+        fac_parts.append("Perbandingan deskriptif (n >= 10, terlindungi komplemen): " + "; ".join(fac_snippets) + ".")
     if fac_parts:
         findings.append(
             {
-                "title": "1. Kelengkapan Fasilitas Berasosiasi dengan Tarif Bulanan (#26)",
+                "title": "1. Asosiasi Kelengkapan Fasilitas dengan Tarif Bulanan (#26)",
                 "evidence": " ".join(fac_parts),
             }
         )
 
-    # 2. Luas Kamar & Lantai (#43) — complement-protected coarsening
+    # 2. Luas Kamar & Lantai (#43) — complement-protected against public_total
     space_parts: list[str] = []
     if "luas_kamar_m2" in d.columns:
         sp_area = _spearman_rho(d["luas_kamar_m2"], d["harga_bulanan_norm"])
-        if sp_area is not None:
+        if sp_area is not None and _safe_missing_complement(sp_area[1], public_total, min_group):
             space_parts.append(
                 f"Luas kamar berkorelasi dengan tarif (Spearman rho = {sp_area[0]:.4f}, n = {sp_area[1]})."
             )
@@ -262,14 +410,16 @@ def build_public_storytelling_narrative(
                 .groupby("_bin", observed=True)["harga_bulanan_norm"]
                 .agg(n="size", med="median")
             )
-            vis_area = visible_group_keys(ag["n"].to_dict(), len(valid_area))
+            vis_area = visible_group_keys(ag["n"].to_dict(), public_total)
             area_items = [
                 f"{lbl} (n = {int(row['n'])}, {_fmt_rp(rounded_price(row['med'], price_step))})"
                 for lbl, row in ag.iterrows()
-                if lbl in vis_area
+                if lbl in vis_area and int(row["n"]) >= min_group
             ]
             if area_items:
-                space_parts.append("Median bulat per kelas luas terlindungi komplemen: " + ", ".join(area_items) + ".")
+                space_parts.append(
+                    "Median bulat per kelas luas terlindungi komplemen: " + ", ".join(area_items) + "."
+                )
     if "jumlah_lantai" in d.columns:
         fl = pd.to_numeric(d["jumlah_lantai"], errors="coerce")
         valid_fl = d.loc[fl.notna() & fl.ge(1)].copy()
@@ -280,69 +430,69 @@ def build_public_storytelling_narrative(
                 .groupby("_fl")["harga_bulanan_norm"]
                 .agg(n="size", med="median")
             )
-            vis_fl = visible_group_keys(fg["n"].to_dict(), len(valid_fl))
+            vis_fl = visible_group_keys(fg["n"].to_dict(), public_total)
             fl_items = [
                 f"{lbl} (n = {int(row['n'])}, {_fmt_rp(rounded_price(row['med'], price_step))})"
                 for lbl in ("Lantai 1", "Lantai >= 2")
-                if lbl in vis_fl and lbl in fg.index
+                if lbl in vis_fl and lbl in fg.index and int(fg.loc[lbl, "n"]) >= min_group
                 for row in (fg.loc[lbl],)
             ]
-            if fl_items:
+            if len(fl_items) >= 2:
                 space_parts.append("Kelompok lantai terlindungi komplemen: " + " vs ".join(fl_items) + ".")
     if space_parts:
         findings.append(
             {
-                "title": "2. Luas Kamar dan Kelompok Lantai Membedakan Rentang Tarif (#43)",
+                "title": "2. Variasi Tarif menurut Luas Kamar dan Kelompok Lantai (#43)",
                 "evidence": " ".join(space_parts),
             }
         )
 
-    # 3. Keamanan, Parkir, Jam Malam (#47)
+    # 3. Keamanan, Parkir, Jam Malam (#47) — complement-protected against public_total
     sec_parts: list[str] = []
     if "keamanan_kos" in d.columns:
         kg = d.groupby("keamanan_kos", dropna=True)["harga_bulanan_norm"].agg(n="size", med="median")
-        vis_k = visible_group_keys(kg["n"].to_dict(), n_obs)
+        vis_k = visible_group_keys(kg["n"].to_dict(), public_total)
         k_items = [
             f"{k} (n = {int(row['n'])}, {_fmt_rp(rounded_price(row['med'], price_step))})"
             for k, row in kg.sort_values("med").iterrows()
-            if k in vis_k
+            if k in vis_k and int(row["n"]) >= min_group
         ]
-        if k_items:
+        if len(k_items) >= 2:
             sec_parts.append("Keamanan: " + " -> ".join(k_items) + ".")
     if "lahan_parkir" in d.columns:
         pg = d.groupby("lahan_parkir", dropna=True)["harga_bulanan_norm"].agg(n="size", med="median")
-        vis_p = visible_group_keys(pg["n"].to_dict(), n_obs)
+        vis_p = visible_group_keys(pg["n"].to_dict(), public_total)
         p_items = [
             f"{k} (n = {int(row['n'])}, {_fmt_rp(rounded_price(row['med'], price_step))})"
             for k, row in pg.sort_values("med").iterrows()
-            if k in vis_p
+            if k in vis_p and int(row["n"]) >= min_group
         ]
-        if p_items:
+        if len(p_items) >= 2:
             sec_parts.append("Lahan parkir: " + " -> ".join(p_items) + ".")
     if "aturan_jam_malam_masuk" in d.columns:
         jg = d.groupby("aturan_jam_malam_masuk", dropna=True)["harga_bulanan_norm"].agg(n="size", med="median")
-        vis_j = visible_group_keys(jg["n"].to_dict(), n_obs)
+        vis_j = visible_group_keys(jg["n"].to_dict(), public_total)
         j_items = [
             f"{k} (n = {int(row['n'])}, {_fmt_rp(rounded_price(row['med'], price_step))})"
             for k, row in jg.sort_values("med").iterrows()
-            if k in vis_j
+            if k in vis_j and int(row["n"]) >= min_group
         ]
-        if j_items:
+        if len(j_items) >= 2:
             sec_parts.append("Jam malam: " + " vs ".join(j_items) + ".")
     if sec_parts:
         findings.append(
             {
-                "title": "3. Keamanan, Parkir, dan Jam Malam Memperlihatkan Pola Berjenjang (#47)",
+                "title": "3. Pola Tarif menurut Keamanan, Parkir, dan Aturan Jam Malam (#47)",
                 "evidence": " ".join(sec_parts),
             }
         )
 
-    # 4. Aksesibilitas Jalan Raya & Zona (#43, #30)
+    # 4. Aksesibilitas Jalan Raya & Jarak Tujuan Utama (#43, #30) — complement-protected against public_total
     dist_parts: list[str] = []
     road_col = next((c for c in ("jarak_jalan_raya_m", "jarak_ke_jalan_raya_m") if c in d.columns), None)
     if road_col:
         sp_road = _spearman_rho(d[road_col], d["harga_bulanan_norm"])
-        if sp_road is not None:
+        if sp_road is not None and _safe_missing_complement(sp_road[1], public_total, min_group):
             dist_parts.append(
                 f"Jarak ke jalan raya utama menunjukkan korelasi Spearman rho = {sp_road[0]:.4f} "
                 f"(n = {sp_road[1]}) terhadap tarif bulanan."
@@ -361,18 +511,18 @@ def build_public_storytelling_narrative(
                 .groupby("_t", observed=True)["harga_bulanan_norm"]
                 .agg(n="size", med="median")
             )
-            vis_t = visible_group_keys(tg["n"].to_dict(), len(valid_dk))
+            vis_t = visible_group_keys(tg["n"].to_dict(), public_total)
             t_items = [
                 f"{lbl} (n = {int(row['n'])}, {_fmt_rp(rounded_price(row['med'], price_step))})"
                 for lbl, row in tg.iterrows()
-                if lbl in vis_t
+                if lbl in vis_t and int(row["n"]) >= min_group
             ]
             if t_items:
                 dist_parts.append("Median bulat menurut jarak tujuan utama: " + ", ".join(t_items) + ".")
     if dist_parts:
         findings.append(
             {
-                "title": "4. Aksesibilitas Jalan Raya dan Jarak Tujuan Utama Memengaruhi Konteks Lokasi (#43, #30)",
+                "title": "4. Asosiasi Aksesibilitas Jalan Raya dan Jarak Tujuan Utama dengan Tarif (#43, #30)",
                 "evidence": " ".join(dist_parts),
             }
         )
@@ -383,7 +533,7 @@ def build_public_storytelling_narrative(
         {
             "title": f"{len(findings) + 1}. Pembanding Harga Wajar Mengacu Model Manifest Aktif (#22, #112)",
             "evidence": (
-                f"Pada kohort aktif (n = {n_obs}, median bulat {med_all}), evaluasi kewajaran harga "
+                f"Pada kohort aktif (n = {public_total}, median bulat {med_all}), evaluasi kewajaran harga "
                 "menggunakan model produksi aktif dari manifest (Gradient Boosting (Tuned)) dengan "
                 "toleransi operasional ±6,00% inklusif sebagai estimasi pembanding, bukan standar pasar resmi."
             ),
@@ -392,7 +542,7 @@ def build_public_storytelling_narrative(
 
     return {
         "snapshot_sha256": snap_hash,
-        "n_observations": n_obs,
+        "n_observations": public_total,
         "key_findings": findings,
         "recommendations": {
             "untuk_penyewa": [
@@ -420,19 +570,22 @@ def evidence(
     if "harga_bulanan_norm" not in rows.columns:
         raise ValueError("Kolom 'harga_bulanan_norm' diperlukan untuk bukti storytelling.")
 
+    public_total = int(len(rows))
     d = _valid_price_frame(rows)
-    n_total = int(len(d))
-    narrative = build_public_storytelling_narrative(d, min_group=min_group, price_step=price_step)
+    n_valid = int(len(d))
+    narrative = build_public_storytelling_narrative(rows, min_group=min_group, price_step=price_step)
+    valid_cohort_safe = _safe_missing_complement(n_valid, public_total, min_group)
+
     out: dict = {
         "contract_status": "finalized_dynamic_snapshot_bound",
         "snapshot_sha256": narrative["snapshot_sha256"],
         "privacy_mode": "aggregate_public",
-        "n_observations": n_total if n_total >= min_group else None,
+        "n_observations": public_total if valid_cohort_safe else None,
         "median_rp": rounded_price(d["harga_bulanan_norm"].median(), price_step)
-        if n_total >= min_group
+        if valid_cohort_safe
         else None,
         "mean_rp": rounded_price(d["harga_bulanan_norm"].mean(), price_step)
-        if n_total >= min_group
+        if valid_cohort_safe
         else None,
         "min_group_n": int(min_group),
         "price_round_step_rp": int(price_step),
@@ -440,12 +593,15 @@ def evidence(
         "facility_comparisons": [],
         "distance_comparisons": [],
         "diagnostics": diagnostic_artifacts_summary(
-            min_group=min_group, price_step=price_step
+            rows,
+            snapshot_sha256=narrative["snapshot_sha256"],
+            min_group=min_group,
+            price_step=price_step,
         ),
         "limitations": narrative["limitations"],
     }
 
-    if n_total < min_group:
+    if not valid_cohort_safe:
         return out
 
     if "kecamatan" in d.columns:
@@ -454,7 +610,7 @@ def evidence(
             .agg(n="size", median_rp="median")
             .sort_values("median_rp", ascending=False)
         )
-        visible = visible_group_keys(g["n"].to_dict(), n_total)
+        visible = visible_group_keys(g["n"].to_dict(), public_total)
         out["districts"] = [
             {
                 "kecamatan": str(kec),
@@ -462,7 +618,7 @@ def evidence(
                 "median_rp": rounded_price(row["median_rp"], price_step),
             }
             for kec, row in g.iterrows()
-            if kec in visible
+            if kec in visible and int(row["n"]) >= min_group
         ]
 
     for col, label in FACILITY_LABELS.items():
@@ -471,7 +627,8 @@ def evidence(
         flag = pd.to_numeric(d[col], errors="coerce")
         g0 = d.loc[flag.eq(0), "harga_bulanan_norm"]
         g1 = d.loc[flag.eq(1), "harga_bulanan_norm"]
-        if min(len(g0), len(g1)) >= min_group and (len(g0) + len(g1)) == n_total:
+        vis_pair = visible_group_keys({"without": int(len(g0)), "with": int(len(g1))}, public_total)
+        if vis_pair == {"without", "with"} and min(len(g0), len(g1)) >= min_group:
             med0 = rounded_price(g0.median(), price_step)
             med1 = rounded_price(g1.median(), price_step)
             out["facility_comparisons"].append(
@@ -502,7 +659,7 @@ def evidence(
                 .groupby("tier", observed=True)["harga_bulanan_norm"]
                 .agg(n="size", median_rp="median")
             )
-            visible_tiers = visible_group_keys(tg["n"].to_dict(), len(valid_dist))
+            visible_tiers = visible_group_keys(tg["n"].to_dict(), public_total)
             out["distance_comparisons"] = [
                 {
                     "tier": str(tier),
@@ -510,7 +667,7 @@ def evidence(
                     "median_rp": rounded_price(row["median_rp"], price_step),
                 }
                 for tier, row in tg.iterrows()
-                if tier in visible_tiers
+                if tier in visible_tiers and int(row["n"]) >= min_group
             ]
 
     return out

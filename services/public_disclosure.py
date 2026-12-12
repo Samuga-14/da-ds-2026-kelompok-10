@@ -48,7 +48,7 @@ def public_storytelling(df):
     stats = df.assign(_price=prices).groupby("kecamatan")["_price"].agg(
         ["count", "median", "mean"]
     )
-    districts = visible_group_keys(stats["count"], len(prices))
+    districts = visible_group_keys(stats["count"], len(df))
     fair_counts = (
         df["status_kewajaran"].value_counts() if "status_kewajaran" in df else {}
     )
