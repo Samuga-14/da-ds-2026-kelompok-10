@@ -33,9 +33,9 @@ Pada baseline `0cf0a8b0459fdd69e73d34f58398331a2e67d7c7`, pengujian pasca-merge 
 
 ## Handoff
 
-- **Intan (#58, PIC diusulkan).** Setelah pembagian dikonfirmasi, gunakan checklist deployment di bawah untuk menyiapkan bukti akses dan versi artefak. Terima manifest, hash dan metrik rilis #112 dari Esthefany melalui jalur privat.
+- **Samuel (#58 dan #42).** Siapkan bukti akses, verifikasi versi artefak, dan jalankan smoke test deployment. Terima manifest, hash dan metrik rilis #112 dari Esthefany melalui jalur privat.
 - **Novsiana.** Kos Finder bergantung pada data per unit. Mode agregat tidak menyediakan daftar unit atau ekspor penelitian. Tampilkan keterangan akses terbatas yang jelas dan pertahankan fungsi agregat yang aman. Uji mode publik, data kosong, dan kegagalan API tanpa menambahkan fallback baris riset.
-- **Esthefany (#45, #111, #112, #113).** Tinjau kelompok kecil dan klaim storytelling, pertahankan proteksi residual individual, samakan label metrik dan Model Card, lalu serahkan identitas artefak ke Intan. Gunakan [keputusan #22](klasifikasi-harga-wajar.md) untuk membedakan galat holdout dan kewajaran.
+- **Esthefany (#45, #111, #112, #113, #115).** Tinjau kelompok kecil dan klaim storytelling, pertahankan proteksi residual individual, samakan label metrik dan Model Card, lalu serahkan identitas artefak ke Samuel. Jalankan UAT setelah Samuel menyerahkan URL yang lolos smoke test. Gunakan [keputusan #22](klasifikasi-harga-wajar.md) untuk membedakan galat holdout dan kewajaran.
 - **Samuel (#42).** Tautkan bukti izin yang benar-benar tersedia, catat pihak serta kolom yang boleh diakses, dan koordinasikan akses repo serta data dengan pemilik sebelum rilis.
 
 ## Pembatasan server yang disiapkan setelah PR #146
@@ -54,7 +54,7 @@ Suite Python lulus 119 tes dan suite JavaScript lulus 48 tes pada salinan baseli
 
 Pada `origin/develop` `bd27f64`, GitHub masih menyimpan CSV sumber di `data/raw/`, CSV tahap pembersihan `data/staging/survey_clean_v1.csv`, warehouse aktif `data/tobakost_survey_warehouse.db` beserta salinan di `data/backups/`, dan daftar ID `data/split_ids.csv` serta `data/split_ids_ablation.csv`. Notebooks dan artefak laporan yang menyertakan keluaran analisis juga perlu diperiksa sebelum dibagikan. Pisahkan data riset, salinan cadangan dan keluaran per kasus ke penyimpanan privat. Akses collaborator untuk anggota dan dosen mengikuti izin yang disepakati. Keputusan visibility dan penanganan file pada riwayat tetap berada pada pemilik.
 
-## Checklist deployment untuk Intan (#58)
+## Checklist deployment (#58)
 
 - [ ] Catat bukti izin, pihak berwenang, daftar kolom ekspor, dan keputusan akses GitHub bersama Samuel.
 - [ ] Pin commit deployment dan manifest #112. Catat `release_id`, hash bundle, hash split, nama model dan versi paket. Verifikasi health, 557 observasi warehouse pada snapshot yang disepakati, serta smoke test prediksi dan simulator.
