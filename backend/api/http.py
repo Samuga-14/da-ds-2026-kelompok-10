@@ -9,7 +9,9 @@ Cara Menjalankan:
 Server akan otomatis berjalan di http://localhost:8000 dan membuka browser.
 """
 import hashlib
+import hmac
 import os
+import secrets
 import sys
 import json
 import logging
@@ -59,6 +61,125 @@ MODEL_DIR = os.path.join(BASE_DIR, "models")
 REGISTRY_MANIFEST_PATH = os.path.join(MODEL_DIR, "registry", "model_manifest.json")
 GROUPED_SPLIT_PATH = os.path.join(BASE_DIR, "data", "split_ids_ablation.csv")
 MANIFEST_REQUIRED_KEYS = ("model_artifact", "features", "best_algorithm", "sklearn_version")
+_PUBLIC_ID_SALT = secrets.token_hex(16)
+_PUBLIC_STRIPPED_PREDICTION_FIELDS = (
+    "pred_gb",
+    "pred_ols",
+    "pred_ridge",
+    "selisih_rp",
+    "abs_error",
+)
+
+
+def _is_admin_request(headers):
+    return bool(ADMIN_API_KEY) and headers.get("X-API-Key") == ADMIN_API_KEY
+
+
+def _public_record_id(raw_id):
+    digest = hmac.new(
+        _PUBLIC_ID_SALT.encode("utf-8"),
+        str(raw_id).encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()[:12].upper()
+    return f"PUB_{digest}"
+
+
+def _coarsen_public_rp(value, step=5000):
+    if value is None:
+        return None
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError):
+        return value
+    if not math.isfinite(numeric):
+        return None
+    return int(round(numeric / step) * step)
+
+
+def _public_kos_label(row):
+    kecamatan = str(row.get("kecamatan") or "").strip()
+    return f"Unit Kos ({kecamatan})" if kecamatan else "Unit Kos (Tersamarkan)"
+
+
+def _sanitize_public_analytics_records(records):
+    """Strip direct split IDs, real kos names, and raw per-model residuals from public records."""
+    sanitized = []
+    for row in records:
+        item = dict(row)
+        raw_id = item.get("id_kost")
+        if raw_id is not None:
+            public_id = _public_record_id(raw_id)
+            item["id_kost"] = public_id
+            if "kode_unit_kos" in item:
+                item["kode_unit_kos"] = public_id
+        if "nama_kost" in item:
+            item["nama_kost"] = _public_kos_label(item)
+        for field in _PUBLIC_STRIPPED_PREDICTION_FIELDS:
+            item.pop(field, None)
+        if "pred_rf" in item:
+            item["pred_rf"] = _coarsen_public_rp(item["pred_rf"])
+        if "selisih_persen" in item and item["selisih_persen"] is not None:
+            try:
+                val = float(item["selisih_persen"])
+                item["selisih_persen"] = round(val, 0) if math.isfinite(val) else None
+            except (TypeError, ValueError):
+                item["selisih_persen"] = None
+        sanitized.append(item)
+    sanitized.sort(
+        key=lambda r: (
+            str(r.get("kecamatan") or ""),
+            float(r.get("harga_bulanan_norm") or 0),
+            str(r.get("id_kost") or ""),
+        )
+    )
+    return sanitized
+
+
+def _sanitize_public_issue44_records(records):
+    """Mask raw split IDs and kos names consistently with /api/data for public callers."""
+    sanitized = []
+    for row in records:
+        item = dict(row)
+        raw_id = item.get("id_kost")
+        if raw_id is not None:
+            public_id = _public_record_id(raw_id)
+            item["id_kost"] = public_id
+            if "kode_unit_kos" in item:
+                item["kode_unit_kos"] = public_id
+        if "nama_kost" in item:
+            item["nama_kost"] = _public_kos_label(item)
+        sanitized.append(item)
+    sanitized.sort(
+        key=lambda r: (
+            str(r.get("kecamatan") or ""),
+            float(r.get("harga_bulanan_norm") or 0),
+            str(r.get("id_kost") or ""),
+        )
+    )
+    return sanitized
+
+
+def _sanitize_public_warehouse_rows(rows):
+    """Redact row identifiers and kos names in public warehouse previews."""
+    sanitized = []
+    has_id = False
+    for row in rows:
+        item = dict(row)
+        raw_id = item.get("id_kost")
+        if raw_id is not None:
+            has_id = True
+            public_id = _public_record_id(raw_id)
+            item["id_kost"] = public_id
+            if "kode_unit_kos" in item:
+                item["kode_unit_kos"] = public_id
+        elif item.get("kode_unit_kos") is not None:
+            item["kode_unit_kos"] = _public_record_id(item["kode_unit_kos"])
+        if "nama_kost" in item:
+            item["nama_kost"] = _public_kos_label(item)
+        sanitized.append(item)
+    if has_id:
+        sanitized.sort(key=lambda r: str(r.get("id_kost") or ""))
+    return sanitized
 
 
 class RequestValidationError(ValueError):
@@ -451,7 +572,7 @@ def _build_holdout_evaluation(manifest, *, include_individual=False):
         return None, str(exc)
 
 
-def get_full_analytics_payload():
+def get_full_analytics_payload(*, include_private=False):
     """Mengambil seluruh data dari SQLite Star Schema + prediksi ML untuk Frontend."""
     bundle = load_model_bundle()
     manifest = read_model_manifest()
@@ -472,10 +593,13 @@ def get_full_analytics_payload():
         for tbl in ["fact_sewa_kos", "dim_lokasi", "dim_spesifikasi_kamar", "dim_fasilitas_aturan", "dim_kontrak_sewa"]:
             cnt = conn.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
             sample_df = pd.read_sql_query(f"SELECT * FROM {tbl} LIMIT 25", conn)
+            sample_rows = sample_df.to_dict(orient="records")
+            if not include_private:
+                sample_rows = _sanitize_public_warehouse_rows(sample_rows)
             tables_info[tbl] = {
                 "count": int(cnt),
                 "columns": list(sample_df.columns),
-                "rows": sample_df.to_dict(orient="records")
+                "rows": sample_rows,
             }
 
     df = add_model_features(df)
@@ -485,9 +609,13 @@ def get_full_analytics_payload():
     rf_model = all_models["Random Forest Regressor (Tuned)"]
     survey_eda = _build_survey_eda_payload()
     storytelling = get_storytelling_insights(df)
+    records = df.to_dict(orient="records")
+    if not include_private:
+        records = _sanitize_public_analytics_records(records)
 
     return _json_safe({
         "status": "ok",
+        "privacy_mode": "authorized_admin" if include_private else "public_redacted",
         "architecture": "Paket A: Python REST API + SQLite Star Schema DW + HTML5/Tailwind/Chart.js/Leaflet",
         "total_records": int(len(df)),
         "best_algorithm": bundle["best_algorithm"],
@@ -500,11 +628,11 @@ def get_full_analytics_payload():
         "star_schema": tables_info,
         "survey_eda": survey_eda,
         "storytelling": storytelling,
-        "records": df.to_dict(orient="records")
+        "records": records,
     })
 
 
-def get_issue44_data_payload():
+def get_issue44_data_payload(*, include_private=False):
     """Return all accepted rows from the active dataset and verify its ETL provenance."""
     manifest_path = Path(SURVEY_QUALITY_PATH)
     staging_path = Path(SURVEY_STAGING_PATH)
@@ -613,15 +741,20 @@ def get_issue44_data_payload():
     if sorted(map(tuple, staging_signatures.to_numpy())) != sorted(map(tuple, records_signatures.to_numpy())):
         raise ValueError("Warehouse aktif tidak cocok dengan baris accepted pada staging.")
 
+    records = records_df.to_dict(orient="records")
+    if not include_private:
+        records = _sanitize_public_issue44_records(records)
+
     return {
         "status": "ok",
+        "privacy_mode": "authorized_admin" if include_private else "public_redacted",
         "dataset_id": "survey_clean_v1",
         "source_raw_file": raw_name,
         "raw_rows": raw_rows,
         "staging_rows": staging_rows,
         "accepted_rows": accepted_rows,
         "rejected_rows": rejected_rows,
-        "records": records_df.to_dict(orient="records"),
+        "records": records,
     }
 
 
@@ -1066,14 +1199,22 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
 
         if path == "/api/data":
             try:
-                self._send_json(get_full_analytics_payload())
+                self._send_json(
+                    get_full_analytics_payload(
+                        include_private=_is_admin_request(self.headers)
+                    )
+                )
             except Exception as exc:
                 self._send_api_exception(exc)
             return
 
         if path == "/api/issue44/data":
             try:
-                self._send_json(get_issue44_data_payload())
+                self._send_json(
+                    get_issue44_data_payload(
+                        include_private=_is_admin_request(self.headers)
+                    )
+                )
             except Exception as exc:
                 self._send_api_exception(exc)
             return
@@ -1150,15 +1291,20 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                 self._send_json({"status": "error", "message": str(exc)}, HTTPStatus.BAD_REQUEST)
                 return
             try:
+                is_admin = _is_admin_request(self.headers)
                 with connection() as conn:
                     df_t = pd.read_sql_query(f"SELECT * FROM {table_name} LIMIT 100", conn)
                     total_c = conn.execute(f"SELECT COUNT(*) FROM {table_name}").fetchone()[0]
+                rows = df_t.to_dict(orient="records")
+                if not is_admin:
+                    rows = _sanitize_public_warehouse_rows(rows)
                 self._send_json({
                     "status": "ok",
+                    "privacy_mode": "authorized_admin" if is_admin else "public_redacted",
                     "table": table_name,
                     "total_rows": int(total_c),
                     "columns": list(df_t.columns),
-                    "rows": df_t.to_dict(orient="records")
+                    "rows": rows,
                 })
             except Exception as exc:
                 self._send_api_exception(exc)

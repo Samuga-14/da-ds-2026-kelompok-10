@@ -73,31 +73,30 @@ test('evaluationView supports privacy-safe aggregate bins, residual traces, and 
     evaluation: {
       scope: 'holdout_only',
       privacy_mode: 'aggregate_public',
-      min_bin_size: 5,
-      n_test: 12,
+      min_bin_size: 10,
+      coarsen_rp_step: 5000,
+      n_test: 21,
       best_algorithm: 'Gradient Boosting (Tuned)',
       aggregates_by_model: {
         'Gradient Boosting (Tuned)': {
-          n_test: 12,
+          n_test: 21,
           actual_vs_pred_bins: [
             {
               bin_index: 1,
-              bin_label: 'Kelompok 1 (n=6)',
-              n: 6,
+              bin_label: 'Kelompok 1 (n=11)',
+              n: 11,
               actual_mean_rp: 520000,
               predicted_mean_rp: 500000,
               residual_mean_rp: 20000,
-              residual_median_rp: 18000,
               abs_error_mean_rp: 35000
             },
             {
               bin_index: 2,
-              bin_label: 'Kelompok 2 (n=6)',
-              n: 6,
+              bin_label: 'Kelompok 2 (n=10)',
+              n: 10,
               actual_mean_rp: 810000,
               predicted_mean_rp: 840000,
               residual_mean_rp: -30000,
-              residual_median_rp: -25000,
               abs_error_mean_rp: 55000
             }
           ]
@@ -108,18 +107,18 @@ test('evaluationView supports privacy-safe aggregate bins, residual traces, and 
 
   const view = evaluationView(aggregatePayload);
   assert.equal(view.mode, 'aggregate_public');
-  assert.equal(view.n, 12);
+  assert.equal(view.n, 21);
   assert.equal(view.binCount, 2);
   assert.deepEqual(view.traces[1].x, view.traces[1].y);
   assert.equal(view.residualTraces.length, 2);
   assert.deepEqual(view.residualTraces[0].y, [20000, -30000]);
   assert.deepEqual(view.residualTraces[1].y, [0, 0]);
-  assert.equal(view.bins[0].bin_label, 'Kelompok 2 (n=6)');
+  assert.equal(view.bins[0].bin_label, 'Kelompok 2 (n=10)');
 
   // Reject bins below minimum k-anonymity threshold
   const smallBinPayload = structuredClone(aggregatePayload);
-  smallBinPayload.evaluation.n_test = 9;
-  smallBinPayload.evaluation.aggregates_by_model['Gradient Boosting (Tuned)'].actual_vs_pred_bins[0].n = 3;
+  smallBinPayload.evaluation.n_test = 19;
+  smallBinPayload.evaluation.aggregates_by_model['Gradient Boosting (Tuned)'].actual_vs_pred_bins[0].n = 9;
   assert.equal(evaluationView(smallBinPayload), null);
 
   // Never fall back to warehouse rows
@@ -188,13 +187,12 @@ test('renderTab9 renders aggregate Actual vs Predicted, Residual Plot, and priva
   const { context, elements, plotCalls } = createTab9Context();
   const bins = Array.from({ length: 5 }, (_, idx) => ({
     bin_index: idx + 1,
-    bin_label: `Kelompok ${idx + 1} (n=6)`,
-    n: 6,
+    bin_label: `Kelompok ${idx + 1} (n=10)`,
+    n: 10,
     actual_mean_rp: 550000 + idx * 70000,
     predicted_mean_rp: 540000 + idx * 65000,
     residual_mean_rp: (idx % 2 === 0 ? 1 : -1) * (10000 + idx * 5000),
-    residual_median_rp: 8000,
-    abs_error_mean_rp: 30000 + idx * 12000
+    abs_error_mean_rp: 30000 + idx * 10000
   }));
 
   context.testPayload = {
@@ -233,12 +231,12 @@ test('renderTab9 renders aggregate Actual vs Predicted, Residual Plot, and priva
       scope: 'holdout_only',
       privacy_mode: 'aggregate_public',
       individual_access_restricted: true,
-      min_bin_size: 5,
-      n_test: 30,
+      min_bin_size: 10,
+      n_test: 50,
       best_algorithm: 'Gradient Boosting (Tuned)',
       aggregates_by_model: {
         'Gradient Boosting (Tuned)': {
-          n_test: 30,
+          n_test: 50,
           actual_vs_pred_bins: bins
         }
       }
@@ -258,7 +256,7 @@ test('renderTab9 renders aggregate Actual vs Predicted, Residual Plot, and priva
   assert.match(elements.get('#tableMetricsML tbody').innerHTML, /Terbaik berdasarkan CV MAE/);
   assert.match(
     elements.get('tab9ActualVsPredTitle').textContent,
-    /5 kelompok agregat, n = 30/
+    /5 kelompok agregat, n = 50/
   );
   assert.match(
     elements.get('tab9ResidualTitle').textContent,
@@ -278,7 +276,7 @@ test('renderTab9 renders aggregate Actual vs Predicted, Residual Plot, and priva
 
   const errorHtml = elements.get('#tableErrorAnalysis tbody').innerHTML;
   assert.equal((errorHtml.match(/<tr>/g) || []).length, 5);
-  assert.match(errorHtml, /Kelompok 5 \(n=6\)/);
+  assert.match(errorHtml, /Kelompok 5 \(n=10\)/);
   assert.doesNotMatch(errorHtml, /RAHASIA_PII/);
   assert.doesNotMatch(errorHtml, /KOST_9999/);
   assert.doesNotMatch(errorHtml, /TEST_001/);

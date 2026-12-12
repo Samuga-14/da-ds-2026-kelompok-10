@@ -13,7 +13,7 @@
     if (!entry || !Array.isArray(entry.actual_vs_pred_bins) || !entry.actual_vs_pred_bins.length) {
       return null;
     }
-    const minBinSize = Number.isInteger(e.min_bin_size) && e.min_bin_size > 0 ? e.min_bin_size : 5;
+    const minBinSize = Number.isInteger(e.min_bin_size) && e.min_bin_size > 0 ? e.min_bin_size : 10;
     const bins = entry.actual_vs_pred_bins;
     const totalN = bins.reduce((sum, b) => sum + (Number.isInteger(b.n) ? b.n : 0), 0);
     if (totalN !== e.n_test) return null;

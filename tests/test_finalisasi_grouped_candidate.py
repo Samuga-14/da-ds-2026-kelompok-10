@@ -288,6 +288,51 @@ class VersionedReleasePublishSafetyTest(unittest.TestCase):
                 [active_v1["release_id"]],
             )
 
+    def test_mirror_failure_warns_without_failing_activated_release(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cand_v1 = root / "candidates" / "v1"
+            cand_v2 = root / "candidates" / "v2"
+            m1 = _write_synthetic_candidate(cand_v1, best_algorithm=RF, seed=31)
+            m2 = _write_synthetic_candidate(cand_v2, best_algorithm=GB, seed=32)
+
+            with mock.patch.object(
+                grouped_release, "validate_candidate", side_effect=[m1, m2]
+            ):
+                active_v1 = grouped_release.publish(cand_v1, root=root)
+                old_mirror_text = (root / "models" / "tuning_report.json").read_text(
+                    encoding="utf-8"
+                )
+
+                with mock.patch.object(
+                    grouped_release,
+                    "_copy_file_atomic",
+                    side_effect=OSError("Simulated read-only mirror file"),
+                ):
+                    with self.assertWarnsRegex(RuntimeWarning, "sudah aktif"):
+                        active_v2 = grouped_release.publish(cand_v2, root=root)
+
+            # New release is active in manifest and loadable even though mirror failed.
+            manifest_path = root / "models" / "registry" / "model_manifest.json"
+            current_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(current_manifest["release_id"], active_v2["release_id"])
+            self.assertNotEqual(active_v2["release_id"], active_v1["release_id"])
+            self.assertEqual(current_manifest["best_algorithm"], GB)
+            self.assertEqual(
+                (root / "models" / "tuning_report.json").read_text(encoding="utf-8"),
+                old_mirror_text,
+            )
+
+            with (
+                mock.patch.object(server, "BASE_DIR", str(root)),
+                mock.patch.object(server, "MODEL_DIR", str(root / "models")),
+                mock.patch.object(server, "REGISTRY_MANIFEST_PATH", str(manifest_path)),
+                mock.patch.object(server, "ensure_database", lambda: None),
+                mock.patch.object(server, "MODEL_BUNDLE", None),
+            ):
+                loaded = server.load_model_bundle()
+                self.assertEqual(loaded["best_algorithm"], GB)
+
 
 if __name__ == "__main__":
     unittest.main()

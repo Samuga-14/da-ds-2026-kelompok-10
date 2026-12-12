@@ -6,7 +6,8 @@ import unittest
 from collections import Counter
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
+from unittest import mock
 
 import pandas as pd
 
@@ -31,9 +32,10 @@ class ActiveAcceptedDataApiTest(unittest.TestCase):
         cls.httpd.server_close()
         cls.thread.join()
 
-    def get_active_data(self):
+    def get_active_data(self, headers=None):
+        req = Request(self.url, headers=headers or {})
         try:
-            with urlopen(self.url) as response:
+            with urlopen(req) as response:
                 return response.status, json.loads(response.read())
         except HTTPError as error:
             return error.code, json.loads(error.read())
@@ -112,11 +114,11 @@ class ActiveAcceptedDataApiTest(unittest.TestCase):
     def test_warehouse_records_match_accepted_staging_rows_without_duplicates(self):
         status, payload = self.get_active_data()
         self.assertEqual(status, 200)
+        self.assertEqual(payload["privacy_mode"], "public_redacted")
         staging = pd.read_csv(server.SURVEY_STAGING_PATH, sep=None, engine="python")
         accepted = staging.loc[staging["accepted_for_analysis"].eq(1)]
         records = pd.DataFrame(payload["records"])
-        fields = [
-            "nama_kost",
+        public_fields = [
             "kecamatan",
             "desa_kelurahan",
             "harga_bulanan_norm",
@@ -126,12 +128,26 @@ class ActiveAcceptedDataApiTest(unittest.TestCase):
             "tipe_kamar_mandi",
             "periode_sewa",
         ]
-        staging_signatures = accepted[fields].fillna("").astype(str)
-        api_signatures = records[fields].fillna("").astype(str)
+        staging_signatures = accepted[public_fields].fillna("").astype(str)
+        api_signatures = records[public_fields].fillna("").astype(str)
         def signature_counts(frame):
             return Counter(map(tuple, frame.to_numpy()))
 
         self.assertEqual(signature_counts(staging_signatures), signature_counts(api_signatures))
+        self.assertTrue(records["id_kost"].astype(str).str.startswith("PUB_").all())
+
+        with mock.patch.object(server, "ADMIN_API_KEY", "audit-key-issue44"):
+            admin_status, admin_payload = self.get_active_data(
+                headers={"X-API-Key": "audit-key-issue44"}
+            )
+        self.assertEqual(admin_status, 200)
+        self.assertEqual(admin_payload["privacy_mode"], "authorized_admin")
+        admin_records = pd.DataFrame(admin_payload["records"])
+        full_fields = ["nama_kost", *public_fields]
+        self.assertEqual(
+            signature_counts(accepted[full_fields].fillna("").astype(str)),
+            signature_counts(admin_records[full_fields].fillna("").astype(str)),
+        )
 
         conn = sqlite3.connect(server.DB_PATH)
         try:
