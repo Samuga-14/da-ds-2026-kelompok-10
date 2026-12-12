@@ -1,7 +1,9 @@
 """
-Pipeline ETL Otomatis -> Data Warehouse Skema Bintang (SQLite / DuckDB)
-Proyek Terintegrasi Data Analitik & Data Science - Institut Teknologi Del
-Dataset: Survei Google Form 600 Responden Kos Kabupaten Toba (dummy_data_gform_kos_toba_600.csv)
+Legacy Google Form ETL pipeline.
+
+Pipeline ini hanya dipakai untuk sumber Google Form custom/legacy dan menulis
+data/tobakost_warehouse.db. Bila sumber survei aktif tersedia, run_etl() mendelegasikan
+ke pipeline survei canonical run_survey_star_schema.py.
 """
 import os
 import re
@@ -19,6 +21,7 @@ GFORM_CSV_PATH = os.getenv(
 )
 LEGACY_GFORM_CSV_PATH = os.path.join(BASE_DIR, "data", "dummy_data_gform_kos_toba_600.csv")
 FALLBACK_CSV_PATH = os.path.join(BASE_DIR, "data", "dummy_data_kost_toba_600.csv")
+# Legacy-only output. Jangan jadikan database ini sumber canonical API/model.
 DB_PATH = os.path.join(BASE_DIR, "data", "tobakost_warehouse.db")
 
 def parse_tujuan_kampus(val):

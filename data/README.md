@@ -10,9 +10,10 @@ Folder ini menyimpan sumber data mentah (`raw/`), data hasil pembersihan & norma
 | `data/raw/Survey_Kos_Fix.csv` | 569 baris, 35 kolom | Arsip batch sebelumnya sebelum penambahan 25 responden akhir. |
 | `data/raw/Survey_Kos.csv` | 928 baris, 35 kolom | Arsip dataset survei versi lama. |
 | `data/raw/data_fix.csv` | 328 baris, 44 kolom | Arsip batch awal survei. |
-| `data/staging/survey_clean_v1.csv` | **569 baris, 109 kolom** | Output staging bersih hasil `python etl/normalize_survey.py` (0 sel kosong, jarak dalam meter `_m`, 7 kolom `klasifikasi_jarak_*`, `kategori_lantai`, pembersihan logis ketat, dan flag kualitas). |
+| `data/staging/survey_clean_v1.csv` | **569 baris, 109 kolom** | Output staging bersih hasil `python etl/normalize_survey.py` (557 sel kosong, semuanya `rejection_reason` pada accepted; jarak dalam meter `_m`, 7 kolom `klasifikasi_jarak_*`, `kategori_lantai`, pembersihan logis ketat, dan flag kualitas). |
 | `data/quality/survey_quality_v1.json` | JSON Report | Ringkasan kualitas data; kohort aktif mencatat **557 accepted**, **523 model-ready**, 0 exact/logical duplicate, dan 27 flag anomali IQR. |
-| `data/tobakost_survey_warehouse.db` | **557 baris fact accepted** | SQLite Star Schema Data Warehouse survei aktif yang dibangun oleh `python etl/run_survey_star_schema.py` (disinkronkan juga ke `data/tobakost_warehouse.db`). |
+| `data/tobakost_survey_warehouse.db` | **557 baris fact accepted** | Database canonical survei aktif yang dibangun oleh `python etl/run_survey_star_schema.py` dari DDL resmi. |
+| `data/tobakost_warehouse.db` | **600 baris fact legacy** | Database legacy dari pipeline Google Form lama; tidak lagi menjadi database canonical atau disalin oleh pipeline survei aktif. |
 | `data/split_ids.csv` | **523 baris** (`418 train` / `105 test`) | Menyimpan pembagian ID unit kos model-ready (`train` 80% / `test` 20% dengan `random_state=42`); seluruh ID cocok dengan 523 baris `model_ready` di warehouse aktif. |
 
 ## Cara Menjalankan Pipeline Data Survei (Reproducible)

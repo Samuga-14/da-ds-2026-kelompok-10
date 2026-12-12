@@ -1,7 +1,7 @@
 """
 Modul Pelatihan, Tuning (5-Fold Cross-Validation), & Evaluasi 4 Algoritma Regresi Machine Learning
-Membaca data langsung dari Data Warehouse Survei SQLite (`tobakost_survey_warehouse.db` / `tobakost_warehouse.db`)
-dan melatih pada subset konservatif `model_ready = 1` (509 baris: 407 train / 102 test).
+Membaca data langsung dari Data Warehouse Survei SQLite canonical
+(`tobakost_survey_warehouse.db`) dan melatih pada subset konservatif `model_ready = 1`.
 """
 import os
 import json
@@ -24,8 +24,7 @@ else:
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SURVEY_DB_PATH = os.path.join(BASE_DIR, "data", "tobakost_survey_warehouse.db")
-LEGACY_DB_PATH = os.path.join(BASE_DIR, "data", "tobakost_warehouse.db")
-DB_PATH = SURVEY_DB_PATH if os.path.exists(SURVEY_DB_PATH) else LEGACY_DB_PATH
+DB_PATH = SURVEY_DB_PATH
 SPLIT_IDS_PATH = os.path.join(BASE_DIR, "data", "split_ids.csv")
 MODEL_DIR = os.path.join(BASE_DIR, "models")
 REGISTRY_DIR = os.path.join(MODEL_DIR, "registry")

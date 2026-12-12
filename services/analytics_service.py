@@ -210,7 +210,7 @@ def get_price_summary(filters=None):
         JOIN dim_spesifikasi_kamar AS s ON f.id_spesifikasi = s.id_spesifikasi
         JOIN dim_fasilitas_aturan AS a ON f.id_aturan = a.id_aturan
         JOIN dim_kontrak_sewa AS k ON f.id_kontrak = k.id_kontrak
-        WHERE 1 = 1
+        WHERE f.accepted_for_analysis = 1
     """
     params = []
 
@@ -223,6 +223,11 @@ def get_price_summary(filters=None):
     if kategori_penghuni is not None:
         query += " AND LOWER(a.kategori_penghuni) = LOWER(?)"
         params.append(kategori_penghuni)
+
+    status_penyewa = selected_value("status_penyewa")
+    if status_penyewa is not None:
+        query += " AND LOWER(a.status_penyewa) = LOWER(?)"
+        params.append(status_penyewa)
 
     jenis_kos = selected_value("jenis_kos")
     if jenis_kos is not None:
@@ -287,6 +292,7 @@ def get_price_summary(filters=None):
         for name in (
             "kecamatan",
             "kategori_penghuni",
+            "status_penyewa",
             "jenis_kos",
             "sewa_tahunan_bulanan",
             "tahun_mulai_sewa",
@@ -478,7 +484,7 @@ def simulate_facility_upgrades(base_features: dict, model, candidate_upgrades: l
         "simulations": simulations,
         "limitations": (
             "Simulasi menunjukkan perubahan prediksi kondisional model berdasarkan pola data survei "
-            "Kabupaten Toba (833 baris model_ready), bukan jaminan kausalitas mutlak di pasar."
+            "Kabupaten Toba (523 baris model_ready), bukan jaminan kausalitas mutlak di pasar."
         ),
     }
 

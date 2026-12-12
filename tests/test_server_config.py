@@ -41,6 +41,15 @@ class ServerConfigTest(unittest.TestCase):
         self.assertEqual(config["HOST"], "127.0.0.1")
         self.assertEqual(config["PORT"], 8000)
 
+    def test_canonical_database_is_not_replaced_by_legacy_fallback(self):
+        with mock.patch.dict(os.environ, {}, clear=True):
+            config = self.load_config()
+
+        self.assertEqual(
+            config["DB_PATH"],
+            str(CONFIG_PATH.parent / "data" / "tobakost_survey_warehouse.db"),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
