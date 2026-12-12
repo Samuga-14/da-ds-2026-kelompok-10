@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import tempfile
+import warnings
 from pathlib import Path
 
 import pandas as pd
@@ -175,10 +176,20 @@ def publish(candidate, *, root=ROOT, release_id=None):
         raise
 
     # Mirror summary JSON for tracked reporting after active manifest has switched.
-    _copy_file_atomic(
-        release_dir / "tuning_report.json",
-        root / "models" / "tuning_report.json",
-    )
+    # Mirror failure must not fail publication because the new release is already active.
+    try:
+        _copy_file_atomic(
+            release_dir / "tuning_report.json",
+            root / "models" / "tuning_report.json",
+        )
+    except OSError as exc:
+        warning_msg = (
+            f"Rilis '{version_id}' sudah aktif di models/registry/model_manifest.json, "
+            f"tetapi penyalinan mirror models/tuning_report.json gagal: {exc}"
+        )
+        warnings.warn(warning_msg, RuntimeWarning, stacklevel=2)
+        print(f"WARNING: {warning_msg}")
+
     print(
         f"Published reviewed primary artifacts to release '{version_id}'. "
         "Restart backend and run integration tests."

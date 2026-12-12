@@ -18,12 +18,14 @@ Model terpilih berdasarkan CV MAE: **`Gradient Boosting (Tuned)`**.
 | Random Forest Regressor (Tuned) | 81.915 | 71.504 | 89.193 | 10,63 | 0,6985 |
 | **Gradient Boosting (Tuned)** *(CV Winner)* | **80.621** | **74.756** | **92.338** | **11,22** | **0,6769** |
 
-Artefak publikasi primer (digerenerasi via `python models/train_models.py` atau `python -m models.grouped_release ... --publish`):
-- `models/best_rf_model.pkl` (diabaikan `.gitignore`)
-- `models/metrics_summary.json` (diabaikan `.gitignore`)
-- `models/artifacts/holdout_predictions.csv` (diabaikan `.gitignore`)
-- `models/registry/model_manifest.json` (diabaikan `.gitignore`)
-- `models/tuning_report.json` (tracked)
+Artefak publikasi primer (digenerasi via `python models/train_models.py` atau `python -m models.grouped_release ... --publish`):
+- Penunjuk rilis aktif: `models/registry/model_manifest.json` (diabaikan `.gitignore`; mencatat `release_id`, SHA-256, dan path aktif seluruh artefak)
+- Folder artefak berversi (diabaikan `.gitignore`, ditunjuk oleh field pada manifest aktif):
+  - `model_artifact` → `models/artifacts/releases/<release_id>/best_rf_model.pkl`
+  - `metrics_artifact` → `models/artifacts/releases/<release_id>/metrics_summary.json`
+  - `tuning_artifact` → `models/artifacts/releases/<release_id>/tuning_report.json`
+  - `holdout_artifact` → `models/artifacts/releases/<release_id>/holdout_predictions.csv`
+- Mirror ringkasan tracked: `models/tuning_report.json` (salinan ringkasan tuning dari rilis aktif untuk audit di repository; sumber kebenaran runtime tetap `models/registry/model_manifest.json`).
 
 ## Sensitivitas (`cohort-544`: 435 Train / 109 Holdout, `--include-price-outliers`)
 Dilaporkan terpisah; tidak dipublikasikan sebagai artefak produksi primer.
