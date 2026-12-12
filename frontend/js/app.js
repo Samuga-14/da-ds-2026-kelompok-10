@@ -280,19 +280,26 @@
         ALL_RECORDS = fresh.records;
         CURRENT_DATA_SOURCE = 'api';
         apiPayloadApplied = true;
-        try {
-          const issue44Response = await TobaKostApi.issue44();
-          if (!issue44Response.ok) {
-            throw new Error(`Endpoint snapshot Issue #44 merespons HTTP ${issue44Response.status}.`);
+        if (fresh.row_access_restricted) {
+          setIssue44DataAvailability(
+            false,
+            'Mode agregat publik aktif: baris per unit dibatasi sesuai izin data (#42); ringkasan agregat, prediksi, dan evaluasi holdout Tab 9 tetap tersedia.'
+          );
+        } else {
+          try {
+            const issue44Response = await TobaKostApi.issue44();
+            if (!issue44Response.ok) {
+              throw new Error(`Endpoint snapshot Issue #44 merespons HTTP ${issue44Response.status}.`);
+            }
+            const issue44Data = await issue44Response.json();
+            const issue44Warning = getIssue44DatasetWarning(issue44Data, ALL_RECORDS);
+            if (issue44Warning) throw new Error(issue44Warning);
+            setIssue44DataAvailability(true, '', issue44Data);
+          } catch (issue44Error) {
+            const detail = issue44Error instanceof Error ? issue44Error.message : String(issue44Error);
+            setIssue44DataAvailability(false, `Analisis Issue #44 disembunyikan: kohort accepted aktif tidak dapat diverifikasi (${detail}).`);
+            console.error('Kohort accepted aktif tidak tersedia atau tidak valid; panel analisis disembunyikan.', issue44Error);
           }
-          const issue44Data = await issue44Response.json();
-          const issue44Warning = getIssue44DatasetWarning(issue44Data, ALL_RECORDS);
-          if (issue44Warning) throw new Error(issue44Warning);
-          setIssue44DataAvailability(true, '', issue44Data);
-        } catch (issue44Error) {
-          const detail = issue44Error instanceof Error ? issue44Error.message : String(issue44Error);
-          setIssue44DataAvailability(false, `Analisis Issue #44 disembunyikan: kohort accepted aktif tidak dapat diverifikasi (${detail}).`);
-          console.error('Kohort accepted aktif tidak tersedia atau tidak valid; panel analisis disembunyikan.', issue44Error);
         }
         populateGlobalFilterOptions();
         const bestAlgorithm = fresh.best_algorithm || null;
@@ -305,7 +312,17 @@
           });
           selector.value = bestAlgorithm;
         }
-        setDataSourceStatus(`SQLite API · ${ALL_RECORDS.length} sampel`, `SQLite Data Warehouse · ${ALL_RECORDS.length} sampel`, 'API berhasil dimuat dari SQLite Data Warehouse.', 'online');
+        if (fresh.row_access_restricted) {
+          const totalCount = Number(fresh.total_records || 0);
+          setDataSourceStatus(
+            `SQLite API · Agregat Publik (${totalCount} observasi)`,
+            `SQLite Data Warehouse · Mode Agregat Publik (${totalCount} observasi)`,
+            'Mode agregat publik aktif; akses baris per unit dibatasi sesuai izin data.',
+            'online'
+          );
+        } else {
+          setDataSourceStatus(`SQLite API · ${ALL_RECORDS.length} sampel`, `SQLite Data Warehouse · ${ALL_RECORDS.length} sampel`, 'API berhasil dimuat dari SQLite Data Warehouse.', 'online');
+        }
         setApiFallbackNotice('', '');
         applyGlobalFilter();
         await runPredictionCalculator();

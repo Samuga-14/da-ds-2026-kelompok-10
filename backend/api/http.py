@@ -49,6 +49,7 @@ from server_config import (
     FRONTEND_HTML_PATH,
     HOST,
     ADMIN_API_KEY,
+    ALLOW_PUBLIC_ROW_DATA,
     MODEL_PKL_PATH,
     PORT,
     SURVEY_QUALITY_PATH,
@@ -714,8 +715,13 @@ def _build_holdout_evaluation(manifest, *, include_individual=False):
         return None, str(exc)
 
 
-def get_full_analytics_payload(*, include_private=False):
-    """Mengambil seluruh data dari SQLite Star Schema + prediksi ML untuk Frontend."""
+def get_full_analytics_payload(*, include_private=False, allow_public_rows=None):
+    """Mengambil seluruh data dari SQLite Star Schema + prediksi ML untuk Frontend.
+
+    Secara default pada mode publik (`include_private=False` dan
+    `ALLOW_PUBLIC_ROW_DATA=False`), baris per unit (`records` dan sample
+    `star_schema`) dikosongkan agar tidak dapat ditautkan ke nama kos.
+    """
     bundle = load_model_bundle()
     manifest = read_model_manifest()
     all_models = bundle["all_models"]
@@ -724,6 +730,18 @@ def get_full_analytics_payload(*, include_private=False):
         manifest, include_individual=False
     )
     evaluation_protocol = bundle.get("evaluation_protocol") or manifest.get("evaluation_protocol")
+    public_rows_enabled = (
+        ALLOW_PUBLIC_ROW_DATA if allow_public_rows is None else bool(allow_public_rows)
+    )
+    if include_private:
+        privacy_mode = "authorized_admin"
+        row_access_restricted = False
+    elif public_rows_enabled:
+        privacy_mode = "public_redacted"
+        row_access_restricted = False
+    else:
+        privacy_mode = "public_aggregate_only"
+        row_access_restricted = True
 
     with connection() as conn:
         df = pd.read_sql_query(
@@ -735,10 +753,16 @@ def get_full_analytics_payload(*, include_private=False):
         for tbl in ["fact_sewa_kos", "dim_lokasi", "dim_spesifikasi_kamar", "dim_fasilitas_aturan", "dim_kontrak_sewa"]:
             cnt = conn.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
             sample_df = pd.read_sql_query(f"SELECT * FROM {tbl} LIMIT 25", conn)
-            sample_rows = sample_df.to_dict(orient="records")
             sample_columns = list(sample_df.columns)
-            if not include_private:
-                sample_rows = _sanitize_public_warehouse_rows(sample_rows)
+            if include_private:
+                sample_rows = sample_df.to_dict(orient="records")
+            elif public_rows_enabled:
+                sample_rows = _sanitize_public_warehouse_rows(
+                    sample_df.to_dict(orient="records")
+                )
+                sample_columns = _sanitize_public_warehouse_columns(sample_columns)
+            else:
+                sample_rows = []
                 sample_columns = _sanitize_public_warehouse_columns(sample_columns)
             tables_info[tbl] = {
                 "count": int(cnt),
@@ -753,13 +777,17 @@ def get_full_analytics_payload(*, include_private=False):
     rf_model = all_models["Random Forest Regressor (Tuned)"]
     survey_eda = _build_survey_eda_payload()
     storytelling = get_storytelling_insights(df)
-    records = df.to_dict(orient="records")
-    if not include_private:
-        records = _sanitize_public_analytics_records(records)
+    if include_private:
+        records = df.to_dict(orient="records")
+    elif public_rows_enabled:
+        records = _sanitize_public_analytics_records(df.to_dict(orient="records"))
+    else:
+        records = []
 
     return _json_safe({
         "status": "ok",
-        "privacy_mode": "authorized_admin" if include_private else "public_redacted",
+        "privacy_mode": privacy_mode,
+        "row_access_restricted": row_access_restricted,
         "architecture": "Paket A: Python REST API + SQLite Star Schema DW + HTML5/Tailwind/Chart.js/Leaflet",
         "total_records": int(len(df)),
         "best_algorithm": bundle["best_algorithm"],
@@ -776,7 +804,7 @@ def get_full_analytics_payload(*, include_private=False):
     })
 
 
-def get_issue44_data_payload(*, include_private=False):
+def get_issue44_data_payload(*, include_private=False, allow_public_rows=None):
     """Return all accepted rows from the active dataset and verify its ETL provenance."""
     manifest_path = Path(SURVEY_QUALITY_PATH)
     staging_path = Path(SURVEY_STAGING_PATH)
@@ -885,13 +913,26 @@ def get_issue44_data_payload(*, include_private=False):
     if sorted(map(tuple, staging_signatures.to_numpy())) != sorted(map(tuple, records_signatures.to_numpy())):
         raise ValueError("Warehouse aktif tidak cocok dengan baris accepted pada staging.")
 
-    records = records_df.to_dict(orient="records")
-    if not include_private:
-        records = _sanitize_public_issue44_records(records)
+    public_rows_enabled = (
+        ALLOW_PUBLIC_ROW_DATA if allow_public_rows is None else bool(allow_public_rows)
+    )
+    if include_private:
+        privacy_mode = "authorized_admin"
+        row_access_restricted = False
+        records = records_df.to_dict(orient="records")
+    elif public_rows_enabled:
+        privacy_mode = "public_redacted"
+        row_access_restricted = False
+        records = _sanitize_public_issue44_records(records_df.to_dict(orient="records"))
+    else:
+        privacy_mode = "public_aggregate_only"
+        row_access_restricted = True
+        records = []
 
     return {
         "status": "ok",
-        "privacy_mode": "authorized_admin" if include_private else "public_redacted",
+        "privacy_mode": privacy_mode,
+        "row_access_restricted": row_access_restricted,
         "dataset_id": "survey_clean_v1",
         "source_raw_file": raw_name,
         "raw_rows": raw_rows,
@@ -1161,6 +1202,7 @@ def get_capabilities(request):
         "permissions": {
             "read_analytics": True,
             "predict": True,
+            "row_data_access": is_admin or ALLOW_PUBLIC_ROW_DATA,
             "write_warehouse": is_admin,
             "refresh_pipeline": is_admin,
         },
@@ -1441,12 +1483,23 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                     total_c = conn.execute(f"SELECT COUNT(*) FROM {table_name}").fetchone()[0]
                 rows = df_t.to_dict(orient="records")
                 columns = list(df_t.columns)
-                if not is_admin:
+                if is_admin:
+                    privacy_mode = "authorized_admin"
+                    row_access_restricted = False
+                elif ALLOW_PUBLIC_ROW_DATA:
+                    privacy_mode = "public_redacted"
+                    row_access_restricted = False
                     rows = _sanitize_public_warehouse_rows(rows)
+                    columns = _sanitize_public_warehouse_columns(columns)
+                else:
+                    privacy_mode = "public_schema_only"
+                    row_access_restricted = True
+                    rows = []
                     columns = _sanitize_public_warehouse_columns(columns)
                 self._send_json({
                     "status": "ok",
-                    "privacy_mode": "authorized_admin" if is_admin else "public_redacted",
+                    "privacy_mode": privacy_mode,
+                    "row_access_restricted": row_access_restricted,
                     "table": table_name,
                     "total_rows": int(total_c),
                     "columns": columns,

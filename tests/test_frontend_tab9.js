@@ -323,3 +323,60 @@ test('renderTab9 clears both scatter and residual plots in degraded state and ne
 
   assert.equal(elements.get('#tableErrorAnalysis tbody').innerHTML, '');
 });
+
+test('renderTab9 renders aggregate charts cleanly when public row_access_restricted is true and records is empty', () => {
+  const { context, elements, plotCalls } = createTab9Context();
+  const bins = Array.from({ length: 10 }, (_, idx) => ({
+    bin_index: idx + 1,
+    bin_label: `Kelompok ${idx + 1} (n=${idx < 5 ? 11 : 10})`,
+    n: idx < 5 ? 11 : 10,
+    actual_mean_rp: 500000 + idx * 40000,
+    predicted_mean_rp: 505000 + idx * 35000,
+    residual_mean_rp: -5000 + idx * 5000,
+    abs_error_mean_rp: 40000
+  }));
+
+  context.testPayload = {
+    privacy_mode: 'public_aggregate_only',
+    row_access_restricted: true,
+    total_records: 557,
+    best_algorithm: 'Gradient Boosting (Tuned)',
+    model_version: '1.9.1',
+    metrics: {
+      'Gradient Boosting (Tuned)': {
+        CV_MAE_5Fold: 80621,
+        R2: 0.6769,
+        MAE: 74756,
+        RMSE: 92338,
+        MAPE: 11.22
+      }
+    },
+    feature_importance: [{ feature: 'skor_kelengkapan_fasilitas', importance_pct: 57.0 }],
+    evaluation: {
+      scope: 'holdout_only',
+      privacy_mode: 'aggregate_public',
+      individual_access_restricted: true,
+      min_bin_size: 10,
+      coarsen_rp_step: 5000,
+      n_test: 105,
+      best_algorithm: 'Gradient Boosting (Tuned)',
+      aggregates_by_model: {
+        'Gradient Boosting (Tuned)': {
+          n_test: 105,
+          actual_vs_pred_bins: bins
+        }
+      }
+    },
+    evaluation_error: null,
+    records: []
+  };
+
+  vm.runInContext('APP_PAYLOAD = testPayload; ALL_RECORDS = []; FILTERED_RECORDS = [];', context);
+  context.renderTab9();
+
+  assert.equal(elements.get('tab9EvaluationEmpty').classList.contains('hidden'), true);
+  const scatterCall = plotCalls.find(c => c.id === 'plotActualVsPred');
+  const residualCall = plotCalls.find(c => c.id === 'plotResidualHoldout');
+  assert.equal(scatterCall.data[0].x.length, 10);
+  assert.equal(residualCall.data[0].x.length, 10);
+});

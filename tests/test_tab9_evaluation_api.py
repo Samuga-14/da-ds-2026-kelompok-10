@@ -37,13 +37,59 @@ class Tab9HoldoutEvaluationApiTest(unittest.TestCase):
         except HTTPError as error:
             return error.code, json.loads(error.read())
 
-    def test_public_analytics_api_returns_coarsened_aggregate_holdout_without_order_stats(self):
-        status, payload = self._get_json("/api/data")
-        self.assertEqual(status, 200)
-        self.assertEqual(payload["status"], "ok")
-        self.assertEqual(payload["privacy_mode"], "public_redacted")
-        self.assertIsNone(payload["evaluation_error"])
+    def test_default_public_api_is_aggregate_only_with_zero_unit_rows_and_no_order_stats(self):
+        with mock.patch.object(server, "ALLOW_PUBLIC_ROW_DATA", False):
+            status, payload = self._get_json("/api/data")
+            status_i44, i44_payload = self._get_json("/api/issue44/data")
+            status_wh, wh_payload = self._get_json("/api/warehouse?table=fact_sewa_kos")
 
+        self.assertEqual((status, status_i44, status_wh), (200, 200, 200))
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual(payload["privacy_mode"], "public_aggregate_only")
+        self.assertTrue(payload["row_access_restricted"])
+        self.assertEqual(payload["total_records"], 557)
+        self.assertEqual(payload["records"], [])
+        for tbl_info in payload["star_schema"].values():
+            self.assertEqual(tbl_info["rows"], [])
+            self.assertTrue(
+                set(tbl_info["columns"]).isdisjoint(server._PUBLIC_WAREHOUSE_STRIPPED_COLUMNS)
+            )
+
+        self.assertEqual(i44_payload["privacy_mode"], "public_aggregate_only")
+        self.assertTrue(i44_payload["row_access_restricted"])
+        self.assertEqual(i44_payload["accepted_rows"], 557)
+        self.assertEqual(i44_payload["records"], [])
+
+        self.assertEqual(wh_payload["privacy_mode"], "public_schema_only")
+        self.assertTrue(wh_payload["row_access_restricted"])
+        self.assertEqual(wh_payload["total_rows"], 557)
+        self.assertEqual(wh_payload["rows"], [])
+        self.assertTrue(
+            set(wh_payload["columns"]).isdisjoint(server._PUBLIC_WAREHOUSE_STRIPPED_COLUMNS)
+        )
+
+        # Verify zero holdout IDs or kos names appear anywhere in default public responses.
+        split_df = pd.read_csv(server.GROUPED_SPLIT_PATH, dtype={"id_kost": str})
+        holdout_ids = set(split_df.loc[split_df["bagian"].eq("test"), "id_kost"])
+        with sqlite3.connect(server.DB_PATH) as conn:
+            raw_names = {
+                name
+                for (name,) in conn.execute(
+                    "SELECT nama_kost FROM fact_sewa_kos WHERE accepted_for_analysis = 1"
+                ).fetchall()
+                if name and len(str(name).strip()) >= 4
+            }
+        combined_public = json.dumps(
+            {"data": payload, "issue44": i44_payload, "warehouse": wh_payload}
+        )
+        for ident in holdout_ids:
+            self.assertNotIn(ident, combined_public)
+        self.assertNotIn("TEST_001", combined_public)
+        for sample_name in list(raw_names)[:25]:
+            self.assertNotIn(sample_name, combined_public)
+
+        # Verify coarsened aggregate-only holdout evaluation remains available publicly.
+        self.assertIsNone(payload["evaluation_error"])
         evaluation = payload["evaluation"]
         self.assertIsNotNone(evaluation)
         self.assertEqual(evaluation["scope"], "holdout_only")
@@ -54,11 +100,6 @@ class Tab9HoldoutEvaluationApiTest(unittest.TestCase):
         self.assertEqual(evaluation["n_test"], 105)
         self.assertEqual(evaluation["best_algorithm"], payload["best_algorithm"])
         self.assertNotIn("by_model", evaluation)
-
-        serialized = json.dumps(evaluation)
-        self.assertNotIn("TEST_001", serialized)
-        self.assertNotIn("nama_kost", serialized)
-        self.assertNotIn("id_kost", serialized)
 
         aggregates = evaluation["aggregates_by_model"]
         self.assertEqual(set(aggregates), {OLS, RIDGE, RF, GB})
@@ -103,7 +144,7 @@ class Tab9HoldoutEvaluationApiTest(unittest.TestCase):
         self.assertEqual(protocol["n_test"], 105)
         self.assertEqual(protocol["selection"], "minimum_mean_training_cv_mae")
 
-    def test_public_endpoints_block_holdout_id_name_and_residual_reconstruction(self):
+    def test_opt_in_public_row_mode_enforces_strict_allowlist_and_salted_ids(self):
         split_df = pd.read_csv(server.GROUPED_SPLIT_PATH, dtype={"id_kost": str})
         holdout_ids = set(split_df.loc[split_df["bagian"].eq("test"), "id_kost"])
         self.assertEqual(len(holdout_ids), 105)
@@ -114,12 +155,14 @@ class Tab9HoldoutEvaluationApiTest(unittest.TestCase):
             ).fetchall()
         raw_names = {name for _, name in raw_rows if name and len(str(name).strip()) >= 4}
 
-        status_data, data_payload = self._get_json("/api/data")
-        status_i44, i44_payload = self._get_json("/api/issue44/data")
-        status_wh, wh_payload = self._get_json("/api/warehouse?table=fact_sewa_kos")
+        with mock.patch.object(server, "ALLOW_PUBLIC_ROW_DATA", True):
+            status_data, data_payload = self._get_json("/api/data")
+            status_i44, i44_payload = self._get_json("/api/issue44/data")
+            status_wh, wh_payload = self._get_json("/api/warehouse?table=fact_sewa_kos")
         self.assertEqual((status_data, status_i44, status_wh), (200, 200, 200))
+        self.assertEqual(data_payload["privacy_mode"], "public_redacted")
+        self.assertFalse(data_payload["row_access_restricted"])
 
-        # Zero holdout IDs from tracked split_ids_ablation.csv match public responses.
         data_ids = {r["id_kost"] for r in data_payload["records"]}
         i44_ids = {r["id_kost"] for r in i44_payload["records"]}
         wh_ids = {r["id_kost"] for r in wh_payload["rows"]}
@@ -131,12 +174,9 @@ class Tab9HoldoutEvaluationApiTest(unittest.TestCase):
         self.assertTrue(i44_ids.isdisjoint(holdout_ids))
         self.assertTrue(wh_ids.isdisjoint(holdout_ids))
         self.assertTrue(star_ids.isdisjoint(holdout_ids))
-
-        # /api/data and /api/issue44/data stay consistent on salted public IDs for Issue #44 UI checks.
         self.assertEqual(len(data_ids), 557)
         self.assertEqual(data_ids, i44_ids)
 
-        # Real boarding house names, raw model residuals, and linking columns are absent publicly.
         forbidden_linking = (
             "pred_gb",
             "pred_ols",
@@ -207,6 +247,12 @@ class Tab9HoldoutEvaluationApiTest(unittest.TestCase):
             self.assertEqual(winner_rows[0]["case"], "TEST_001")
             self.assertNotIn("nama_kost", winner_rows[0])
             self.assertNotIn("id_kost", winner_rows[0])
+
+            status_data, data_admin = self._get_json("/api/data", headers=admin_headers)
+            self.assertEqual(status_data, 200)
+            self.assertEqual(data_admin["privacy_mode"], "authorized_admin")
+            self.assertFalse(data_admin["row_access_restricted"])
+            self.assertEqual(len(data_admin["records"]), 557)
 
             status_wh, wh_admin = self._get_json(
                 "/api/warehouse?table=fact_sewa_kos", headers=admin_headers

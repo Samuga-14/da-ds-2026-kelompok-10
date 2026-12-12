@@ -69,17 +69,26 @@ class ActiveAcceptedDataApiTest(unittest.TestCase):
         status, payload = self.get_active_data()
 
         self.assertEqual(status, 200)
+        self.assertEqual(payload["privacy_mode"], "public_aggregate_only")
+        self.assertTrue(payload["row_access_restricted"])
         self.assertEqual(payload["dataset_id"], "survey_clean_v1")
         self.assertEqual(payload["source_raw_file"], "SurveyKosTobaNew.csv")
         self.assertEqual(payload["raw_rows"], 594)
         self.assertEqual(payload["staging_rows"], 569)
         self.assertEqual(payload["accepted_rows"], 557)
         self.assertEqual(payload["rejected_rows"], 12)
-        self.assertEqual(len(payload["records"]), 557)
-        self.assertTrue(all(row["accepted_for_analysis"] == 1 for row in payload["records"]))
-        self.assertEqual(len({row["id_kost"] for row in payload["records"]}), 557)
-        self.assertEqual(len({row["kode_unit_kos"] for row in payload["records"]}), 557)
-        self.assertTrue(all(row["harga_bulanan_norm"] > 0 for row in payload["records"]))
+        self.assertEqual(payload["records"], [])
+
+        with mock.patch.object(server, "ALLOW_PUBLIC_ROW_DATA", True):
+            opt_status, opt_payload = self.get_active_data()
+        self.assertEqual(opt_status, 200)
+        self.assertEqual(opt_payload["privacy_mode"], "public_redacted")
+        self.assertFalse(opt_payload["row_access_restricted"])
+        self.assertEqual(len(opt_payload["records"]), 557)
+        self.assertTrue(all(row["accepted_for_analysis"] == 1 for row in opt_payload["records"]))
+        self.assertEqual(len({row["id_kost"] for row in opt_payload["records"]}), 557)
+        self.assertEqual(len({row["kode_unit_kos"] for row in opt_payload["records"]}), 557)
+        self.assertTrue(all(row["harga_bulanan_norm"] > 0 for row in opt_payload["records"]))
 
     def test_staging_manifest_acceptance_and_rejections_match(self):
         manifest_path = Path(server.SURVEY_QUALITY_PATH)
@@ -112,7 +121,8 @@ class ActiveAcceptedDataApiTest(unittest.TestCase):
         self.assertEqual(int(staging["model_ready"].sum()), 523)
 
     def test_warehouse_records_match_accepted_staging_rows_without_duplicates(self):
-        status, payload = self.get_active_data()
+        with mock.patch.object(server, "ALLOW_PUBLIC_ROW_DATA", True):
+            status, payload = self.get_active_data()
         self.assertEqual(status, 200)
         self.assertEqual(payload["privacy_mode"], "public_redacted")
         staging = pd.read_csv(server.SURVEY_STAGING_PATH, sep=None, engine="python")
