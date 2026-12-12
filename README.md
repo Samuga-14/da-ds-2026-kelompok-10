@@ -159,15 +159,14 @@ Jangan menaruh key di source code atau repository.
 
 ## Role user dan admin
 
-Role tidak dikunci berdasarkan jumlah pengguna. Semua user dapat membaca ringkasan agregat,
-evaluasi holdout agregat Tab 9, dan menggunakan kalkulator prediksi/simulasi. Secara default,
-endpoint publik (`/api/data`, `/api/issue44/data`, `/api/warehouse`) tidak mengirim baris per unit
-(`records: []` / `rows: []`) agar tidak dapat ditautkan ke nama kos. Operasi tulis warehouse,
-refresh pipeline, evaluasi holdout individual (`GET /api/evaluation/holdout`), serta akses baris
-audit hanya tersedia untuk admin melalui `X-API-Key` (`TOBAKOST_ADMIN_API_KEY`). Untuk pengembangan
-lokal atau setelah izin publikasi baris (#42) disetujui, baris tersamarkan dapat diaktifkan secara
-eksplisit dengan `TOBAKOST_ALLOW_PUBLIC_ROW_DATA=1`. Jika `TOBAKOST_ADMIN_API_KEY` belum diatur,
-operasi tulis dan akses individual sengaja dinonaktifkan, bukan dibuka tanpa perlindungan.
+Aplikasi dapat dipublikasikan dengan data penelitian tetap privat. Publik dapat memakai
+ringkasan agregat yang aman, evaluasi agregat Tab 9, serta prediksi dan simulasi. Pada
+deployment publik gunakan `TOBAKOST_ALLOW_PUBLIC_ROW_DATA=false`. Mode ini mengosongkan
+baris per unit pada `/api/data`, `/api/issue44/data` dan `/api/warehouse`. Akses detail,
+evaluasi individual, operasi tulis dan refresh ETL memakai `X-API-Key` dengan secret
+`TOBAKOST_ADMIN_API_KEY` di server. Simpan ekspor penelitian di jalur internal sesuai izin.
+Lihat [matriks akses dan checklist deployment #42](docs/kebijakan-akses-data.md) serta
+[keputusan kewajaran harga #22](docs/klasifikasi-harga-wajar.md).
 
 ## Saat mengganti dummy data dengan data riil
 
