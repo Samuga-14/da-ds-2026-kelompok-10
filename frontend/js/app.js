@@ -574,18 +574,23 @@
         throw new Error('Struktur respons API ringkasan tidak valid.');
       }
 
-      const prices = [
-        priceStatistics.mean,
-        priceStatistics.median,
-        priceStatistics.minimum,
-        priceStatistics.maximum
-      ];
+      const publicScope = summary.privacy_mode === 'fixed_public_cohort';
+      const prices = [priceStatistics.mean, priceStatistics.median];
+      if (!publicScope) prices.push(priceStatistics.minimum, priceStatistics.maximum);
       const hasValidPrices = summary.valid_price_count > 0;
       const validPriceStatistics = hasValidPrices
         ? prices.every(value => typeof value === 'number' && Number.isFinite(value) && value > 0)
         : prices.every(value => value === null);
       if (!validPriceStatistics) {
         throw new Error('Statistik harga pada respons API ringkasan tidak konsisten.');
+      }
+
+      if (publicScope && summary.suppressed) {
+        ['kpiTotalUnit', 'kpiTotalKos', 'kpiMeanHarga', 'kpiMedianHarga'].forEach(id => {
+          document.getElementById(id).textContent = '—';
+        });
+        setSummaryEmptyState(summary.message);
+        return;
       }
 
       const countText = value => value.toLocaleString('id-ID');

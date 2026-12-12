@@ -32,6 +32,22 @@ Simpan `TOBAKOST_ADMIN_API_KEY` sebagai secret di server. Jangan menyertakannya 
 - **Esthefany (#45, #111, #112, #113).** Tinjau kelompok kecil dan klaim storytelling, pertahankan proteksi residual individual, samakan label metrik dan Model Card, lalu serahkan identitas artefak ke Intan. Gunakan [keputusan #22](klasifikasi-harga-wajar.md) untuk membedakan galat holdout dan kewajaran.
 - **Samuel (#42).** Tautkan bukti izin yang benar-benar tersedia, catat pihak serta kolom yang boleh diakses, dan koordinasikan akses repo serta data dengan pemilik sebelum rilis.
 
+## Pembatasan server yang disiapkan setelah PR #146
+
+- `GET /api/summary` menyediakan satu ringkasan publik tetap untuk kohort survei keseluruhan. Mean dan median dipublikasikan setelah pembulatan Rp25.000. Tarif minimum dan maksimum dikosongkan. Setiap kueri filter publik menerima respons pembatasan yang sama tanpa menjalankan kueri data, sehingga dua hasil filter yang saling tumpang tindih tidak dapat dikurangkan melalui endpoint ini. Permintaan admin dengan key valid tetap dapat memakai filter rinci.
+- EDA publik menggabungkan bin histogram bersebelahan agar tidak ada bin terbit di bawah 10 observasi. Ringkasan kategori dan kecamatan menyembunyikan kelompok kecil beserta kelompok pembanding bila selisih terhadap total masih mengisolasi kurang dari 10 observasi. Ringkasan luas–tarif yang sudah ada mempertahankan sekurang-kurangnya 20 observasi per kelompok. EDA admin mempertahankan detail.
+- Payload storytelling publik menyajikan statistik tetap dari kohort accepted, dengan angka kelompok yang dibulatkan dan kelompok kecil disembunyikan. Narasi riset lengkap berada di jalur admin sampai Esthefany memverifikasi bukti dan cakupan narasi publik. Laporan jarak publik menggunakan statistik yang dibutuhkan grafik dan melepas nilai minimum, maksimum, serta potongan kelompok kecil. Salinan report internal tetap dapat diperiksa dengan key.
+- `/api/data`, `/api/issue44/data` dan `/api/warehouse` hanya menyediakan baris untuk pemanggil berotorisasi. Mengaktifkan flag lama saja tidak membuka akses HTTP. Karena CSV browser dibentuk dari baris itu, baik ekspor browser maupun permintaan HTTP langsung mengikuti batas yang sama. Respons JSON memakai `Cache-Control: no-store` agar cache bersama tidak menyimpan hasil berotorisasi.
+- Aturan ini membatasi pengungkapan melalui aplikasi dan permintaan filter. Pemeriksaan akses file GitHub, perbandingan snapshot lintas waktu, dan izin dataset tetap diperlukan sebelum rilis.
+
+### Bukti pengujian lokal
+
+Suite Python lulus 119 tes dan suite JavaScript lulus 48 tes pada salinan baseline `bd27f64` dengan patch ini. Smoke test HTTP mengonfirmasi bahwa dua kueri filter publik yang tumpang tindih mendapat respons pembatasan yang identik, sedangkan filter admin tetap mengembalikan statistik. API publik mengembalikan nol baris per unit walaupun flag opt-in diaktifkan saat pengujian. Tab 9 tetap memakai 105 holdout. Histogram tarif dan luas yang terbit memiliki sedikitnya 13 dan 17 observasi pada snapshot ini. Laporan jarak admin mempertahankan kelompok satu observasi untuk audit internal. Hasil ini merupakan bukti lokal untuk disandingkan dengan smoke test deployment #58.
+
+### Inventaris akses repository
+
+Pada `origin/develop` `bd27f64`, GitHub masih menyimpan CSV sumber di `data/raw/`, CSV tahap pembersihan `data/staging/survey_clean_v1.csv`, warehouse aktif `data/tobakost_survey_warehouse.db` beserta salinan di `data/backups/`, dan daftar ID `data/split_ids.csv` serta `data/split_ids_ablation.csv`. Notebooks dan artefak laporan yang menyertakan keluaran analisis juga perlu diperiksa sebelum dibagikan. Pisahkan data riset, salinan cadangan dan keluaran per kasus ke penyimpanan privat. Akses collaborator untuk anggota dan dosen mengikuti izin yang disepakati. Keputusan visibility dan penanganan file pada riwayat tetap berada pada pemilik.
+
 ## Checklist deployment untuk Intan (#58)
 
 - [ ] Catat bukti izin, pihak berwenang, daftar kolom ekspor, dan keputusan akses GitHub bersama Samuel.

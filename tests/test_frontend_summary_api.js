@@ -71,6 +71,27 @@ function validSummary(overrides = {}) {
   };
 }
 
+test('fixed public summary accepts withheld extrema and clears KPIs when suppressed', () => {
+  const { context, elements } = createDashboard();
+  context.updateSummaryKpis(validSummary({
+    privacy_mode: 'fixed_public_cohort',
+    price_statistics: { mean: 300000, median: 200000, minimum: null, maximum: null }
+  }));
+  assert.match(elements.get('kpiMeanHarga').textContent, /300/);
+
+  context.updateSummaryKpis(validSummary({
+    privacy_mode: 'fixed_public_cohort',
+    suppressed: true,
+    total_data: 0,
+    total_kos: 0,
+    valid_price_count: 0,
+    price_statistics: { mean: null, median: null, minimum: null, maximum: null },
+    message: 'Ringkasan ini tidak tersedia dalam mode agregat publik.'
+  }));
+  assert.equal(elements.get('kpiTotalUnit').textContent, '—');
+  assert.equal(elements.get('kpiMeanHarga').textContent, '—');
+});
+
 test('Overview has four distinct KPI cards and summary status elements', () => {
   const gridStart = html.indexOf('<div id="overviewKpiGrid"');
   const gridEnd = html.indexOf('<div id="summaryEmptyState"', gridStart);

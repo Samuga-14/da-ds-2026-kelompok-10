@@ -173,78 +173,36 @@ class Tab9HoldoutEvaluationApiTest(unittest.TestCase):
         self.assertEqual(protocol["n_test"], 105)
         self.assertEqual(protocol["selection"], "minimum_mean_training_cv_mae")
 
-    def test_opt_in_public_row_mode_enforces_strict_allowlist_and_salted_ids(self):
-        split_df = pd.read_csv(server.GROUPED_SPLIT_PATH, dtype={"id_kost": str})
-        holdout_ids = set(split_df.loc[split_df["bagian"].eq("test"), "id_kost"])
-        self.assertEqual(len(holdout_ids), 105)
-
-        with sqlite3.connect(server.DB_PATH) as conn:
-            raw_rows = conn.execute(
-                "SELECT id_kost, nama_kost FROM fact_sewa_kos WHERE accepted_for_analysis = 1"
-            ).fetchall()
-        raw_names = {name for _, name in raw_rows if name and len(str(name).strip()) >= 4}
-
+    def test_legacy_opt_in_does_not_authorize_rows_over_http(self):
         with mock.patch.object(server, "ALLOW_PUBLIC_ROW_DATA", True):
             status_data, data_payload = self._get_json("/api/data")
             status_i44, i44_payload = self._get_json("/api/issue44/data")
             status_wh, wh_payload = self._get_json("/api/warehouse?table=fact_sewa_kos")
+            _, capabilities = self._get_json("/api/capabilities")
+
         self.assertEqual((status_data, status_i44, status_wh), (200, 200, 200))
-        self.assertEqual(data_payload["privacy_mode"], "public_redacted")
-        self.assertFalse(data_payload["row_access_restricted"])
+        self.assertTrue(data_payload["row_access_restricted"])
+        self.assertEqual(data_payload["records"], [])
+        self.assertEqual(i44_payload["records"], [])
+        self.assertEqual(wh_payload["rows"], [])
+        self.assertTrue(all(not table["rows"] for table in data_payload["star_schema"].values()))
+        self.assertFalse(capabilities["permissions"]["row_data_access"])
 
-        data_ids = {r["id_kost"] for r in data_payload["records"]}
-        i44_ids = {r["id_kost"] for r in i44_payload["records"]}
-        wh_ids = {r["id_kost"] for r in wh_payload["rows"]}
-        star_ids = {
-            r["id_kost"]
-            for r in data_payload["star_schema"]["fact_sewa_kos"]["rows"]
-        }
-        self.assertTrue(data_ids.isdisjoint(holdout_ids))
-        self.assertTrue(i44_ids.isdisjoint(holdout_ids))
-        self.assertTrue(wh_ids.isdisjoint(holdout_ids))
-        self.assertTrue(star_ids.isdisjoint(holdout_ids))
-        self.assertEqual(len(data_ids), 557)
-        self.assertEqual(data_ids, i44_ids)
-
-        forbidden_linking = (
-            "pred_gb",
-            "pred_ols",
-            "pred_ridge",
-            "selisih_rp",
-            "abs_error",
-            "source_url",
-            "latitude",
-            "longitude",
-            "id_lokasi",
-            "id_spesifikasi",
-            "id_aturan",
-            "id_kontrak",
-            "harga_sewa",
-            "biaya_tambahan_rp",
-            "nama_tempat_krusial",
-            "tujuan_utama",
-            "model_ready",
-            "price_anomaly_iqr",
-            "duplicate_logis",
-            "exact_duplicate",
-        )
-        for record in data_payload["records"]:
-            self.assertNotIn(record["nama_kost"], raw_names)
-            self.assertTrue(set(record).issubset(server._PUBLIC_ANALYTICS_RECORD_COLUMNS))
-            for forbidden_col in forbidden_linking:
-                self.assertNotIn(forbidden_col, record)
-            self.assertEqual(record["pred_rf"] % 5000, 0)
-        for record in i44_payload["records"]:
-            self.assertNotIn(record["nama_kost"], raw_names)
-            self.assertTrue(set(record).issubset(server._PUBLIC_ISSUE44_RECORD_COLUMNS))
-            for forbidden_col in forbidden_linking:
-                self.assertNotIn(forbidden_col, record)
-        self.assertTrue(
-            set(wh_payload["columns"]).isdisjoint(server._PUBLIC_WAREHOUSE_STRIPPED_COLUMNS)
-        )
-        for row in wh_payload["rows"]:
-            self.assertNotIn(row["nama_kost"], raw_names)
-            self.assertTrue(set(row).isdisjoint(server._PUBLIC_WAREHOUSE_STRIPPED_COLUMNS))
+    def test_public_eda_and_storytelling_exclude_small_groups(self):
+        _, payload = self._get_json("/api/data")
+        _, story = self._get_json("/api/storytelling")
+        self.assertEqual(payload["storytelling"], story)
+        eda = payload["survey_eda"]
+        for key in ("price_histogram", "area_histogram"):
+            histogram = eda[key]
+            self.assertEqual(len(histogram["edges"]), len(histogram["counts"]) + 1)
+            self.assertEqual(sum(histogram["counts"]), 557)
+            self.assertTrue(all(n >= 10 for n in histogram["counts"]))
+        for key in ("kecamatan", "kategori_penghuni"):
+            self.assertTrue(all(row["count"] >= 10 for row in eda[key]))
+        self.assertTrue(story["district_summary"])
+        self.assertTrue(all(row["count"] >= 10 for row in story["district_summary"]))
+        self.assertEqual(story["key_findings"], [])
 
     def test_individual_holdout_and_unredacted_audit_endpoints_require_admin_permission(self):
         with mock.patch.object(server, "ADMIN_API_KEY", ""):

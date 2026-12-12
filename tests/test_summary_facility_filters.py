@@ -413,9 +413,11 @@ class SummaryFacilityFilterTests(unittest.TestCase):
 
     def test_get_summary_endpoint_returns_filtered_response_contract(self):
         with mock.patch.object(server, "connection", self._connection), \
-                mock.patch.object(analytics_service, "connection", self._connection):
+                mock.patch.object(analytics_service, "connection", self._connection), \
+                mock.patch.object(server, "ADMIN_API_KEY", "test-admin"):
             handler = server.PaketARequestHandler.__new__(server.PaketARequestHandler)
             handler.path = "/api/summary?kecamatan=Balige"
+            handler.headers = {"X-API-Key": "test-admin"}
             responses = []
             handler._send_json = lambda payload, status=200: responses.append((payload, status))
             handler._send_api_exception = lambda error: self.fail(f"summary endpoint failed: {error}")
@@ -434,6 +436,46 @@ class SummaryFacilityFilterTests(unittest.TestCase):
             "minimum": 700000,
             "maximum": 700000,
         })
+
+    def test_public_summary_never_queries_overlapping_filter_sets(self):
+        cohort = {
+            "total_data": 52,
+            "total_kos": 52,
+            "valid_price_count": 52,
+            "price_statistics": {
+                "mean": 650_512,
+                "median": 601_234,
+                "minimum": 125_001,
+                "maximum": 897_621,
+            },
+        }
+        responses = []
+        handler = server.PaketARequestHandler.__new__(server.PaketARequestHandler)
+        handler.headers = {"X-API-Key": "invalid"}
+        handler._send_json = lambda payload: responses.append(payload)
+        with mock.patch.object(server, "ADMIN_API_KEY", "test-admin"), \
+                mock.patch.object(server, "get_price_summary", return_value=cohort) as read, \
+                mock.patch.object(server, "_read_summary_filters") as parse:
+            handler.path = "/api/summary"
+            handler.do_GET()
+            for query in ("harga_min=100000", "harga_min=100001",
+                          "kecamatan=Balige&harga_min=100000", "kecamatan=unknown"):
+                handler.path = "/api/summary?" + query
+                handler.do_GET()
+            read.assert_called_once_with()
+            parse.assert_not_called()
+        self.assertEqual(responses[0]["price_statistics"], {
+            "mean": 650_000, "median": 600_000, "minimum": None, "maximum": None,
+        })
+        self.assertTrue(all(response == responses[1] for response in responses[1:]))
+        self.assertTrue(responses[1]["suppressed"])
+        self.assertEqual(responses[1]["total_data"], 0)
+
+    def test_small_public_snapshot_uses_same_suppressed_response(self):
+        with mock.patch.object(server, "get_price_summary", return_value={
+            "total_kos": 9, "valid_price_count": 9,
+        }):
+            self.assertEqual(server._public_price_summary(""), server._public_price_summary("harga_min=1"))
 
     def test_unknown_facility_filter_fails_closed(self):
         with mock.patch.object(analytics_service, "connection", self._connection):
