@@ -88,6 +88,35 @@ class Tab9HoldoutEvaluationApiTest(unittest.TestCase):
         for sample_name in list(raw_names)[:25]:
             self.assertNotIn(sample_name, combined_public)
 
+        # Verify survey_eda exposes only binned/distribution aggregates (zero 557-unit arrays).
+        survey_eda = payload["survey_eda"]
+        self.assertEqual(survey_eda["privacy_mode"], "aggregate_public")
+        self.assertNotIn("area_scatter", survey_eda)
+        self.assertNotIn("prices", survey_eda["outlier"])
+        self.assertEqual(len(survey_eda["area_price_bins"]), 12)
+        self.assertEqual(sum(b["n"] for b in survey_eda["area_price_bins"]), 557)
+        for item in survey_eda["area_price_bins"]:
+            self.assertGreaterEqual(item["n"], 20)
+            self.assertEqual(item["price_mean_rp"] % 5000, 0)
+        for rp_key in ("q1_rp", "median_rp", "q3_rp", "lower_fence_rp", "upper_fence_rp"):
+            self.assertEqual(survey_eda["outlier"][rp_key] % 5000, 0)
+
+        # Recursive guard: no array anywhere in default public /api/data may carry per-unit lengths (>= 100).
+        def assert_no_unit_arrays(node, path="root"):
+            if isinstance(node, dict):
+                for key, val in node.items():
+                    assert_no_unit_arrays(val, f"{path}.{key}")
+            elif isinstance(node, list):
+                self.assertLess(
+                    len(node),
+                    100,
+                    f"Per-unit list leaked in public payload at {path} (len={len(node)})",
+                )
+                for idx, val in enumerate(node):
+                    assert_no_unit_arrays(val, f"{path}[{idx}]")
+
+        assert_no_unit_arrays(payload)
+
         # Verify coarsened aggregate-only holdout evaluation remains available publicly.
         self.assertIsNone(payload["evaluation_error"])
         evaluation = payload["evaluation"]
@@ -253,6 +282,9 @@ class Tab9HoldoutEvaluationApiTest(unittest.TestCase):
             self.assertEqual(data_admin["privacy_mode"], "authorized_admin")
             self.assertFalse(data_admin["row_access_restricted"])
             self.assertEqual(len(data_admin["records"]), 557)
+            self.assertEqual(data_admin["survey_eda"]["privacy_mode"], "authorized_admin")
+            self.assertEqual(len(data_admin["survey_eda"]["area_scatter"]), 557)
+            self.assertEqual(len(data_admin["survey_eda"]["outlier"]["prices"]), 557)
 
             status_wh, wh_admin = self._get_json(
                 "/api/warehouse?table=fact_sewa_kos", headers=admin_headers

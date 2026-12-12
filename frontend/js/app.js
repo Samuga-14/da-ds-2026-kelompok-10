@@ -1705,7 +1705,12 @@
         }), PLOTLY_CONFIG);
       }
 
-      if (!rows.length) {
+      const usePublicAggregateEda = !rows.length &&
+        Boolean(APP_PAYLOAD && APP_PAYLOAD.row_access_restricted) &&
+        Array.isArray(surveyPayload.area_price_bins) &&
+        surveyPayload.area_price_bins.length > 0;
+
+      if (!rows.length && !usePublicAggregateEda) {
         const message = 'Tidak ada data yang memenuhi filter global saat ini.';
         ['plotPriceDistribution', 'plotCategoryPrice', 'plotFurnitur'].forEach(id => {
           renderEdaEmptyChart(id, message);
@@ -1715,7 +1720,21 @@
         });
         return;
       }
-      const survey = buildFilteredSurveyEda(rows);
+      const survey = rows.length ? buildFilteredSurveyEda(rows) : {
+        price_histogram: surveyPayload.price_histogram || { counts: [], edges: [], median: 0 },
+        kategori_penghuni: surveyPayload.kategori_penghuni || [],
+        area_scatter: (surveyPayload.area_price_bins || []).map(b => ({
+          area: Number(b.area_mean_m2),
+          price: Number(b.price_mean_rp),
+          label: b.bin_label,
+          n: b.n
+        })),
+        facility_groups: surveyPayload.facility_groups || {
+          AC: { 'Ada AC': { median: null, count: 0 }, 'Tidak ada AC': { median: null, count: 0 } },
+          'Wi-Fi': { 'Ada Wi-Fi': { median: null, count: 0 }, 'Tanpa Wi-Fi': { median: null, count: 0 } },
+          'Kamar mandi': { 'KM dalam': { median: null, count: 0 }, 'KM luar/lainnya': { median: null, count: 0 } }
+        }
+      };
 
       const priceHist = survey.price_histogram;
       if (priceHist.counts.length) {
@@ -1758,12 +1777,27 @@
       const validPricesForBox = rows
         .map(r => positiveFiniteNumber(r.harga_bulanan_norm))
         .filter(price => price !== null);
+      const aggOutlier = usePublicAggregateEda && surveyPayload.outlier &&
+        Number.isFinite(Number(surveyPayload.outlier.median_rp))
+        ? surveyPayload.outlier
+        : null;
       if (setPlotEmptyState(
         'plotPriceOutlierBox',
         'plotPriceOutlierBoxEmpty',
-        validPricesForBox.length ? '' : 'Tidak ada tarif valid untuk menampilkan boxplot outlier.'
+        (validPricesForBox.length || aggOutlier) ? '' : 'Tidak ada tarif valid untuk menampilkan boxplot outlier.'
       )) {
-        Plotly.react('plotPriceOutlierBox', [{
+        const boxTrace = aggOutlier ? {
+          q1: [Number(aggOutlier.q1_rp)],
+          median: [Number(aggOutlier.median_rp)],
+          q3: [Number(aggOutlier.q3_rp)],
+          lowerfence: [Number(aggOutlier.lower_fence_rp)],
+          upperfence: [Number(aggOutlier.upper_fence_rp)],
+          x: ['Agregat Survei'],
+          type: 'box',
+          name: `Ringkasan IQR Survei (n=${aggOutlier.n_total})`,
+          marker: { color: '#f59e0b' },
+          line: { color: '#2563eb' }
+        } : {
           y: validPricesForBox,
           type: 'box',
           name: `Tarif Bulanan (n=${validPricesForBox.length})`,
@@ -1771,7 +1805,8 @@
           marker: { color: '#f59e0b', outliercolor: '#ef4444', size: 6 },
           line: { color: '#2563eb' },
           hovertemplate: 'Tarif: Rp %{y:,.0f}/bln<extra></extra>'
-        }], baseDarkLayout({
+        };
+        Plotly.react('plotPriceOutlierBox', [boxTrace], baseDarkLayout({
           margin: { t: 20, r: 20, b: 50, l: 80 },
           yaxis: { title: 'Tarif Bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' }
         }), PLOTLY_CONFIG);
@@ -1810,11 +1845,16 @@
       areaPriceTraces.push({
         x: areaScatter.map(item => item.area),
         y: areaScatter.map(item => item.price),
+        text: usePublicAggregateEda ? areaScatter.map(item => item.label || '') : undefined,
         type: 'scatter',
         mode: 'markers',
-        name: `Unit kos (n = ${areaScatter.length})`,
-        marker: { color: '#f59e0b', size: 7, opacity: 0.65 },
-        hovertemplate: 'Luas: %{x:.1f} m²<br>Tarif: Rp %{y:,.0f}/bulan<extra></extra>'
+        name: usePublicAggregateEda
+          ? `Kelompok luas (${areaScatter.length} kelompok agregat)`
+          : `Unit kos (n = ${areaScatter.length})`,
+        marker: { color: '#f59e0b', size: usePublicAggregateEda ? 9 : 7, opacity: 0.75 },
+        hovertemplate: usePublicAggregateEda
+          ? '<b>%{text}</b><br>Rata-rata luas: %{x:.1f} m²<br>Rata-rata tarif: Rp %{y:,.0f}/bulan<extra></extra>'
+          : 'Luas: %{x:.1f} m²<br>Tarif: Rp %{y:,.0f}/bulan<extra></extra>'
       });
       Plotly.react('plotFurnitur', areaPriceTraces, baseDarkLayout({
         xaxis: { title: 'Luas kamar (m²)' },

@@ -24,6 +24,14 @@ function createTab9Context() {
       elements.set(key, {
         textContent: '',
         innerHTML: '',
+        style: {},
+        children: [],
+        replaceChildren(...nodes) {
+          this.children = nodes;
+        },
+        append(...nodes) {
+          this.children.push(...nodes);
+        },
         classList: {
           add(name) {
             classes.add(name);
@@ -33,6 +41,16 @@ function createTab9Context() {
           },
           contains(name) {
             return classes.has(name);
+          },
+          toggle(name, force) {
+            if (force === undefined) {
+              if (classes.has(name)) classes.delete(name);
+              else classes.add(name);
+            } else if (force) {
+              classes.add(name);
+            } else {
+              classes.delete(name);
+            }
           }
         }
       });
@@ -46,6 +64,9 @@ function createTab9Context() {
     },
     querySelector(selector) {
       return ensureElement(selector);
+    },
+    createElement(tag) {
+      return ensureElement(Symbol(tag));
     }
   };
 
@@ -379,4 +400,64 @@ test('renderTab9 renders aggregate charts cleanly when public row_access_restric
   const residualCall = plotCalls.find(c => c.id === 'plotResidualHoldout');
   assert.equal(scatterCall.data[0].x.length, 10);
   assert.equal(residualCall.data[0].x.length, 10);
+});
+
+test('renderTab3 renders public aggregate distributions and area-price groups when row_access_restricted is true', () => {
+  const { context, plotCalls } = createTab9Context();
+  context.testPayload = {
+    privacy_mode: 'public_aggregate_only',
+    row_access_restricted: true,
+    total_records: 557,
+    records: [],
+    survey_eda: {
+      privacy_mode: 'aggregate_public',
+      quality: {
+        raw_rows: 569,
+        accepted_rows: 557,
+        model_ready: 523,
+        outliers: 27,
+        logical_duplicates: 0
+      },
+      price_histogram: {
+        counts: [50, 200, 207, 100],
+        edges: [200000, 500000, 800000, 1100000, 1400000],
+        median: 675000
+      },
+      kategori_penghuni: [
+        { label: 'Putri', median: 650000, count: 220 },
+        { label: 'Campur', median: 700000, count: 337 }
+      ],
+      area_price_bins: [
+        { bin_index: 1, bin_label: 'Kelompok Luas 1 (n=279)', n: 279, area_mean_m2: 9.5, price_mean_rp: 560000 },
+        { bin_index: 2, bin_label: 'Kelompok Luas 2 (n=278)', n: 278, area_mean_m2: 14.5, price_mean_rp: 785000 }
+      ],
+      facility_groups: {
+        AC: { 'Ada AC': { median: 950000, count: 60 }, 'Tidak ada AC': { median: 650000, count: 497 } },
+        'Wi-Fi': { 'Ada Wi-Fi': { median: 750000, count: 340 }, 'Tanpa Wi-Fi': { median: 550000, count: 217 } },
+        'Kamar mandi': { 'KM dalam': { median: 700000, count: 410 }, 'KM luar/lainnya': { median: 500000, count: 147 } }
+      },
+      outlier: {
+        n_total: 557,
+        outlier_count: 27,
+        q1_rp: 550000,
+        median_rp: 675000,
+        q3_rp: 800000,
+        lower_fence_rp: 175000,
+        upper_fence_rp: 1175000
+      }
+    }
+  };
+
+  vm.runInContext('APP_PAYLOAD = testPayload; ALL_RECORDS = []; FILTERED_RECORDS = [];', context);
+  context.renderTab3();
+
+  const furniturCall = plotCalls.find(c => c.id === 'plotFurnitur');
+  assert.ok(furniturCall, 'plotFurnitur must render grouped area-price bins');
+  assert.equal(furniturCall.data.length, 2);
+  assert.deepEqual(Array.from(furniturCall.data[1].x), [9.5, 14.5]);
+  assert.deepEqual(Array.from(furniturCall.data[1].y), [560000, 785000]);
+
+  const boxCall = plotCalls.find(c => c.id === 'plotPriceOutlierBox');
+  assert.ok(boxCall, 'plotPriceOutlierBox must render precomputed IQR summary box');
+  assert.deepEqual(Array.from(boxCall.data[0].median), [675000]);
 });

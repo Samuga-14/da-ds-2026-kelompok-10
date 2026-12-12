@@ -451,7 +451,7 @@ def _read_survey_staging_csv(path):
     return pd.read_csv(path, sep=None, engine="python")
 
 
-def _build_survey_eda_payload():
+def _build_survey_eda_payload(*, include_private=False):
     base_dir = Path(BASE_DIR)
     staging_path = base_dir / "data" / "staging" / "survey_clean_v1.csv"
     if not staging_path.exists():
@@ -470,28 +470,67 @@ def _build_survey_eda_payload():
             .reset_index()
             .sort_values("median")
         )
-        return [
-            {"label": str(row[column]), "median": float(row["median"]), "count": int(row["count"])}
-            for _, row in result.iterrows()
-        ]
+        items = []
+        for _, row in result.iterrows():
+            cnt = int(row["count"])
+            if not include_private and cnt < 5:
+                continue
+            med = float(row["median"])
+            items.append(
+                {
+                    "label": str(row[column]),
+                    "median": med if include_private else float(_coarsen_public_rp(med)),
+                    "count": cnt,
+                }
+            )
+        return items
 
-    hist_prices = np.histogram(prices, bins=12)
-    hist_areas = np.histogram(areas, bins=12)
+    price_min = math.floor(float(prices.min()) / 50000.0) * 50000.0 if len(prices) else 0.0
+    price_max = math.ceil(float(prices.max()) / 50000.0) * 50000.0 if len(prices) else 1000000.0
+    if price_max <= price_min:
+        price_max = price_min + 50000.0
+    area_min = math.floor(float(areas.min()) / 2.0) * 2.0 if len(areas) else 0.0
+    area_max = math.ceil(float(areas.max()) / 2.0) * 2.0 if len(areas) else 36.0
+    if area_max <= area_min:
+        area_max = area_min + 2.0
+
+    hist_prices = (
+        np.histogram(prices, bins=12)
+        if include_private
+        else np.histogram(prices, bins=12, range=(price_min, price_max))
+    )
+    hist_areas = (
+        np.histogram(areas, bins=12)
+        if include_private
+        else np.histogram(areas, bins=12, range=(area_min, area_max))
+    )
+
+    def _facility_stat(mask):
+        subset = pd.to_numeric(
+            analysis.loc[mask, "harga_bulanan_norm"], errors="coerce"
+        ).dropna()
+        if subset.empty:
+            return {"median": None, "count": 0}
+        med = float(subset.median())
+        return {
+            "median": med if include_private else float(_coarsen_public_rp(med)),
+            "count": int(len(subset)),
+        }
 
     wifi_labels = analysis["wifi"].fillna("").astype(str).str.lower().str.contains("ada|tersedia")
     bathroom_labels = analysis["tipe_kamar_mandi"].fillna("").astype(str).str.lower().str.contains("dalam")
     facility_groups = {
         "AC": {
-            "Ada AC": float(pd.to_numeric(analysis.loc[analysis["ac"].eq(1), "harga_bulanan_norm"], errors="coerce").median()) if (analysis["ac"].eq(1)).any() else None,
-            "Tidak ada AC": float(pd.to_numeric(analysis.loc[analysis["ac"].eq(0), "harga_bulanan_norm"], errors="coerce").median()) if (analysis["ac"].eq(0)).any() else None,
+            "Ada AC": _facility_stat(analysis["ac"].eq(1)),
+            "Tidak ada AC": _facility_stat(analysis["ac"].eq(0)),
         },
         "Wi-Fi": {
-            "Ada Wi-Fi": float(pd.to_numeric(analysis.loc[wifi_labels, "harga_bulanan_norm"], errors="coerce").median()) if wifi_labels.any() else None,
-            "Tanpa Wi-Fi": float(pd.to_numeric(analysis.loc[~wifi_labels, "harga_bulanan_norm"], errors="coerce").median()) if (~wifi_labels).any() else None,
+            "Ada Wi-Fi": _facility_stat(wifi_labels),
+            "Tanpa Wi-Fi": _facility_stat(~wifi_labels),
         },
         "Kamar mandi": {
-            "KM dalam": float(pd.to_numeric(analysis.loc[bathroom_labels, "harga_bulanan_norm"], errors="coerce").median()) if bathroom_labels.any() else None,
-            "KM luar/lainnya": float(pd.to_numeric(analysis.loc[~bathroom_labels, "harga_bulanan_norm"], errors="coerce").median()) if (~bathroom_labels).any() else None,
+            "KM dalam": _facility_stat(bathroom_labels),
+            "KM luar/lainnya": _facility_stat(~bathroom_labels),
         },
     }
 
@@ -510,6 +549,7 @@ def _build_survey_eda_payload():
     iqr = q3 - q1
     lower = q1 - 1.5 * iqr
     upper = q3 + 1.5 * iqr
+    outlier_count = int(((prices < lower) | (prices > upper)).sum())
     missing = df.isna().sum().sort_values(ascending=False)
     missing = missing.drop(
         labels=[column for column in ["rejection_reason"] if column in missing.index],
@@ -526,35 +566,91 @@ def _build_survey_eda_payload():
         "missing": [{"column": str(column), "count": int(count)} for column, count in missing.items() if count > 0],
     }
 
-    return {
+    pair_df = pd.DataFrame(
+        {
+            "luas_kamar_m2": pd.to_numeric(analysis["luas_kamar_m2"], errors="coerce"),
+            "harga_bulanan_norm": pd.to_numeric(
+                analysis["harga_bulanan_norm"], errors="coerce"
+            ),
+        }
+    ).dropna()
+    pair_df = pair_df.sort_values(
+        ["luas_kamar_m2", "harga_bulanan_norm"], kind="mergesort"
+    ).reset_index(drop=True)
+    n_pairs = len(pair_df)
+    min_eda_bin = 20
+    n_bins = max(1, min(12, n_pairs // min(min_eda_bin, max(1, n_pairs))))
+    area_price_bins = []
+    for idx, indices in enumerate(np.array_split(np.arange(n_pairs), n_bins), start=1):
+        if len(indices) == 0:
+            continue
+        chunk = pair_df.iloc[indices]
+        area_price_bins.append(
+            {
+                "bin_index": idx,
+                "bin_label": f"Kelompok Luas {idx} (n={len(chunk)})",
+                "n": int(len(chunk)),
+                "area_mean_m2": round(
+                    round(float(chunk["luas_kamar_m2"].mean()) * 2.0) / 2.0, 1
+                ),
+                "price_mean_rp": float(
+                    _coarsen_public_rp(chunk["harga_bulanan_norm"].mean())
+                ),
+            }
+        )
+
+    outlier_payload = {
+        "n_total": int(len(prices)),
+        "outlier_count": outlier_count,
+        "q1_rp": q1 if include_private else float(_coarsen_public_rp(q1)),
+        "median_rp": float(prices.median())
+        if include_private
+        else float(_coarsen_public_rp(prices.median())),
+        "q3_rp": q3 if include_private else float(_coarsen_public_rp(q3)),
+        "lower_fence_rp": lower
+        if include_private
+        else float(max(0, _coarsen_public_rp(lower))),
+        "upper_fence_rp": upper if include_private else float(_coarsen_public_rp(upper)),
+        "coarsen_rp_step": 5000,
+    }
+    if include_private:
+        outlier_payload["prices"] = prices.tolist()
+        outlier_payload["lower"] = lower
+        outlier_payload["upper"] = upper
+
+    payload = {
+        "privacy_mode": "authorized_admin" if include_private else "aggregate_public",
         "quality": quality,
         "price_histogram": {
             "counts": hist_prices[0].tolist(),
             "edges": hist_prices[1].tolist(),
-            "median": float(prices.median()),
+            "median": float(prices.median())
+            if include_private
+            else float(_coarsen_public_rp(prices.median())),
         },
         "area_histogram": {
             "counts": hist_areas[0].tolist(),
             "edges": hist_areas[1].tolist(),
-            "median": float(areas.median()),
+            "median": float(areas.median())
+            if include_private
+            else round(round(float(areas.median()) * 2.0) / 2.0, 1),
         },
         "kecamatan": median_rows("kecamatan"),
         "kategori_penghuni": median_rows("kategori_penghuni"),
-        "area_scatter": [
-            {"area": float(row["luas_kamar_m2"]), "price": float(row["harga_bulanan_norm"])}
-            for _, row in analysis[[ "luas_kamar_m2", "harga_bulanan_norm"]].dropna().iterrows()
-        ],
+        "area_price_bins": area_price_bins,
         "facility_groups": facility_groups,
         "distance_corr": [
             {"label": column.replace("jarak_", "").replace("_m", "").replace("_", " ").title(), "correlation": corr}
             for column, corr in sorted(distance_corr.items(), key=lambda item: item[1])
         ],
-        "outlier": {
-            "prices": prices.tolist(),
-            "lower": lower,
-            "upper": upper,
-        },
+        "outlier": outlier_payload,
     }
+    if include_private:
+        payload["area_scatter"] = [
+            {"area": float(row["luas_kamar_m2"]), "price": float(row["harga_bulanan_norm"])}
+            for _, row in pair_df.iterrows()
+        ]
+    return payload
 def _read_summary_filters(query):
     """Read and validate the supported /api/summary query parameters."""
     with connection() as conn:
@@ -775,7 +871,7 @@ def get_full_analytics_payload(*, include_private=False, allow_public_rows=None)
 
     # Feature importance dari Random Forest & Gradient Boosting
     rf_model = all_models["Random Forest Regressor (Tuned)"]
-    survey_eda = _build_survey_eda_payload()
+    survey_eda = _build_survey_eda_payload(include_private=include_private)
     storytelling = get_storytelling_insights(df)
     if include_private:
         records = df.to_dict(orient="records")
