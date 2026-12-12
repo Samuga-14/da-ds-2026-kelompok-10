@@ -616,12 +616,13 @@ def get_storytelling_insights(df: pd.DataFrame) -> dict:
         if "status_kewajaran" in df.columns
         else {}
     )
-    narrative = build_public_storytelling_narrative(n_obs)
+    narrative = build_public_storytelling_narrative(df)
     agg_evidence = build_storytelling_evidence(df)
 
     return {
         "status": "ok",
         "narrative_status": "finalized_with_diagnostics_15_26_43_47_34_20",
+        "snapshot_sha256": narrative.get("snapshot_sha256"),
         "headline": (
             f"Ringkasan Tarif Kos Kabupaten Toba ({n_obs} Observasi Accepted): "
             f"Median Bulanan Rp{median_all:,.0f}"
