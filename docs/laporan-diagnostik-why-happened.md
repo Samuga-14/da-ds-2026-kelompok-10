@@ -5,7 +5,7 @@
 - Paket analisis & tes ruang/lantai/keamanan/parkir/aksesibilitas/penggabungan (`#43`, `#47`, `#34`, `#20`): `@intansrg30` (`reports/finalisasi_diagnostik_intan.py`, `reports/assemble_diagnostics_intan.py`)
 - Eksekusi integrasi terpadu, verifikasi privasi `#42`, dan penyelarasan Storytelling `#45`: `@esthefanysipahutar`
 
-> **Kebijakan Privasi (`#42`):** Versi publik ini hanya menyajikan statistik agregat untuk kelompok dengan **`n >= 10` observasi** dan seluruh angka Rupiah dibulatkan ke **Rp5.000**. Kelompok kecil (`n < 10`, seperti Lantai 3–4 dan luas `>24–36 m²`), scatter individual, serta tabel eksak disimpan terpisah pada folder internal di luar repository (`../TobaKost-private/diagnostic-final-01`).
+> **Kebijakan Privasi (`#42`):** Versi publik ini hanya menyajikan statistik agregat untuk kelompok dengan **`n >= 10` observasi** beserta **perlindungan komplemen** (seluruh kategori kecil digabung ke kelas tetangga agar tidak ada komplemen `< 10` yang dapat dihitung dari total `n = 557`), dan seluruh angka Rupiah dibulatkan ke **Rp5.000**. Rincian eksak, kelompok kecil terpisah, dan scatter individual disimpan pada folder internal di luar repository (`../TobaKost-private/diagnostic-final-01`).
 
 ---
 
@@ -28,17 +28,18 @@ Seluruh analisis `#15`, `#26`, `#43`, `#47`, `#34`, dan `#20` dijalankan pada sn
 Seluruh uji statistik bersifat **eksploratif (asosiasi deskriptif, bukan sebab-akibat)** dengan koreksi *Benjamini-Hochberg* (`q_BH`).
 
 ### 2.1 Jumlah Lantai vs Tarif (`#43`)
-- Lantai 1 (`n = 389`): median bulat **Rp625.000/bulan**; Lantai 2 (`n = 166`): median bulat **Rp750.000/bulan**.
-- Kelompok Lantai 3 dan Lantai 4 disembunyikan dari publik karena `n < 10`.
-- **Bukti statistik:** Kruskal-Wallis `H = 60,0`, `p = 9,51e-15`, `q_BH = 1,90e-14` (`n = 555`).
+- Untuk melindungi komplemen kelompok kecil (`#42`), lantai 2 ke atas digabung menjadi satu kelas publik sehingga total terpublikasi genap `n = 557` tanpa komplemen `< 10`:
+  - `Lantai 1` (`n = 389`): median bulat **Rp625.000/bulan**
+  - `Lantai >= 2` (`n = 168`): median bulat **Rp750.000/bulan**
+- **Bukti statistik:** Uji Mann-Whitney U (`Lantai 1` vs `Lantai >= 2`) menunjukkan `U = 19.279,5`, `p = 1,46e-14` (`n = 557`), konsisten dengan analisis Kruskal-Wallis internal.
 
 ### 2.2 Luas Kamar vs Tarif (`#43`)
 - **Bukti statistik:** Korelasi positif kuat antara luas kamar (m²) dan tarif — Spearman `rho = 0,5940` (`p = 2,08e-54`, `n = 557`), Pearson `r = 0,4924` (`p = 2,37e-35`).
-- Kelompok publik (`n >= 10`, bulat Rp5.000; kelompok `>24–36 m²` disembunyikan karena `n < 10`):
+- Kelompok publik terlindungi komplemen (`n >= 10`, bulat Rp5.000, ekor atas digabung menjadi `>16 m²` agar jumlah total genap `n = 557` tanpa komplemen `< 10`):
   - `<=8 m²` (`n = 67`): median **Rp475.000**
   - `>8–12 m²` (`n = 320`): median **Rp625.000**
   - `>12–16 m²` (`n = 145`): median **Rp825.000**
-  - `>16–24 m²` (`n = 19`): median **Rp960.000**
+  - `>16 m²` (`n = 25`): median **Rp875.000**
 - Visual pendukung: [`01_lantai_dan_luas_agregat.png`](../reports/figures/why-happened/public/01_lantai_dan_luas_agregat.png).
 
 ### 2.3 Kelengkapan & Jenis Fasilitas vs Tarif (`#26`)
@@ -55,6 +56,7 @@ Seluruh uji statistik bersifat **eksploratif (asosiasi deskriptif, bukan sebab-a
 - **Keamanan (`H = 180,9`, `q_BH = 1,13e-38`, `n = 557`):** Tidak Ada (`n = 249`, median **Rp575.000**) → CCTV (`n = 163`, **Rp665.000**) → Penjaga/Satpam (`n = 77`, **Rp775.000**) → Penjaga & CCTV (`n = 68`, **Rp850.000**).
 - **Lahan parkir (`H = 128,4`, `q_BH = 1,30e-28`, `n = 557`):** Tidak Ada (`n = 72`, median **Rp500.000**) → Motor Saja (`n = 133`, **Rp600.000**) → Mobil & Motor (`n = 352`, **Rp725.000**).
 - **Aturan jam malam (`n = 557`):** Ada Batas Jam Malam (`n = 206`, median **Rp625.000**) vs Bebas 24 Jam (`n = 351`, median **Rp700.000**).
+- **Catatan koreksi berganda (Holm vs BH):** Laporan terpisah `@intansrg30` pada [`laporan-keamanan-parkir-akses-24-jam.md`](laporan-keamanan-parkir-akses-24-jam.md) menerapkan **koreksi Holm-Bonferroni** (mengendalikan *family-wise error rate* / FWER pada uji berpasangan keamanan & 5 uji biner `#47`), sedangkan laporan konsolidasi ini memakai **koreksi Benjamini-Hochberg (`q_BH`)** (mengendalikan *false discovery rate* / FDR lintas seluruh domain `#34/#20`). Kedua koreksi menghasilkan kesimpulan konsisten (`p_Holm < 0,001` dan `q_BH < 0,001`).
 - Visual pendukung: [`03_keamanan_parkir_jam_malam_agregat.png`](../reports/figures/why-happened/public/03_keamanan_parkir_jam_malam_agregat.png).
 
 ### 2.5 Aksesibilitas Jarak & Zona Lokasi vs Tarif (`#43`, `#30`)

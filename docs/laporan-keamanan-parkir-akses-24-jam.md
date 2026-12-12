@@ -1,8 +1,11 @@
 ﻿# Analisis Hubungan Keamanan, Parkir, dan Akses 24 Jam terhadap Tarif Kos
 
+**Kontributor Analisis (`#47`, PR `#156`):** `@intansrg30`  
+**Penyelarasan Kebijakan Privasi `#42` & Konsistensi Koreksi Berganda:** `@esthefanysipahutar`  
 
+Issue `#47` — analisis eksploratif; perbedaan tarif tidak membuktikan hubungan sebab-akibat.
 
-Issue #47 — analisis eksploratif; perbedaan tarif tidak membuktikan hubungan sebab-akibat.
+> **Kebijakan Privasi (`#42`):** Seluruh angka tarif publik (rata-rata dan median) pada tabel di bawah ini dibulatkan ke kelipatan **Rp5.000** dengan ukuran setiap kelompok `n >= 10` (tanpa komplemen `< 10` pada total `n = 557`). Angka eksak sebelum pembulatan disimpan hanya pada artefak internal non-publik.
 
 
 
@@ -26,7 +29,9 @@ Issue #47 — analisis eksploratif; perbedaan tarif tidak membuktikan hubungan s
 
 
 
-Analisis dilakukan dengan membandingkan median dan rata-rata tarif pada setiap kelompok. Uji Kruskal-Wallis digunakan untuk membandingkan distribusi tarif pada lebih dari dua kelompok keamanan. Uji Mann-Whitney U digunakan untuk membandingkan dua kelompok dan pengujian berpasangan antarkategori keamanan. Koreksi Holm digunakan untuk mengendalikan risiko kesalahan akibat pengujian berganda.
+Analisis dilakukan dengan membandingkan median dan rata-rata tarif (dibulatkan ke Rp5.000 untuk publikasi sesuai `#42`) pada setiap kelompok. Uji Kruskal-Wallis digunakan untuk membandingkan distribusi tarif pada lebih dari dua kelompok keamanan. Uji Mann-Whitney U digunakan untuk membandingkan dua kelompok dan pengujian berpasangan antarkategori keamanan. **Koreksi Holm-Bonferroni** digunakan pada laporan `#47` ini untuk mengendalikan *family-wise error rate* (FWER) akibat pengujian berganda dalam domain keamanan/parkir/jam malam.
+
+> **Perbedaan Koreksi Holm vs Benjamini-Hochberg (BH):** Laporan terpisah `@intansrg30` ini menggunakan **koreksi Holm-Bonferroni (FWER)** yang lebih konservatif untuk 6 uji berpasangan keamanan dan 5 uji biner `#47`. Sementara itu, laporan konsolidasi lintas domain [`docs/laporan-diagnostik-why-happened.md`](laporan-diagnostik-why-happened.md) (`#34`, `#20`) menggunakan **koreksi Benjamini-Hochberg (`q_BH`, FDR)** untuk mengendalikan proporsi temuan palsu di seluruh kumpulan uji lintas fasilitas, ruang, keamanan, dan jarak. Kedua metode menghasilkan kesimpulan yang konsisten (`p_Holm < 0,001` dan `q_BH < 0,001`).
 
 
 
@@ -42,17 +47,12 @@ Keamanan dikelompokkan menjadi empat kategori, yaitu tidak ada keamanan, CCTV, p
 
 
 
-| Kategori keamanan | n | Rata-rata tarif | Median tarif |
-
+| Kategori keamanan | n | Rata-rata tarif (bulat Rp5.000) | Median tarif (bulat Rp5.000) |
 |---|---:|---:|---:|
-
-| Tidak Ada | 249 | Rp579.635 | Rp575.000 |
-
-| CCTV | 163 | Rp702.689 | Rp666.667 |
-
-| Penjaga | 77 | Rp792.316 | Rp775.000 |
-
-| Penjaga + CCTV | 68 | Rp938.297 | Rp850.000 |
+| Tidak Ada | 249 | Rp580.000 | Rp575.000 |
+| CCTV | 163 | Rp705.000 | Rp665.000 |
+| Penjaga | 77 | Rp790.000 | Rp775.000 |
+| Penjaga + CCTV | 68 | Rp940.000 | Rp850.000 |
 
 
 
@@ -120,29 +120,18 @@ Selain kategori keamanan, dilakukan perbandingan tarif berdasarkan ketersediaan 
 
 
 
-| Variabel | Kelompok | n | Rata-rata tarif | Median tarif |
-
+| Variabel | Kelompok | n | Rata-rata tarif (bulat Rp5.000) | Median tarif (bulat Rp5.000) |
 |---|---|---:|---:|---:|
-
-| Penjaga | Tidak tersedia | 412 | Rp628.319 | Rp602.084 |
-
-| Penjaga | Tersedia | 145 | Rp860.776 | Rp825.000 |
-
-| CCTV | Tidak tersedia | 326 | Rp629.870 | Rp625.000 |
-
-| CCTV | Tersedia | 231 | Rp772.045 | Rp725.000 |
-
-| Parkir mobil | Tidak tersedia | 205 | Rp581.943 | Rp583.333 |
-
-| Parkir mobil | Tersedia | 352 | Rp751.084 | Rp727.084 |
-
-| Parkir motor | Tidak tersedia | 72 | Rp494.271 | Rp500.000 |
-
-| Parkir motor | Tersedia | 485 | Rp717.716 | Rp700.000 |
-
-| Akses 24 jam | Ada batas jam malam | 206 | Rp631.687 | Rp625.000 |
-
-| Akses 24 jam | Bebas 24 jam | 351 | Rp722.372 | Rp700.000 |
+| Penjaga | Tidak tersedia | 412 | Rp630.000 | Rp600.000 |
+| Penjaga | Tersedia | 145 | Rp860.000 | Rp825.000 |
+| CCTV | Tidak tersedia | 326 | Rp630.000 | Rp625.000 |
+| CCTV | Tersedia | 231 | Rp770.000 | Rp725.000 |
+| Parkir mobil | Tidak tersedia | 205 | Rp580.000 | Rp585.000 |
+| Parkir mobil | Tersedia | 352 | Rp750.000 | Rp725.000 |
+| Parkir motor | Tidak tersedia | 72 | Rp495.000 | Rp500.000 |
+| Parkir motor | Tersedia | 485 | Rp720.000 | Rp700.000 |
+| Akses 24 jam | Ada batas jam malam | 206 | Rp630.000 | Rp625.000 |
+| Akses 24 jam | Bebas 24 jam | 351 | Rp720.000 | Rp700.000 |
 
 
 
@@ -182,11 +171,9 @@ Kelima pengujian menunjukkan nilai p setelah koreksi Holm di bawah 0,001. Artiny
 
 
 
-Visualisasi perbandingan keamanan dan parkir tersedia pada:
+Visualisasi agregat publik perbandingan keamanan, parkir, dan jam malam (`#42`) tersedia pada:
 
-
-
-`reports/figures/why-happened/03_keamanan_dan_parkir_vs_harga.png`
+`reports/figures/why-happened/public/03_keamanan_parkir_jam_malam_agregat.png`
 
 
 

@@ -56,9 +56,10 @@ def public_storytelling(df):
 
     enough_prices = len(prices) >= MIN_PUBLIC_GROUP
     narrative = (
-        build_public_storytelling_narrative(len(df))
+        build_public_storytelling_narrative(df)
         if enough_prices
         else {
+            "snapshot_sha256": None,
             "key_findings": [],
             "recommendations": {"untuk_penyewa": [], "untuk_pemilik_kos": []},
             "limitations": "Agregat survei menggunakan tarif bulanan yang dibulatkan dan menyembunyikan kelompok kecil.",
@@ -67,6 +68,7 @@ def public_storytelling(df):
     return {
         "status": "ok",
         "privacy_mode": "aggregate_public",
+        "snapshot_sha256": narrative.get("snapshot_sha256"),
         "headline": f"Ringkasan tarif bulanan survei Kabupaten Toba ({len(df)} observasi accepted)"
         if enough_prices
         else "Ringkasan tarif bulanan survei Kabupaten Toba",

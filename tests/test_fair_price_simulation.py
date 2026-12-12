@@ -162,7 +162,7 @@ class FairPriceAndSimulationTests(unittest.TestCase):
                 server.simulate_kos_facilities({"actual_monthly_rp": 0})
 
     def test_storytelling_insights_contains_required_sections(self):
-        df = pd.DataFrame({
+        small_df = pd.DataFrame({
             "kecamatan": ["Balige", "Laguboti", "Porsea", "Balige"],
             "harga_bulanan_norm": [700000, 725000, 725000, 650000],
             "status_kewajaran": [
@@ -171,6 +171,26 @@ class FairPriceAndSimulationTests(unittest.TestCase):
                 "Underpriced (Sangat Hemat)",
                 "Overpriced (Kemahalan)",
             ],
+        })
+        small_story = get_storytelling_insights(small_df)
+        self.assertEqual(small_story["status"], "ok")
+        # Policy #42: cohort below MIN_PUBLIC_GROUP (10) suppresses findings
+        self.assertEqual(small_story["key_findings"], [])
+
+        df = pd.DataFrame({
+            "kecamatan": ["Balige"] * 12 + ["Laguboti"] * 12,
+            "harga_bulanan_norm": [600000] * 12 + [800000] * 12,
+            "luas_kamar_m2": [9.0] * 12 + [15.0] * 12,
+            "jumlah_lantai": [1] * 12 + [2] * 12,
+            "is_ac": [0] * 12 + [1] * 12,
+            "km_dalam": [0] * 12 + [1] * 12,
+            "is_wifi": [0] * 12 + [1] * 12,
+            "jumlah_fasilitas": [3] * 12 + [8] * 12,
+            "keamanan_kos": ["Tidak Ada"] * 12 + ["CCTV"] * 12,
+            "lahan_parkir": ["Motor Saja"] * 12 + ["Mobil & Motor"] * 12,
+            "aturan_jam_malam_masuk": ["Ada Batas Jam Malam"] * 12 + ["Bebas 24 Jam"] * 12,
+            "jarak_jalan_raya_m": [400] * 12 + [100] * 12,
+            "status_kewajaran": ["Fair Price (Harga Wajar)"] * 24,
         })
         story = get_storytelling_insights(df)
         self.assertEqual(story["status"], "ok")
