@@ -44,6 +44,7 @@
       <!-- FILTER GLOBAL -->
       <div class="sidebar-filter mt-5 pt-4 border-t border-slate-800 space-y-3"><div id="roleBadge" class="text-xs font-semibold text-slate-500">Role: user</div>
         <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Filter Global Analitik</div>
+        <p id="publicFilterScope" class="hidden text-xs text-slate-500" role="status">Mode publik menyorot kecamatan pada peta dan treemap. KPI kabupaten serta grafik lain tetap memakai agregat tetap.</p>
         <div>
           <label class="text-xs text-slate-300 block mb-1">Kecamatan Kabupaten Toba</label>
           <select id="filterKecamatan" class="input-dark" onchange="applyGlobalFilter()">
@@ -293,6 +294,12 @@
       </p>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div id="publicDistrictChart" class="card-dark hidden">
+          <h3 class="text-base font-semibold text-white mb-2">Sebaran observasi di kecamatan terpublikasi</h3>
+          <p class="text-xs text-slate-500 mb-2">Luas kotak menunjukkan jumlah observasi. Pilih kecamatan untuk menyorotnya pada peta.</p>
+          <div id="plotPublicDistrictTree" class="plot-box"></div>
+          <div id="plotPublicDistrictTreeEmpty" class="chart-empty-state hidden" role="status"></div>
+        </div>
         <div id="issue44KecamatanChart" class="card-dark hidden">
           <h3 class="text-base font-semibold text-white mb-2">Rata-rata dan Median Tarif per Kecamatan</h3>
           <p class="text-xs text-slate-500 mb-2">Klik batang untuk menyaring dashboard menurut kecamatan. Klik lagi untuk melepas filter.</p>
@@ -522,7 +529,7 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">Heatmap Matriks Korelasi Pearson (r) Antar Variabel Numerik</h3>
+          <h3 id="mapHeatmapTitle" class="text-base font-semibold text-white mb-2">Heatmap Matriks Korelasi Pearson (r) Antar Variabel Numerik</h3>
           <div id="plotHeatmapKorelasi" style="width:100%; height:400px;"></div>
           <div id="plotHeatmapKorelasiEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
@@ -558,7 +565,7 @@
           <div>
             <div id="plotIssue30DistanceTiers" class="plot-box"></div>
             <div id="plotIssue30DistanceTiersEmpty" class="chart-empty-state hidden" role="status"></div>
-            <p class="text-xs text-slate-400 mt-2">
+            <p id="distanceTierExplanation" class="text-xs text-slate-400 mt-2">
               Batang menunjukkan median tarif; garis menunjukkan rentang kuartil pertama hingga ketiga. Klik nama fasilitas pada legenda untuk menyaring grafik.
             </p>
           </div>
@@ -960,10 +967,10 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="card-dark lg:col-span-2 space-y-3">
-          <div class="flex justify-between items-center">
+          <div class="flex flex-wrap justify-between items-center gap-2">
             <h3 class="text-base font-semibold text-white">Inspeksi Isi Tabel SQLite Star Schema Data Warehouse</h3>
-            <div class="flex space-x-2">
-              <select id="selectDwTable" class="input-dark !w-56" onchange="loadDwTablePreview()">
+            <div class="flex min-w-0 flex-wrap items-center gap-2">
+              <select id="selectDwTable" class="input-dark !w-56 max-w-full" onchange="loadDwTablePreview()">
                 <option value="fact_sewa_kos">fact_sewa_kos (Tabel Fakta)</option>
                 <option value="dim_lokasi">dim_lokasi (Dimensi Lokasi)</option>
                 <option value="dim_spesifikasi_kamar">dim_spesifikasi_kamar (Dimensi Kamar)</option>
