@@ -137,6 +137,9 @@ def fit_mlr_hedonic(
     """
     Train OLS Multiple Linear Regression and Ridge benchmark on `model_ready == 1`,
     compute intercept, Rupiah slopes, and residuals, and export summary JSON.
+
+    This historical baseline uses the random row split and canonical staging.
+    Grouped evaluation and fold-local preprocessing are handled separately.
     """
     raw_df = pd.read_csv(staging_path, sep=None, engine="python")
     df = raw_df.loc[raw_df["model_ready"].eq(1)].copy().reset_index(drop=True)
@@ -179,9 +182,15 @@ def fit_mlr_hedonic(
     payload = {
         "formula": "Y = B0 + B1*X1 + B2*X2 + ... + Bk*Xk + e",
         "target": TARGET_COL,
-        "dataset_path": str(staging_path.relative_to(BASE_DIR))
+        "dataset_path": staging_path.relative_to(BASE_DIR).as_posix()
         if staging_path.is_relative_to(BASE_DIR)
         else str(staging_path),
+        "evaluation_protocol": {
+            "split_unit": "row",
+            "test_size": 0.20,
+            "random_state": 42,
+            "imputation": "preprocessed_staging",
+        },
         "model_ready_rows": int(len(df)),
         "train_rows": int(len(X_train)),
         "test_rows": int(len(X_test)),

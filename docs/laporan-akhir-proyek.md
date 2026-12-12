@@ -46,7 +46,7 @@
 
 ---
 
-> Bahan review CP5 per 11 Desember 2026. Metrik historis dan bukti pengujian lokal sudah diperiksa. Hasil split berkelompok menunggu #112/#133. Deployment, UAT, video demo, program studi, dan rekap kontribusi menunggu bukti atau konfirmasi tim.
+> Bahan review CP5 per 12 Desember 2026. Metrik historis dan bukti pengujian lokal sudah diperiksa. Split berkelompok telah diverifikasi. Metrik training berkelompok dan ablation menunggu #112/#133. Deployment, UAT, video demo, program studi, dan rekap kontribusi menunggu bukti atau konfirmasi tim.
 
 ## Ringkasan Eksekutif
 
@@ -395,9 +395,9 @@ Fitur model berjumlah 21 dan didefinisikan bersama di `models/features.py` agar 
 
 ### 5.3 Skema Validasi
 
-Eksperimen historis memakai 418 data latih dan 105 data uji acak pada kohort 523, dengan seed 42. Hyperparameter diperiksa lewat validasi silang lima fold pada data latih. Model historis dipilih berdasarkan MAE uji.
+Eksperimen historis memakai 418 data latih dan 105 data uji acak pada kohort 523, dengan seed 42. Hyperparameter diperiksa lewat validasi silang lima fold pada data latih. Model historis dipilih berdasarkan MAE uji. Protokol berikutnya memilih model berdasarkan MAE validasi silang pada data latih.
 
-Audit [#132](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/132) menemukan 45 grup properti yang melintasi dua partisi lama. Split berkelompok menghasilkan 418 latih dan 105 uji dengan nol irisan grup. Lima fold latih masing-masing berisi 84, 84, 84, 83, dan 83 observasi. Imputasi jarak dipelajari dari data latih tiap fold. Hasil training ulang dan ablation menunggu #112/#133.
+Audit [#132](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/132) menemukan 45 grup properti yang melintasi dua partisi lama. PR #135 mengintegrasikan split berkelompok 418 latih dan 105 uji dengan nol irisan ID dan grup. Lima fold latih pada kohort 523 masing-masing berisi 84, 84, 84, 83, dan 83 observasi. Kohort sensitivitas melepaskan batas IQR yang dihitung dari seluruh survei dan menghasilkan 435 latih serta 109 uji dari 544 observasi. Imputasi jarak dipelajari dari data latih tiap fold. [Handoff #112](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/112#issuecomment-7642108210) dan [#133](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/133#issuecomment-7642108897) mencatat prosedur training dan ablation. Metrik berkelompok belum tersedia.
 
 ### 5.4 Eksperimen dan Perbandingan Model
 
@@ -486,9 +486,10 @@ Cuplikan formulir dan keluaran prediksi tersedia pada Lampiran Bukti Tampilan Da
 | API analytics dan kohort | 557 observasi accepted dari 569 staging |
 | Build model historis | Pelatihan pada 523 observasi selesai |
 | Dashboard dan simulator | Browser diverifikasi lewat PR #126 dan #127 |
-| QA lokal kandidat CP5 | 99 uji Python dan 38 uji JavaScript lulus |
+| QA lokal, 12 Desember 2026 | 99 uji Python dan 38 uji JavaScript lulus setelah artefak model historis dibangun pada salinan uji |
+| Impor dan refresh ETL | Empat langkah log kualitas berstatus `ok`. Warehouse memuat 557 fact dan 523 baris model-ready, integritas SQLite `ok`, serta nol pelanggaran foreign key. |
 
-PR rilis #128 menunggu review tim. URL publik dan hasil UAT menunggu #58 dan #115.
+PR #128 sudah digabung ke `main`. PR #138 memperbarui Tab 9 dan model card di `develop`. Audit [#22](klasifikasi-harga-wajar.md) mencatat aturan kewajaran harga yang dipakai prototipe dan integrasi rekomendasi serta storytelling yang masih dikerjakan. Pada 12 Desember 2026, pemeriksaan endpoint health kandidat Render menghasilkan HTTP 404. URL publik dan hasil UAT menunggu #58 dan #115.
 
 ### 6.5 Uji Kegunaan dengan Pengguna
 
@@ -579,7 +580,7 @@ Logbook berikut merangkum file mingguan yang tersedia. Beberapa file masih berup
 | 11 | File template tersedia | Isi kegiatan aktual dan bukti issue/PR |
 | 12 | Catatan koordinasi CP2, PR, dan tugas lanjutan | Sebagian status dan jam kerja belum dikonfirmasi; dataset yang dicatat merupakan snapshot sebelum data aktif saat ini |
 | 13 | Catatan CP2 dan CP3; mencatat PR #85 dan hasil model pada snapshot saat itu | Periode dan jam kerja belum lengkap; angka data/model berbeda dari hasil aktif terbaru |
-| 14 | Laporan progres diperbarui melalui PR #123 | Kohort aktif 594 raw, 569 staging, 557 accepted, dan 523 model-ready |
+| 14 | Laporan progres dari PR #123 dilengkapi hasil audit 12 Desember 2026 | Kohort aktif 594 raw, 569 staging, 557 accepted, dan 523 model-ready |
 
 Sebelum pengumpulan, lengkapi setiap minggu dengan periode, target, capaian, kendala, rencana, nama anggota, dan tautan bukti. Jangan mengubah status historis tanpa bukti.
 
@@ -630,7 +631,7 @@ Atau klik `run_paket_a.bat`. Setelah server berjalan, buka `http://localhost:800
 - [ ] Tambahkan screenshot setiap halaman yang diminta dari aplikasi yang sudah berjalan tanpa error.
 - [ ] Sinkronkan model training, `model_manifest.json`, `metrics_summary.json`, tuning report, dan model yang dipakai endpoint.
 - [ ] Perbarui BAB V dan Lampiran C setelah training final serta simpan grafik aktual-vs-prediksi dan residual.
-- [ ] Jalankan dan catat hasil suite pengujian terbaru.
+- [x] Jalankan dan catat hasil suite pengujian lokal per 12 Desember 2026.
 - [ ] Lakukan uji kegunaan; isi jumlah responden, tugas, masukan, dan perbaikan berdasarkan catatan asli.
 - [ ] Lengkapi logbook mingguan dengan tanggal, bukti, dan kontribusi yang telah dikonfirmasi.
 - [ ] Sepakati persentase kontribusi bersama seluruh anggota.

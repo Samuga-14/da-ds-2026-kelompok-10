@@ -16,7 +16,7 @@ MODEL_NAMES = [
     "Linear Regression (Baseline)",
     "Ridge Regression (L2 Tuned)",
     "Random Forest Regressor (Tuned)",
-    "Gradient Boosting / XGBoost (Tuned)",
+    "Gradient Boosting (Tuned)",
 ]
 
 
@@ -139,6 +139,17 @@ class ModelLoaderTest(unittest.TestCase):
         bundle["sklearn_version"] = "0.0.1"
         self._write(bundle=bundle)
         with self.assertRaisesRegex(server.ModelUnavailableError, "scikit-learn"):
+            server.load_model_bundle()
+
+    def test_artifact_sha256_mismatch_rejected(self):
+        self._write(manifest={
+            "model_artifact": "models/best_rf_model.pkl",
+            "features": list(FEATURE_COLS),
+            "best_algorithm": MODEL_NAMES[0],
+            "sklearn_version": sklearn.__version__,
+            "artifact_sha256": "0" * 64,
+        })
+        with self.assertRaisesRegex(server.ModelUnavailableError, "SHA-256"):
             server.load_model_bundle()
 
 

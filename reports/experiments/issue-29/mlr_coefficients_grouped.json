@@ -1,0 +1,256 @@
+{
+  "experiment": "grouped_hedonic_mlr_issue_29",
+  "target": "harga_bulanan_norm",
+  "evaluation_protocol": {
+    "split_unit": "property_group",
+    "split_sha256": "85aac09cd2c8c45230d8a1a4c8e50133f9aacdd578a96f9dd679b34fd76100f9",
+    "raw_sha256": "618caa3ce5e75e17d5f50941737b2a9f380f80b2ede650837358be3f7d8b66c2",
+    "source_commit": "865100dceb89314cc791cbdb0822a2f7d1be4ffb",
+    "cv_folds": 5,
+    "imputation": "train-only district/global medians for distances and modes for tenant status",
+    "selection": "minimum_mean_training_cv_mae",
+    "versions": {
+      "scikit_learn": "1.9.1",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2"
+    }
+  },
+  "model_ready_rows": 523,
+  "train_rows": 418,
+  "test_rows": 105,
+  "n_features": 40,
+  "design_rank_with_intercept": 41,
+  "rank_deficient": false,
+  "reference_baselines": {
+    "kategori_penghuni": "Putra",
+    "status_penyewa": "Pekerja",
+    "keamanan_kos": "Tidak Ada",
+    "lahan_parkir": "Tidak Ada",
+    "fasilitas_dapur": "Tidak Ada Fasilitas Dapur",
+    "aturan_jam_malam": "Ada Batas Jam Malam",
+    "kecamatan": "Balige"
+  },
+  "unseen_holdout_district_count": 0,
+  "intercept_ols_rp": 300388.3790579139,
+  "intercept_ridge_rp": 301922.1061189218,
+  "ols_test_metrics": {
+    "MAE": 74556.66213596087,
+    "RMSE": 91986.49530173553,
+    "MAPE": 11.027728386899083,
+    "R2": 0.6793165982278092,
+    "CV_MAE_5Fold": 78727.87607746043
+  },
+  "ridge_test_metrics": {
+    "MAE": 74303.62389561319,
+    "RMSE": 91771.73183051916,
+    "MAPE": 10.994569470136645,
+    "R2": 0.680812267405573,
+    "CV_MAE_5Fold": 78302.83932904189
+  },
+  "best_linear_cv": "Ridge Regression (L2 Tuned)",
+  "ridge_best_params": {
+    "ridge__alpha": 10.0
+  },
+  "coefficients": [
+    {
+      "feature": "luas_kamar_m2",
+      "slope_ols_rp": 8364.12667923376,
+      "slope_ridge_rp": 8191.616032169912
+    },
+    {
+      "feature": "jumlah_lantai",
+      "slope_ols_rp": 17019.501623445663,
+      "slope_ridge_rp": 18032.599382549593
+    },
+    {
+      "feature": "jumlah_fasilitas",
+      "slope_ols_rp": 17346.014758132904,
+      "slope_ridge_rp": 16796.87798832325
+    },
+    {
+      "feature": "ac",
+      "slope_ols_rp": 219999.90719328012,
+      "slope_ridge_rp": 215415.4383998035
+    },
+    {
+      "feature": "km_dalam",
+      "slope_ols_rp": 39280.584957531166,
+      "slope_ridge_rp": 37822.21561617434
+    },
+    {
+      "feature": "is_wifi",
+      "slope_ols_rp": 66345.30283800894,
+      "slope_ridge_rp": 65769.84368406671
+    },
+    {
+      "feature": "listrik_termasuk",
+      "slope_ols_rp": 25443.603007120353,
+      "slope_ridge_rp": 23478.71915150005
+    },
+    {
+      "feature": "termasuk_air",
+      "slope_ols_rp": 3453.4010254998816,
+      "slope_ridge_rp": 3498.6915076874207
+    },
+    {
+      "feature": "ada_penjaga",
+      "slope_ols_rp": 45360.505338366536,
+      "slope_ridge_rp": 45920.66815551856
+    },
+    {
+      "feature": "ada_cctv",
+      "slope_ols_rp": -4279.535635221915,
+      "slope_ridge_rp": -1715.4632045792866
+    },
+    {
+      "feature": "parkir_mobil",
+      "slope_ols_rp": 16532.227469362682,
+      "slope_ridge_rp": 18212.461618907844
+    },
+    {
+      "feature": "parkir_motor",
+      "slope_ols_rp": 4591.711791033195,
+      "slope_ridge_rp": 6549.299934805971
+    },
+    {
+      "feature": "dapur_pribadi",
+      "slope_ols_rp": 34775.60445209062,
+      "slope_ridge_rp": 33117.03212456624
+    },
+    {
+      "feature": "dapur_bersama",
+      "slope_ols_rp": -34175.40431398521,
+      "slope_ridge_rp": -33290.71666771782
+    },
+    {
+      "feature": "ada_kulkas",
+      "slope_ols_rp": 55717.14299171247,
+      "slope_ridge_rp": 55650.49337743212
+    },
+    {
+      "feature": "bebas_24_jam",
+      "slope_ols_rp": 15047.488401093262,
+      "slope_ridge_rp": 14229.591797963934
+    },
+    {
+      "feature": "penghuni_putri",
+      "slope_ols_rp": 31822.357696040795,
+      "slope_ridge_rp": 29881.149821865758
+    },
+    {
+      "feature": "penghuni_campur",
+      "slope_ols_rp": 8059.437754328283,
+      "slope_ridge_rp": 7474.171359586981
+    },
+    {
+      "feature": "penyewa_mahasiswa",
+      "slope_ols_rp": -18900.720254482483,
+      "slope_ridge_rp": -17662.003508751975
+    },
+    {
+      "feature": "penyewa_pelajar",
+      "slope_ols_rp": -17231.09623933567,
+      "slope_ridge_rp": -16681.353785018826
+    },
+    {
+      "feature": "penyewa_keluarga",
+      "slope_ols_rp": -10571.46754925088,
+      "slope_ridge_rp": -8956.601371904158
+    },
+    {
+      "feature": "jarak_kampus_sekolah_tempatkerja_m",
+      "slope_ols_rp": -22.595116710952382,
+      "slope_ridge_rp": -21.34229867911433
+    },
+    {
+      "feature": "jarak_pasar_minimarket_m",
+      "slope_ols_rp": 10.006900694206465,
+      "slope_ridge_rp": 9.104699243463756
+    },
+    {
+      "feature": "jarak_jalan_raya_m",
+      "slope_ols_rp": -46.30677451244679,
+      "slope_ridge_rp": -44.90606003196257
+    },
+    {
+      "feature": "sewa_tahunan",
+      "slope_ols_rp": -62133.67044634297,
+      "slope_ridge_rp": -60692.36052459322
+    },
+    {
+      "feature": "kec_Ajibata",
+      "slope_ols_rp": -32886.88511722214,
+      "slope_ridge_rp": -28848.997401063454
+    },
+    {
+      "feature": "kec_Bonatua Lunasi",
+      "slope_ols_rp": -98305.1723832579,
+      "slope_ridge_rp": -92728.5625910079
+    },
+    {
+      "feature": "kec_Borbor",
+      "slope_ols_rp": -154993.60904128978,
+      "slope_ridge_rp": -147874.87431766867
+    },
+    {
+      "feature": "kec_Habinsaran",
+      "slope_ols_rp": -131562.70652300725,
+      "slope_ridge_rp": -126022.79783322153
+    },
+    {
+      "feature": "kec_Laguboti",
+      "slope_ols_rp": -25292.030874142136,
+      "slope_ridge_rp": -20650.773093373427
+    },
+    {
+      "feature": "kec_Lumban Julu",
+      "slope_ols_rp": -99413.62304932553,
+      "slope_ridge_rp": -93757.94668923659
+    },
+    {
+      "feature": "kec_Nassau",
+      "slope_ols_rp": -77609.5507932787,
+      "slope_ridge_rp": -72491.51752568528
+    },
+    {
+      "feature": "kec_Parmaksian",
+      "slope_ols_rp": -96755.83980511328,
+      "slope_ridge_rp": -90427.83782554789
+    },
+    {
+      "feature": "kec_Pintu Pohan Meranti",
+      "slope_ols_rp": -86765.91734506484,
+      "slope_ridge_rp": -82025.03937294154
+    },
+    {
+      "feature": "kec_Porsea",
+      "slope_ols_rp": -65968.49195855058,
+      "slope_ridge_rp": -62089.46838521682
+    },
+    {
+      "feature": "kec_Siantar Narumonda",
+      "slope_ols_rp": -78296.49956722764,
+      "slope_ridge_rp": -71715.29047334859
+    },
+    {
+      "feature": "kec_Sigumpar",
+      "slope_ols_rp": -153513.93257450048,
+      "slope_ridge_rp": -145776.51177055275
+    },
+    {
+      "feature": "kec_Silaen",
+      "slope_ols_rp": -74211.11868146952,
+      "slope_ridge_rp": -69404.05037889669
+    },
+    {
+      "feature": "kec_Tampahan",
+      "slope_ols_rp": -48393.26818311161,
+      "slope_ridge_rp": -43618.5069635925
+    },
+    {
+      "feature": "kec_Uluan",
+      "slope_ols_rp": -105932.19293245976,
+      "slope_ridge_rp": -100320.48158803588
+    }
+  ]
+}
