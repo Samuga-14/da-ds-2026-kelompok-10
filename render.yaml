@@ -3,9 +3,10 @@ services:
     name: tobakost-analytics-ml
     runtime: python
     plan: free
+    autoDeployTrigger: 'off'
     buildCommand: >-
-      pip install -r requirements.txt &&
-      python -c 'import sys; sys.path.insert(0, "models"); import train_models; train_models.SPLIT_IDS_PATH = "/tmp/tobakost-render-split-ids.csv"; train_models.train_and_save()'
+      pip install -r requirements.txt numpy==2.5.5 pandas==3.1.2 &&
+      python -m scripts.prepare_render_release
     startCommand: python server.py
     healthCheckPath: /api/health
     envVars:
@@ -13,3 +14,15 @@ services:
         value: "3.12.6"
       - key: TOBAKOST_HOST
         value: "0.0.0.0"
+      - key: TOBAKOST_ALLOW_PUBLIC_ROW_DATA
+        value: "false"
+      - key: TOBAKOST_RELEASE_ID
+        value: "grouped-523-503226fc5cc8"
+      - key: TOBAKOST_RELEASE_MODEL_SHA256
+        value: "503226fc5cc84c793c18bf5d9f39d2e3a9f8875b63b038c5bb64348ff5a7b0d4"
+      - key: TOBAKOST_RELEASE_URL
+        sync: false
+      - key: TOBAKOST_RELEASE_ZIP_SHA256
+        sync: false
+      - key: TOBAKOST_ADMIN_API_KEY
+        sync: false
