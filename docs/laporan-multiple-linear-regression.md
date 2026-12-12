@@ -1,194 +1,220 @@
-# Laporan Eksperimen Multiple Linear Regression (MLR) — TobaKost
+# Laporan Eksperimen Multiple Linear Regression (MLR) & Perbandingan Model — TobaKost
 
-## 1. Tujuan
+> **Cakupan Issue:** `#18` (Induk Eksperimen & Perbandingan Model), `#29` (MLR Hedonik OLS & Ridge — Grouped Split), `#38` (Visualisasi & Analisis Residual Anonim), tertaut ke `#112` (Training Produksi 21 Fitur) dan `#133` (Ablation & Validasi Spasial).
+>
+> **Pemisahan Kontrak Fitur:** Eksperimen hedonik MLR pada Bagian I.A–I.B menggunakan **40 fitur** (termasuk dummy kecamatan dan indikator fasilitas rinci) untuk interpretasi koefisien Rupiah. Pipeline **produksi** pada Bagian I.C (`#112`) menggunakan **21 fitur** (`models/features.py:FEATURE_COLS`). Kedua ruang fitur tidak boleh dibandingkan seolah berasal dari konfigurasi identik.
 
-Eksperimen ini membangun dan mengevaluasi model Multiple Linear Regression (MLR) untuk memprediksi `harga_bulanan_norm` pada dataset TobaKost. Analisis meliputi interpretasi intercept dan koefisien, evaluasi residual, serta perbandingan MLR (OLS), Ridge Regression, Random Forest, dan Gradient Boosting.
+---
 
-## 2. Data dan Metodologi
+## Bagian I — Hasil Final Protokol Grouped Split (Kohort Primer 523)
 
-- Sumber data: `data/staging/survey_clean_v1.csv`
-- Baris `model_ready`: 523
-- Data training: 418 (80%)
-- Data testing: 105 (20%)
-- Pembagian data: `train_test_split`, `random_state=42`, `shuffle=True`
-- Jumlah kolom prediktor setelah pembentukan matriks desain dan dummy kecamatan: 40
-- Target: `harga_bulanan_norm` (Rupiah per bulan)
-- Validasi silang: 5-fold pada data training, dengan `shuffle=True` dan `random_state=42`
+### 1. Protokol Data dan Metodologi (`#132` & `#29`)
 
-Keempat model dibandingkan menggunakan matriks fitur dan pembagian training/testing yang sama. Parameter Random Forest dan Gradient Boosting dicari menggunakan `GridSearchCV` pada data training saja.
+- **Sumber data:** `data/raw/SurveyKosTobaNew.csv` (`raw_sha256: 618caa3c...`) dan Data Warehouse Survei Kabupaten Toba (`data/tobakost_survey_warehouse.db`, `accepted_for_analysis = 1`: 557 baris, `model_ready = 1`: 523 baris).
+- **Split resmi:** `data/split_ids_ablation.csv` (`split_sha256: 85aac09c...`) — **property-grouped split** (`nama_kost` ternormalisasi + `kecamatan` + `desa_kelurahan`), terdiri dari **418 data latih (236 grup)** dan **105 data uji holdout (59 grup)** tanpa irisan grup properti.
+- **Validasi silang:** 5-Fold `GroupKFold` pada 418 data latih (`84, 84, 84, 83, 83`).
+- **Imputasi & encoding train-fold-only (`models/mlr_grouped_candidate.py`):**
+  - Jarak fasilitas (`jarak_kampus_sekolah_tempatkerja_m`, `jarak_pasar_minimarket_m`, `jarak_jalan_raya_m`): median kecamatan pada fold latih lalu fallback median global fold latih.
+  - Status penyewa (`status_penyewa_observed`): modus kecamatan pada fold latih lalu fallback modus global fold latih (`train_missing_status_imputed = 0`, `test_missing_status_imputed = 0` pada kohort 523).
+  - Dummy kecamatan: disusun hanya dari kecamatan pada data latih dengan referensi tetap `Balige` (`unseen_test_districts = []`; kecamatan baru pada inferensi dipetakan ke vektor referensi).
+  - Standardisasi Ridge: `StandardScaler` hanya di-fit pada fold latih, lalu koefisien dikonversi kembali ke skala Rupiah per satuan asli (`slope_rp = coef / scale`).
+- **Kategori referensi (`drop_first`):** `kecamatan = Balige`, `kategori_penghuni = Putra`, `status_penyewa = Pekerja`, `keamanan_kos = Tidak Ada`, `lahan_parkir = Tidak Ada`, `fasilitas_dapur = Tidak Ada Fasilitas Dapur`, `aturan_jam_malam = Ada Batas Jam Malam`.
+- **Fitur yang dikeluarkan dan alasannya:**
+  - `harga_sewa`: sumber kebocoran target langsung sebelum normalisasi bulanan.
+  - `id_kost`, `kode_unit_kos`, `nama_kost`, `desa_kelurahan`, `source_url`: identitas/teks/URL non-prediktor dan berisiko privasi/overfitting.
+  - `latitude`, `longitude`: koordinat presisi tinggi dikeluarkan untuk mencegah kebocoran lokasi unit individual; variasi geografis direpresentasikan oleh 15 dummy kecamatan.
+  - `pred_*`, `selisih_*`, `abs_error`: keluaran model lain, bukan prediktor.
+  - Kategori referensi dummy: dikeluarkan untuk menghindari *dummy-variable trap*.
+- **Diagnostik matriks desain (418 × 40 + intercept):** `design_rank_with_intercept = 41 / 41` (`rank_deficient = false`), `design_condition_number = 20.708,02`. Kondisi bilangan yang tinggi mencerminkan perbedaan skala jarak (meter) dan overlap antara `jumlah_fasilitas` dengan indikator fasilitas biner individual, sehingga koefisien Ridge L2 memberikan regularisasi yang lebih stabil.
+- **Lingkungan:** `scikit-learn 1.9.1`, `numpy 2.5.5`, `pandas 3.1.2`. Artefak terverifikasi: [`reports/experiments/issue-29/mlr_coefficients_grouped.json`](../reports/experiments/issue-29/mlr_coefficients_grouped.json) dan [`reports/experiments/issue-29/cv_scores.csv`](../reports/experiments/issue-29/cv_scores.csv).
 
-### 2.1 Spesifikasi MLR
+---
 
-Bentuk umum model:
+### 2. Hasil Eksperimen Hedonik MLR 40 Fitur — OLS vs Ridge (`#29`)
 
-\[
-\hat{Y}=B_0+B_1X_1+B_2X_2+\cdots+B_kX_k
-\]
+#### 2.1 Spesifikasi Persamaan dan Intercept
 
-Residual didefinisikan sebagai:
+Model hedonik linear dispesifikasikan sebagai:
 
-\[
-e_i=Y_i-\hat{Y}_i
-\]
+$$\hat{Y} = B_0 + \sum_{j=1}^{40} B_j X_j, \qquad e_i = Y_i - \hat{Y}_i$$
 
-Dengan demikian, residual positif berarti harga aktual berada di atas prediksi model; residual negatif berarti harga aktual berada di bawah prediksi model.
+- **Intercept OLS ($B_0$):** **Rp300.388,38**
+- **Intercept Ridge ($B_0$, dikonversi ke skala Rupiah asli, `alpha = 50,0`):** **Rp308.071,65**
 
-## 3. Hasil Multiple Linear Regression
+Intercept adalah titik dasar matematis ketika seluruh prediktor numerik bernilai 0 dan seluruh kategori berada pada kelompok referensi (`Balige`, `Putra`, `Pekerja`, tanpa fasilitas keamanan/parkir/dapur, batas jam malam). Nilai ini **bukan** representasi tarif nyata suatu kos tertentu karena luas kamar 0 m² dan jarak 0 m tidak realistis secara fisik.
 
-### 3.1 Intercept
+#### 2.2 Perbandingan Metrik OLS vs Ridge (40 Fitur, Grouped Split 418/105)
 
-Intercept OLS yang diperoleh adalah **Rp264.899,58**. Nilai ini merupakan titik dasar matematis model ketika seluruh prediktor numerik bernilai nol dan kategori dummy berada pada kelompok referensi. Nilai intercept tidak boleh ditafsirkan sebagai harga kos nyata yang representatif, karena kondisi seluruh prediktor bernilai nol belum tentu realistis.
+| Model (40 Fitur Hedonik, Grouped Split 523) | 5-Fold CV MAE (Mean ± SD) | Holdout MAE | Holdout RMSE | Holdout MAPE | Holdout $R^2$ | Adjusted $R^2$ |
+|---|---:|---:|---:|---:|---:|---:|
+| MLR OLS (`LinearRegression`) | Rp78.727,88 ± Rp6.338,83 | Rp74.556,66 | Rp91.986,50 | 11,03% | 0,6793 | 0,4789 |
+| **Ridge Regression (`StandardScaler`, `alpha=50,0`)** *(CV Winner)* | **Rp77.974,36 ± Rp4.378,88** | **Rp73.676,00** | **Rp91.796,55** | **10,89%** | **0,6806** | **0,4810** |
 
-Intercept Ridge pada eksperimen ini adalah **Rp251.522,53**.
+Pada ruang 40 fitur hedonik dengan grouped split, **Ridge Regression (`alpha=50,0`)** unggul dibanding OLS pada 5-Fold CV MAE (`Rp77.974,36` vs `Rp78.727,88`) dengan simpangan antar-fold lebih rendah (`Rp4.378,88` vs `Rp6.338,83`), serta konsisten lebih baik pada seluruh metrik holdout (`MAE Rp73.676,00`, `RMSE Rp91.796,55`, `MAPE 10,89%`, `R² 0,6806`).
 
-### 3.2 Interpretasi enam koefisien positif terbesar
+#### 2.3 Interpretasi Delapan Slope Rupiah Utama (*Ceteris Paribus*)
 
-Koefisien ditafsirkan sebagai perubahan prediksi harga bulanan ketika prediktor meningkat satu unit, dengan prediktor lain dianggap tetap (*ceteris paribus*). Untuk fitur biner, interpretasi satu unit berarti perubahan dari 0 menjadi 1.
+Setiap koefisien menyatakan **asosiasi kondisional** perubahan prediksi tarif bulanan (Rp/bulan) per kenaikan 1 unit prediktor dengan seluruh prediktor lain dipertahankan tetap (*ceteris paribus*), **bukan klaim kausal**.
 
-| Fitur | Koefisien OLS | Interpretasi kondisional |
-|---|---:|---|
-| `ac` | +Rp212.440,55 | Keberadaan AC berasosiasi dengan kenaikan prediksi harga sekitar Rp212.440,55 dibanding kondisi tanpa AC, dengan fitur lain tetap. |
-| `dapur_pribadi` | +Rp74.297,93 | Dapur pribadi berasosiasi dengan kenaikan prediksi sekitar Rp74.297,93 dibanding tidak memiliki dapur pribadi. |
-| `is_wifi` | +Rp69.921,74 | Keberadaan Wi-Fi berasosiasi dengan kenaikan prediksi sekitar Rp69.921,74 dibanding tanpa Wi-Fi. |
-| `ada_kulkas` | +Rp57.409,05 | Keberadaan kulkas berasosiasi dengan kenaikan prediksi sekitar Rp57.409,05 dibanding tanpa kulkas. |
-| `km_dalam` | +Rp42.531,71 | Kamar mandi dalam berasosiasi dengan kenaikan prediksi sekitar Rp42.531,71 dibanding kamar mandi luar. |
-| `ada_penjaga` | +Rp38.536,53 | Keberadaan penjaga berasosiasi dengan kenaikan prediksi sekitar Rp38.536,53 dibanding tanpa penjaga. |
+| No | Fitur | Slope OLS (Rp) | Slope Ridge (Rp) | Interpretasi Kondisional (*Ceteris Paribus*) |
+|---:|---|---:|---:|---|
+| 1 | `ac` | +Rp219.999,91 | +Rp199.116,61 | Ketersediaan AC berasosiasi dengan estimasi tarif sekitar Rp220 rb/bulan lebih tinggi (OLS) dibanding unit tanpa AC pada atribut lain yang sama. |
+| 2 | `is_wifi` | +Rp66.345,30 | +Rp63.161,99 | Ketersediaan Wi-Fi berasosiasi dengan estimasi tarif sekitar Rp66 rb/bulan lebih tinggi dibanding unit tanpa Wi-Fi. |
+| 3 | `ada_kulkas` | +Rp55.717,14 | +Rp54.788,43 | Ketersediaan kulkas berasosiasi dengan estimasi tarif sekitar Rp56 rb/bulan lebih tinggi dibanding tanpa kulkas. |
+| 4 | `ada_penjaga` | +Rp45.360,51 | +Rp46.893,61 | Kehadiran penjaga/satpam berasosiasi dengan estimasi tarif sekitar Rp45 rb/bulan lebih tinggi dibanding tanpa keamanan. |
+| 5 | `km_dalam` | +Rp39.280,58 | +Rp34.375,88 | Kamar mandi dalam berasosiasi dengan estimasi tarif sekitar Rp39 rb/bulan lebih tinggi dibanding kamar mandi luar. |
+| 6 | `dapur_pribadi` | +Rp34.775,60 | +Rp28.854,74 | Dapur pribadi berasosiasi dengan estimasi tarif sekitar Rp35 rb/bulan lebih tinggi dibanding tanpa fasilitas dapur. |
+| 7 | `luas_kamar_m2` | +Rp8.364,13 | +Rp7.608,32 | Setiap tambahan 1 m² luas kamar berasosiasi dengan kenaikan estimasi tarif sekitar Rp8,4 rb/bulan (OLS). |
+| 8 | `sewa_tahunan` | −Rp62.133,67 | −Rp55.540,79 | Skema kontrak sewa tahunan (dinormalisasi ke bulanan) berasosiasi dengan tarif ekuivalen bulanan sekitar Rp62 rb lebih rendah dibanding kontrak bulanan. |
 
-Nilai koefisien merupakan asosiasi kondisional dalam model, bukan bukti bahwa penambahan fasilitas secara kausal pasti menaikkan harga sebesar angka tersebut.
+> **Catatan Multikolinearitas:** Karena `jumlah_fasilitas` (+Rp17.346,01 OLS) ikut dimasukkan bersamaan dengan flag fasilitas individual, perubahan satu fasilitas melibatkan efek gabungan. Indikasi kolinearitas juga terlihat pada `ada_cctv` (OLS −Rp4.279,54 vs Ridge +Rp5.173,10), di mana regularisasi Ridge menstabilkan arah koefisien.
 
-### 3.3 Beberapa koefisien negatif
+#### 2.4 Daftar Lengkap Seluruh 40 Koefisien (OLS & Ridge — Grouped Split 523)
 
-| Fitur | Koefisien OLS |
-|---|---:|
-| `sewa_tahunan` | -Rp71.703,09 |
-| `dapur_bersama` | -Rp22.402,57 |
-| `ada_cctv` | -Rp21.499,71 |
+| Fitur | Slope OLS (Rp) | Slope Ridge (Rp) | Fitur | Slope OLS (Rp) | Slope Ridge (Rp) |
+|---|---:|---:|---|---:|---:|
+| `luas_kamar_m2` | +8.364,13 | +7.608,32 | `penyewa_keluarga` | −10.571,47 | −4.470,31 |
+| `jumlah_lantai` | +17.019,50 | +20.584,00 | `jarak_kampus_sekolah_tempatkerja_m` | −22,60 | −18,00 |
+| `jumlah_fasilitas` | +17.346,01 | +15.173,41 | `jarak_pasar_minimarket_m` | +10,01 | +6,92 |
+| `ac` | +219.999,91 | +199.116,61 | `jarak_jalan_raya_m` | −46,31 | −40,34 |
+| `km_dalam` | +39.280,58 | +34.375,88 | `sewa_tahunan` | −62.133,67 | −55.540,79 |
+| `is_wifi` | +66.345,30 | +63.161,99 | `kec_Ajibata` | −32.886,89 | −17.685,67 |
+| `listrik_termasuk` | +25.443,60 | +16.940,79 | `kec_Bonatua Lunasi` | −98.305,17 | −77.378,04 |
+| `termasuk_air` | +3.453,40 | +4.266,99 | `kec_Borbor` | −154.993,61 | −126.949,31 |
+| `ada_penjaga` | +45.360,51 | +46.893,61 | `kec_Habinsaran` | −131.562,71 | −110.328,30 |
+| `ada_cctv` | −4.279,54 | +5.173,10 | `kec_Laguboti` | −25.292,03 | −8.878,75 |
+| `parkir_mobil` | +16.532,23 | +22.203,79 | `kec_Lumban Julu` | −99.413,62 | −77.779,12 |
+| `parkir_motor` | +4.591,71 | +12.456,03 | `kec_Nassau` | −77.609,55 | −58.533,35 |
+| `dapur_pribadi` | +34.775,60 | +28.854,74 | `kec_Parmaksian` | −96.755,84 | −72.460,50 |
+| `dapur_bersama` | −34.175,40 | −30.066,83 | `kec_Pintu Pohan Meranti` | −86.765,92 | −68.555,95 |
+| `ada_kulkas` | +55.717,14 | +54.788,43 | `kec_Porsea` | −65.968,49 | −51.111,09 |
+| `bebas_24_jam` | +15.047,49 | +11.845,26 | `kec_Siantar Narumonda` | −78.296,50 | −53.421,64 |
+| `penghuni_putri` | +31.822,36 | +24.867,58 | `kec_Sigumpar` | −153.513,93 | −122.918,69 |
+| `penghuni_campur` | +8.059,44 | +6.489,37 | `kec_Silaen` | −74.211,12 | −56.241,33 |
+| `penyewa_mahasiswa` | −18.900,72 | −13.632,37 | `kec_Tampahan` | −48.393,27 | −31.093,79 |
+| `penyewa_pelajar` | −17.231,10 | −14.873,02 | `kec_Uluan` | −105.932,19 | −84.317,34 |
 
-Koefisien negatif menunjukkan hubungan kondisional negatif dalam spesifikasi dan data yang digunakan. Interpretasi `sewa_tahunan` harus mengikuti pengodean variabel pada dataset. Koefisien negatif tidak dengan sendirinya membuktikan bahwa fitur tersebut menyebabkan harga lebih rendah.
+---
 
-### 3.4 Referensi dummy kecamatan
+### 3. Analisis Residual Holdout & Visualisasi (`#38`)
 
-Modul MLR menetapkan Balige sebagai kategori referensi kecamatan. Oleh karena itu, koefisien dummy seperti `kec_Habinsaran` dan `kec_Borbor` menunjukkan perbedaan prediksi terhadap kecamatan referensi Balige, dengan prediktor lain tetap. Referensi kategori lain yang didefinisikan modul meliputi penghuni Putra, status penyewa Pekerja, keamanan Tidak Ada, parkir Tidak Ada, dapur Tidak Ada Fasilitas Dapur, serta aturan jam malam Ada Batas Jam Malam.
+Residual didefinisikan secara konsisten sebagai $e_i = Y_{\text{aktual},i} - \hat{Y}_{\text{prediksi},i}$:
+- **Residual positif ($e > 0$):** harga aktual berada di atas estimasi model (*underprediction* oleh model).
+- **Residual negatif ($e < 0$):** harga aktual berada di bawah estimasi model (*overprediction* oleh model).
 
-### 3.5 Interpretasi kategori penghuni, penyewa, dan atribut kamar
+#### 3.1 Ringkasan Residual Holdout (n = 105, `data/split_ids_ablation.csv`)
 
-Setiap koefisien menyatakan selisih prediksi tarif per bulan saat prediktor lain tetap.
-
-| Fitur | Koefisien OLS | Interpretasi |
-|---|---:|---|
-| `penghuni_putri` | +Rp21.725,19 | Prediksi tarif kos kategori Putri lebih tinggi dibanding kategori acuan Putra. |
-| `penyewa_mahasiswa` | −Rp11.015,32 | Prediksi tarif untuk penyewa kategori Mahasiswa lebih rendah dibanding kategori acuan Pekerja. |
-| `luas_kamar_m2` | +Rp9.318,65 | Prediksi tarif lebih tinggi untuk setiap tambahan 1 m² luas kamar. |
-| `jumlah_fasilitas` | +Rp17.865,58 | Prediksi tarif lebih tinggi untuk setiap tambahan satu fasilitas yang tercatat. |
-
-Model memuat jumlah fasilitas dan beberapa indikator fasilitas individual. Perubahan prediksi untuk fasilitas tertentu dapat melibatkan perubahan pada kedua jenis prediktor.
-
-## 4. Evaluasi MLR dan Ridge
-
-| Metrik | MLR (OLS) | Ridge (alpha=1.0) |
-|---|---:|---:|
-| Test MAE | Rp74.982,14 | Rp74.629,41 |
-| Test RMSE | Rp99.906,60 | Rp98.850,74 |
-| Test MAPE | 13,10% | 13,01% |
-| Test R² | 0,6991 | 0,7054 |
-| Adjusted R² | 0,5110 | 0,5213 |
-
-Pada konfigurasi ini Ridge sedikit lebih baik daripada OLS untuk semua metrik test yang ditampilkan. Ridge menggunakan `alpha=1.0` dalam notebook perbandingan ini.
-
-## 5. Perbandingan Empat Model
-
-| Model | CV MAE 5-Fold | Test MAE | Test RMSE | Test MAPE | Test R² |
+| Model (Grouped Holdout 105) | Mean Residual | SD Residual | Min Residual | Max Residual | Positif / Negatif |
 |---|---:|---:|---:|---:|---:|
-| MLR (OLS) | Rp73.949,31 | Rp74.982,14 | Rp99.906,60 | 13,10% | 0,6991 |
-| Ridge (alpha=1.0) | Rp73.676,97 | Rp74.629,41 | Rp98.850,74 | 13,01% | 0,7054 |
-| Random Forest (tuned) | Rp77.096,73 | **Rp63.046,24** | Rp91.154,42 | 11,68% | 0,7495 |
-| Gradient Boosting (tuned) | Rp74.316,35 | Rp63.164,55 | **Rp89.469,06** | **11,27%** | **0,7587** |
+| MLR OLS (40 Fitur Hedonik) | +Rp8.882,68 | Rp91.556,61 | −Rp214.553,73 | +Rp226.756,13 | 51 / 54 |
+| MLR Ridge `alpha=50,0` (40 Fitur Hedonik) | +Rp9.760,55 | Rp91.276,16 | −Rp189.105,54 | +Rp242.905,17 | 54 / 51 |
+| Gradient Boosting (Tuned, 21 Fitur Produksi `#112`) | +Rp16.768,59 | Rp90.802,58 | −Rp159.785,05 | +Rp239.381,42 | 54 / 51 |
 
-Parameter terbaik hasil pencarian pada data training:
+**Hubungan intercept dan residual:** Pada data latih OLS dengan intercept, rata-rata residual tepat **Rp0,00** (`residual_train_ols_mean_rp = 0.0`) sesuai persamaan normal OLS. Pada holdout (105 observasi dari 59 grup properti baru), rata-rata residual sedikit positif (+Rp8,9 rb hingga +Rp16,8 rb, masih jauh di bawah 1 SD ~Rp91 rb), menunjukkan tidak ada bias sistematis ekstrem meski terdapat variasi harga properti yang belum sepenuhnya tertangkap fitur observasi.
 
-- Random Forest: `max_depth=10`, `min_samples_leaf=1`, `min_samples_split=8`, `n_estimators=150`.
-- Gradient Boosting: `learning_rate=0.05`, `max_depth=3`, `n_estimators=150`, `subsample=0.8`.
+#### 3.2 Distribusi Agregat Residual per Kelompok Prediksi (MLR OLS, `n >= 10`, Dibulatkan Rp5.000)
 
-**Interpretasi:** Random Forest memiliki Test MAE terendah pada perbandingan ini, sedangkan Gradient Boosting memiliki Test RMSE dan MAPE lebih rendah serta R² lebih tinggi. Selisih Test MAE kedua model hanya Rp118,31. Karena itu, hasil tidak menunjukkan satu model unggul pada semua metrik.
+| Kelompok Prediksi | n | Rata-rata Aktual | Rata-rata Prediksi | Rata-rata Residual | Rata-rata \|Error\| |
+|---|---:|---:|---:|---:|---:|
+| Kelompok 1 | 11 | Rp430.000 | Rp405.000 | +Rp30.000 | Rp65.000 |
+| Kelompok 2 | 11 | Rp550.000 | Rp540.000 | +Rp10.000 | Rp70.000 |
+| Kelompok 3 | 11 | Rp600.000 | Rp610.000 | −Rp10.000 | Rp55.000 |
+| Kelompok 4 | 11 | Rp695.000 | Rp650.000 | +Rp45.000 | Rp70.000 |
+| Kelompok 5 | 11 | Rp700.000 | Rp690.000 | +Rp10.000 | Rp75.000 |
+| Kelompok 6 | 10 | Rp735.000 | Rp710.000 | +Rp25.000 | Rp120.000 |
+| Kelompok 7 | 10 | Rp720.000 | Rp745.000 | −Rp25.000 | Rp70.000 |
+| Kelompok 8 | 10 | Rp865.000 | Rp795.000 | +Rp70.000 | Rp90.000 |
+| Kelompok 9 | 10 | Rp810.000 | Rp830.000 | −Rp25.000 | Rp60.000 |
+| Kelompok 10 | 10 | Rp900.000 | Rp950.000 | −Rp50.000 | Rp65.000 |
 
-Catatan: pemilihan model final sebaiknya mempertimbangkan metrik validasi silang dan kriteria evaluasi yang telah ditetapkan sebelum melihat test set. Nilai test digunakan sebagai evaluasi akhir, bukan untuk tuning parameter. Adjusted R² secara klasik dikembangkan untuk regresi linear; angka adjusted R² untuk model pohon yang muncul dalam tabel notebook sebaiknya tidak dijadikan dasar perbandingan utama.
+#### 3.3 Kasus Ekstrem Positif dan Negatif (Anonim & Dibulatkan Rp5.000 — MLR OLS Holdout)
 
-## 6. Analisis Residual
+Sesuai kebijakan privasi (`#38` & `#42`), seluruh nama kos, ID mentah, dan kecamatan dihapus dari tabel publik berikut:
 
-### 6.1 Ringkasan residual testing
-
-- Jumlah data testing: 105
-- Rata-rata residual: **+Rp4.815,68**
-- Residual minimum: **-Rp424.306,54**
-- Residual maksimum: **+Rp355.383,30**
-
-Rata-rata residual positif menunjukkan bahwa, secara rata-rata pada sampel testing ini, prediksi model sedikit lebih rendah daripada harga aktual. Nilainya relatif kecil dibandingkan penyebaran residual, sehingga tidak berarti setiap prediksi mengalami underestimation.
-
-Pada OLS yang dilatih dengan intercept, rata-rata residual training mendekati nol karena sifat solusi kuadrat terkecil. Rata-rata residual test tidak harus nol karena observasi test tidak digunakan untuk mengestimasi koefisien.
-
-### 6.2 Lima residual positif terbesar — harga aktual di atas estimasi
-
-| Nama kos | Kecamatan | Aktual | Prediksi | Residual |
+| Kasus Anonim | Arah Residual | Aktual (Bulat) | Prediksi (Bulat) | Residual (Bulat) |
 |---|---|---:|---:|---:|
-| Kos Marimar | Balige | Rp1.000.000 | Rp644.616,70 | **+Rp355.383,30** |
-| Griya Pesona Danau | Balige | Rp975.000 | Rp782.262,29 | +Rp192.737,71 |
-| Lia Kost / Homestay | Balige | Rp1.025.000 | Rp833.022,85 | +Rp191.977,15 |
-| Kos Bapak Pane | Habinsaran | Rp550.000 | Rp362.276,43 | +Rp187.723,57 |
-| Kos Anugerah | Laguboti | Rp500.000 | Rp331.206,27 | +Rp168.793,73 |
+| `HOLD_POS_01` | Positif (aktual > prediksi) | Rp875.000 | Rp650.000 | +Rp225.000 |
+| `HOLD_POS_02` | Positif (aktual > prediksi) | Rp1.025.000 | Rp815.000 | +Rp210.000 |
+| `HOLD_POS_03` | Positif (aktual > prediksi) | Rp875.000 | Rp670.000 | +Rp205.000 |
+| `HOLD_POS_04` | Positif (aktual > prediksi) | Rp975.000 | Rp775.000 | +Rp200.000 |
+| `HOLD_POS_05` | Positif (aktual > prediksi) | Rp900.000 | Rp700.000 | +Rp200.000 |
+| `HOLD_NEG_01` | Negatif (aktual < prediksi) | Rp800.000 | Rp1.015.000 | −Rp215.000 |
+| `HOLD_NEG_02` | Negatif (aktual < prediksi) | Rp575.000 | Rp710.000 | −Rp135.000 |
+| `HOLD_NEG_03` | Negatif (aktual < prediksi) | Rp480.000 | Rp615.000 | −Rp135.000 |
+| `HOLD_NEG_04` | Negatif (aktual < prediksi) | Rp440.000 | Rp570.000 | −Rp130.000 |
+| `HOLD_NEG_05` | Negatif (aktual < prediksi) | Rp625.000 | Rp755.000 | −Rp130.000 |
 
-Residual positif menunjukkan harga aktual lebih tinggi daripada prediksi model. Unit tersebut dapat ditandai sebagai relatif lebih mahal dibanding estimasi MLR, bukan otomatis dinyatakan terlalu mahal berdasarkan harga pasar.
+**Interpretasi penting:** Residual besar merupakan **kesalahan prediksi model** akibat faktor yang tidak terekam di survei (misalnya kondisi fisik bangunan, renovasi baru, kualitas lingkungan mikro, atau promo pemilik kos). Besarnya residual pada eksperimen hedonik **tidak** otomatis menetapkan status harga wajar/kemahalan; klasifikasi harga wajar aplikasi mengikuti kontrak resmi **`#22`** (toleransi **±6% inklusif** terhadap prediksi **model produksi aktif dari manifest**, saat ini `Gradient Boosting (Tuned)`).
 
-### 6.3 Lima residual negatif terbesar — harga aktual di bawah estimasi
+#### 3.4 Artefak Grafik Grouped Holdout (`reports/figures/issue-18/grouped/`)
 
-| Nama kos | Kecamatan | Aktual | Prediksi | Residual |
-|---|---|---:|---:|---:|
-| Martha Naibaho | Balige | Rp250.000 | Rp674.306,54 | **-Rp424.306,54** |
-| Pondok Jaya Mandiri | Laguboti | Rp600.000 | Rp780.785,98 | -Rp180.785,98 |
-| Kos GKPI Tanding | Laguboti | Rp666.667 | Rp839.180,33 | -Rp172.513,33 |
-| Kos Ros Saragih | Balige | Rp750.000 | Rp879.213,50 | -Rp129.213,50 |
-| Kos Batu Ginting | Laguboti | Rp600.000 | Rp727.943,67 | -Rp127.943,67 |
+Dihasilkan dari `reports/plot_test_predictions.py` dengan verifikasi tepat 105 ID holdout dari `data/split_ids_ablation.csv`:
+1. [`mlr_ols_actual_vs_predicted.png`](../reports/figures/issue-18/grouped/mlr_ols_actual_vs_predicted.png) & [`mlr_ols_residual.png`](../reports/figures/issue-18/grouped/mlr_ols_residual.png) — MLR OLS 40 fitur.
+2. [`mlr_ridge_actual_vs_predicted.png`](../reports/figures/issue-18/grouped/mlr_ridge_actual_vs_predicted.png) & [`mlr_ridge_residual.png`](../reports/figures/issue-18/grouped/mlr_ridge_residual.png) — MLR Ridge (`alpha=50,0`) 40 fitur.
+3. [`gb_prod_actual_vs_predicted.png`](../reports/figures/issue-18/grouped/gb_prod_actual_vs_predicted.png) & [`gb_prod_residual.png`](../reports/figures/issue-18/grouped/gb_prod_residual.png) — Model produksi `Gradient Boosting (Tuned)` 21 fitur (`#112`).
 
-Residual negatif menunjukkan harga aktual lebih rendah daripada prediksi model. Unit tersebut dapat menjadi kandidat relatif lebih terjangkau (*potentially worth it*) dibanding estimasi model. Pemeriksaan fasilitas, kondisi bangunan, dan kualitas data tetap diperlukan sebelum menyimpulkan nilai pasar.
+---
 
-### 6.4 Hubungan residual dengan intercept
+### 4. Ringkasan Perbandingan 4 Model Produksi 21 Fitur (`#112`) & Ablation (`#133`) — Induk `#18`
 
-Untuk model OLS dengan intercept yang diestimasi menggunakan training data, jumlah residual training adalah nol (hingga toleransi numerik). Hal ini berasal dari kondisi normal OLS bahwa jumlah residual training sama dengan nol ketika model memiliki intercept. Sifat tersebut tidak menjamin rata-rata residual test sama dengan nol.
+Seluruh angka produksi di bawah ini ditautkan langsung dari run terverifikasi [`reports/experiments/issue-112/README.md`](../reports/experiments/issue-112/README.md) dan [`models/tuning_report.json`](../models/tuning_report.json) tanpa pelatihan ulang.
 
-## 7. Visualisasi
+#### 4.1 Kohort Primer 523 (21 Fitur Produksi, Grouped Split 418 Train / 105 Holdout)
 
-Script generator `reports/plot_mlr_residual.py` menghasilkan file berikut:
+| Model (21 Fitur Produksi, Kohort 523) | Parameter Terbaik (5-Fold CV) | 5-Fold CV MAE (Mean ± SD) | Holdout MAE | Holdout RMSE | Holdout MAPE | Holdout $R^2$ |
+|---|---|---:|---:|---:|---:|---:|
+| Linear Regression (Baseline) | Default | Rp88.253 ± Rp7.181 | Rp84.659 | Rp110.174 | 13,08% | 0,5400 |
+| Ridge Regression (L2 Tuned) | `ridge__alpha=5.0` (`StandardScaler`) | Rp88.225 ± Rp7.096 | Rp84.626 | Rp110.057 | 13,06% | 0,5409 |
+| Random Forest Regressor (Tuned) | `n_estimators=250`, `max_depth=10`, `min_samples_split=8`, `min_samples_leaf=2` | Rp81.915 ± Rp3.987 | Rp71.504 | Rp89.193 | 10,63% | 0,6985 |
+| **Gradient Boosting (Tuned)** *(CV Winner)* | `n_estimators=100`, `learning_rate=0.05`, `max_depth=3`, `subsample=0.8` | **Rp80.621 ± Rp4.781** | **Rp74.756** | **Rp92.338** | **11,22%** | **0,6769** |
 
-1. `reports/figures/issue-18/01_scatter_actual_vs_predicted_mlr.png` — scatter harga aktual dan prediksi dengan garis ideal `Y = Y_hat`.
-2. `reports/figures/issue-18/02_residual_plot_epsilon.png` — plot `Y_hat` pada sumbu X dan residual pada sumbu Y dengan garis referensi `e = 0`.
-3. `reports/figures/issue-18/03_top10_residual_cases.csv` — lima residual positif terbesar dan lima residual negatif terbesar.
+- **Kriteria pemilihan:** Minimum mean 5-Fold Training CV MAE (`minimum_mean_training_cv_mae`), sehingga **`Gradient Boosting (Tuned)`** ditetapkan sebagai model produksi aktif di manifest, meskipun Random Forest memiliki Holdout MAE lebih rendah pada 105 sampel uji. Pemilihan tidak pernah diubah setelah melihat holdout.
+- **Perbandingan terhadap eksperimen hedonik 40 fitur:** Penambahan 15 dummy kecamatan + rincian fasilitas pada MLR 40 fitur menurunkan Holdout MAE model linear dari `Rp84.659` (21 fitur) menjadi `Rp74.557` (OLS 40 fitur) dan `Rp73.676` (Ridge 40 fitur), menegaskan kuatnya kontribusi lokasi kecamatan serta fasilitas rinci dalam menjelaskan tarif. Kontrak produksi tetap 21 fitur agar kompatibel dengan form kalkulator dan API aktif.
 
-Garis diagonal pada scatter actual-vs-predicted merupakan garis prediksi ideal, bukan garis regresi satu-prediktor. MLR menggunakan beberapa prediktor sehingga tidak dapat digambarkan sebagai satu garis regresi sederhana pada ruang dua dimensi tanpa memilih satu prediktor tertentu.
+#### 4.2 Sensitivitas Kohort 544 (21 Fitur Produksi, Tanpa Filter IQR Global — 435 Train / 109 Holdout)
 
-## 8. Reproduksibilitas dan Pengujian
+| Model (21 Fitur Produksi, Sensitivitas 544) | 5-Fold CV MAE | Holdout MAE | Holdout RMSE | Holdout MAPE | Holdout $R^2$ |
+|---|---:|---:|---:|---:|---:|
+| Linear Regression (Baseline) | Rp90.403 | Rp94.788 | Rp123.841 | 17,70% | 0,5593 |
+| Ridge Regression (L2 Tuned) | Rp90.234 | Rp94.960 | Rp123.720 | 17,73% | 0,5602 |
+| Random Forest Regressor (Tuned) | Rp86.491 | Rp93.039 | Rp132.418 | 17,98% | 0,4962 |
+| **Gradient Boosting (Tuned)** *(CV Winner)* | **Rp83.408** | **Rp93.683** | **Rp134.393** | **17,91%** | **0,4810** |
 
-Jalankan dari root repository:
+#### 4.3 Masukan Ablation & Validasi Antar-Kecamatan (`#133`)
+
+Dari [`reports/experiments/issue-133/README.md`](../reports/experiments/issue-133/README.md) (Random Forest parameter tetap pada 5-fold grouped CV data latih):
+- **Kohort 523:** Lengkap 21 fitur `Rp82.414` (± `Rp4.590`); tanpa blok fasilitas & skor (8 fitur) `Rp98.446` (`+Rp16.032`); tanpa blok jarak & indeks (16 fitur) `Rp80.799` (`−Rp1.615`). Validasi *leave-one-district-out* (16 kecamatan): MAE berbobot **`Rp85.997`**.
+- **Kohort 544:** Lengkap 21 fitur `Rp87.779`; tanpa fasilitas `Rp120.551` (`+Rp32.771`); tanpa jarak `Rp84.840` (`−Rp2.939`); MAE berbobot antar-kecamatan **`Rp90.106`**.
+
+---
+
+## Bagian II — Arsip Pembanding Historis (Random Split 80:20, 40 Fitur — PR #91/#106/#134/#139)
+
+> **Status: Arsip Historis.** Disimpan untuk keterlacakan sebelum penerapan grouped split (`#132`). Artefak baseline Samuel tetap dipertahankan utuh di `models/mlr_hedonic.py` dan `models/mlr_coefficients.json`. Untuk arsip tuning historis 509 baris random split (`#36`), lihat [`docs/hasil-tuning-rf-gb.md`](hasil-tuning-rf-gb.md).
+
+- **Konfigurasi historis:** `data/staging/survey_clean_v1.csv`, 523 baris (`418/105`), `train_test_split(test_size=0.20, random_state=42, shuffle=True)`, 40 fitur, Ridge `alpha=1.0` tanpa scaling fold-only.
+- **Intercept historis:** OLS `Rp264.899,58` | Ridge `Rp251.522,53`.
+- **Metrik historis (40 fitur, random split):**
+  - MLR (OLS): CV MAE `Rp73.949,31`, Test MAE `Rp74.982,14`, RMSE `Rp99.906,60`, MAPE `13,10%`, $R^2$ `0,6991`, Adj. $R^2$ `0,5110`.
+  - Ridge (`alpha=1.0`): CV MAE `Rp73.676,97`, Test MAE `Rp74.629,41`, RMSE `Rp98.850,74`, MAPE `13,01%`, $R^2$ `0,7054`, Adj. $R^2$ `0,5213`.
+  - Random Forest (tuned, 40 fitur random): Test MAE `Rp63.046,24`, RMSE `Rp91.154,42`, MAPE `11,68%`, $R^2$ `0,7495`.
+  - Gradient Boosting (tuned, 40 fitur random): Test MAE `Rp63.164,55`, RMSE `Rp89.469,06`, MAPE `11,27%`, $R^2$ `0,7587`.
+- **Residual historis (OLS random split, n=105):** mean `+Rp4.815,68`, min `−Rp424.306,54`, max `+Rp355.383,30`. (Nama kos individual pada arsip sebelumnya tidak lagi ditampilkan di dokumen publik demi privasi data.)
+
+---
+
+## Reproduksibilitas dan Pengujian
 
 ```powershell
-py reports/plot_mlr_residual.py
-py -m unittest tests.test_mlr_residual -v
-py -m unittest discover -s tests -v
+# Reproduksi eksperimen MLR hedonik grouped (#29)
+python -m models.mlr_grouped_candidate --output reports/experiments/issue-29 --no-holdout-csv
+
+# Reproduksi visualisasi residual anonim (#38) dari file holdout terverifikasi
+python reports/plot_test_predictions.py --predictions <path/holdout_predictions.csv> --model "Linear Regression (Baseline)" --split data/split_ids_ablation.csv --output reports/figures/issue-18/grouped --prefix mlr_ols_ --overwrite
+
+# Jalankan seluruh unit test Python & JavaScript
+python -m unittest discover -s tests -p "test_*.py"
+node --test tests/*.js
 ```
 
-Hasil pengujian yang dilaporkan:
-
-- Unit test residual: 8 tests, `OK`.
-- Seluruh unit test proyek: 51 tests, `OK`.
-
-Notebook yang digunakan: `notebooks/04_multiple_linear_regression.ipynb`.
-
-## 9. Keterbatasan
-
-1. Koefisien regresi merupakan hubungan kondisional pada fitur yang digunakan dan tidak membuktikan kausalitas.
-2. Intercept adalah titik dasar matematis dan tidak selalu menggambarkan kos nyata.
-3. Label relatif lebih mahal/lebih terjangkau hanya didasarkan pada residual model, bukan survei harga pasar terpisah.
-4. Hasil model bergantung pada sampel, pemilihan fitur, encoding kategori, pembagian data, dan konfigurasi tuning.
-5. Hasil MLR/Ridge dalam laporan ini menggunakan matriks desain MLR 40 kolom dan Ridge `alpha=1.0`; hasil dari pipeline model lain dengan fitur atau parameter berbeda tidak boleh dibandingkan seolah-olah berasal dari eksperimen identik.
-
-## 10. Kesimpulan
-
-Eksperimen berhasil melatih MLR (OLS) dan Ridge menggunakan 523 observasi model-ready dengan 418 data training dan 105 data testing. Ridge sedikit meningkatkan metrik dibandingkan OLS pada konfigurasi ini. Dalam perbandingan empat model dengan matriks fitur dan test set yang sama, Random Forest memperoleh Test MAE terendah, sementara Gradient Boosting memperoleh Test RMSE dan MAPE terendah serta R² tertinggi. Analisis residual mengidentifikasi unit yang harga aktualnya jauh di atas maupun di bawah estimasi MLR. Seluruh script residual dan unit test yang dilaporkan telah berhasil dijalankan.
+Notebook interaktif terkait: [`notebooks/04_multiple_linear_regression.ipynb`](../notebooks/04_multiple_linear_regression.ipynb).

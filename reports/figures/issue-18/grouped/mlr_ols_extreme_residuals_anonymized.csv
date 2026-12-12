@@ -1,0 +1,11 @@
+kasus_anonim,arah_residual,harga_aktual_bulat_rp,harga_prediksi_bulat_rp,residual_bulat_rp,abs_error_bulat_rp
+HOLD_POS_01,Positif (aktual > prediksi),875000.0,650000.0,225000.0,225000.0
+HOLD_POS_02,Positif (aktual > prediksi),1025000.0,815000.0,210000.0,210000.0
+HOLD_POS_03,Positif (aktual > prediksi),875000.0,670000.0,205000.0,205000.0
+HOLD_POS_04,Positif (aktual > prediksi),975000.0,775000.0,200000.0,200000.0
+HOLD_POS_05,Positif (aktual > prediksi),900000.0,700000.0,200000.0,200000.0
+HOLD_NEG_01,Negatif (aktual < prediksi),800000.0,1015000.0,-215000.0,215000.0
+HOLD_NEG_02,Negatif (aktual < prediksi),575000.0,710000.0,-135000.0,135000.0
+HOLD_NEG_03,Negatif (aktual < prediksi),480000.0,615000.0,-135000.0,135000.0
+HOLD_NEG_04,Negatif (aktual < prediksi),440000.0,570000.0,-130000.0,130000.0
+HOLD_NEG_05,Negatif (aktual < prediksi),625000.0,755000.0,-130000.0,130000.0
