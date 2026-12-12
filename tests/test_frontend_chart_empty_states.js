@@ -90,6 +90,45 @@ function setRows(context, rows) {
   );
 }
 
+test('public district focus only uses published aggregates and keeps the summary query fixed', () => {
+  const { context, calls } = createContext();
+  setRows(context, []);
+  vm.runInContext(`
+    APP_PAYLOAD = { row_access_restricted: true, survey_eda: { kecamatan: [
+      { label: 'Balige', count: 12, median: 600000 },
+      { label: 'Kelompok kecil', count: 4, median: 500000 }
+    ] } };
+    document.getElementById('filterKecamatan').value = 'Balige';
+    renderPublicDistrictTreemap();
+  `, context);
+  assert.equal(Object.keys(context.getSummaryFilters()).length, 0);
+  const tree = calls.find(call => call.id === 'plotPublicDistrictTree');
+  assert.equal(tree.data[0].type, 'treemap');
+  assert.deepEqual(Array.from(tree.data[0].labels), ['Kabupaten Toba', 'Balige']);
+});
+
+test('distance coverage suppresses small cells and median panels share a price axis', () => {
+  const { context, calls } = createContext();
+  setRows(context, []);
+  vm.runInContext(`
+    APP_PAYLOAD = { row_access_restricted: true };
+    const tiers = [
+      { classification: 'Sangat Dekat (<= 500 m)', n: 10, median: 600000, q1: 500000, q3: 700000 },
+      { classification: 'Dekat (501 - 1000 m)', n: 3, median: 800000, q1: 700000, q3: 900000 }
+    ];
+    renderIssue30DistanceCharts({ spearman_correlations: [], tier_statistics: {
+      klasifikasi_jarak_jalan_raya: tiers,
+      klasifikasi_jarak_pasar_minimarket: tiers
+    } });
+  `, context);
+  const heatmap = calls.find(call => call.id === 'plotHeatmapKorelasi');
+  assert.deepEqual(Array.from(heatmap.data[0].z[0]), [10, null, null, null]);
+  const panels = calls.find(call => call.id === 'plotIssue30DistanceTiers');
+  assert.equal(panels.layout.yaxis2.matches, 'y');
+  assert.equal(panels.data[0].x.length, 1);
+  assert.equal(panels.data[1].xaxis, 'x2');
+});
+
 function chartRow(overrides = {}) {
   return {
     kode_unit_kos: 'TOBA_001',
