@@ -136,16 +136,46 @@ class Tab9HoldoutEvaluationApiTest(unittest.TestCase):
         self.assertEqual(len(data_ids), 557)
         self.assertEqual(data_ids, i44_ids)
 
-        # Real boarding house names and raw model residuals are absent from public responses.
+        # Real boarding house names, raw model residuals, and linking columns are absent publicly.
+        forbidden_linking = (
+            "pred_gb",
+            "pred_ols",
+            "pred_ridge",
+            "selisih_rp",
+            "abs_error",
+            "source_url",
+            "latitude",
+            "longitude",
+            "id_lokasi",
+            "id_spesifikasi",
+            "id_aturan",
+            "id_kontrak",
+            "harga_sewa",
+            "biaya_tambahan_rp",
+            "nama_tempat_krusial",
+            "tujuan_utama",
+            "model_ready",
+            "price_anomaly_iqr",
+            "duplicate_logis",
+            "exact_duplicate",
+        )
         for record in data_payload["records"]:
             self.assertNotIn(record["nama_kost"], raw_names)
-            for forbidden_col in ("pred_gb", "pred_ols", "pred_ridge", "selisih_rp", "abs_error"):
+            self.assertTrue(set(record).issubset(server._PUBLIC_ANALYTICS_RECORD_COLUMNS))
+            for forbidden_col in forbidden_linking:
                 self.assertNotIn(forbidden_col, record)
             self.assertEqual(record["pred_rf"] % 5000, 0)
         for record in i44_payload["records"]:
             self.assertNotIn(record["nama_kost"], raw_names)
+            self.assertTrue(set(record).issubset(server._PUBLIC_ISSUE44_RECORD_COLUMNS))
+            for forbidden_col in forbidden_linking:
+                self.assertNotIn(forbidden_col, record)
+        self.assertTrue(
+            set(wh_payload["columns"]).isdisjoint(server._PUBLIC_WAREHOUSE_STRIPPED_COLUMNS)
+        )
         for row in wh_payload["rows"]:
             self.assertNotIn(row["nama_kost"], raw_names)
+            self.assertTrue(set(row).isdisjoint(server._PUBLIC_WAREHOUSE_STRIPPED_COLUMNS))
 
     def test_individual_holdout_and_unredacted_audit_endpoints_require_admin_permission(self):
         with mock.patch.object(server, "ADMIN_API_KEY", ""):

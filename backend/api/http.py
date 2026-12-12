@@ -62,13 +62,141 @@ REGISTRY_MANIFEST_PATH = os.path.join(MODEL_DIR, "registry", "model_manifest.jso
 GROUPED_SPLIT_PATH = os.path.join(BASE_DIR, "data", "split_ids_ablation.csv")
 MANIFEST_REQUIRED_KEYS = ("model_artifact", "features", "best_algorithm", "sklearn_version")
 _PUBLIC_ID_SALT = secrets.token_hex(16)
-_PUBLIC_STRIPPED_PREDICTION_FIELDS = (
-    "pred_gb",
-    "pred_ols",
-    "pred_ridge",
-    "selisih_rp",
-    "abs_error",
-)
+_PUBLIC_ANALYTICS_RECORD_COLUMNS = frozenset({
+    "ac",
+    "ac_non_ac",
+    "accepted_for_analysis",
+    "ada_cermin",
+    "ada_dipan",
+    "ada_kasur",
+    "ada_kulkas_pribadi",
+    "ada_lemari",
+    "ada_meja_belajar",
+    "ada_shower",
+    "ada_tv",
+    "ada_water_heater",
+    "air_gunung",
+    "air_pdam",
+    "air_sumur_bor",
+    "air_sumur_gali",
+    "aturan_jam_malam_masuk",
+    "bebas_24jam",
+    "dapur",
+    "dapur_bersama",
+    "dapur_pribadi",
+    "desa_kelurahan",
+    "fasilitas",
+    "fasilitas_cuci_jemur",
+    "fasilitas_dapur_kulkas",
+    "fasilitas_kamar_detail",
+    "harga_bulanan_norm",
+    "id_kost",
+    "indeks_aksesibilitas_lokasi",
+    "is_ac",
+    "is_tahunan",
+    "is_wifi",
+    "jarak_fasilitas_kesehatan_m",
+    "jarak_ibadah_m",
+    "jarak_jalan_raya_m",
+    "jarak_kampus_sekolah_tempatkerja_m",
+    "jarak_ke_jalan_raya_m",
+    "jarak_ke_kampus_kantor_sekolah_terdekat_km",
+    "jarak_ke_pasar_km",
+    "jarak_krusial_km",
+    "jarak_laundry_m",
+    "jarak_pasar_minimarket_m",
+    "jarak_pusat_kota_m",
+    "jarak_tempat_ibadah_m",
+    "jenis_kos",
+    "jumlah_lantai",
+    "kategori_lantai",
+    "kategori_penghuni",
+    "keamanan_cctv",
+    "keamanan_kos",
+    "keamanan_penjaga",
+    "kecamatan",
+    "kelengkapan_kamar_mandi",
+    "klasifikasi_jarak_fasilitas_kesehatan",
+    "klasifikasi_jarak_jalan_raya",
+    "klasifikasi_jarak_kampus_sekolah_tempatkerja",
+    "klasifikasi_jarak_laundry",
+    "klasifikasi_jarak_pasar_minimarket",
+    "klasifikasi_jarak_pusat_kota",
+    "klasifikasi_jarak_tempat_ibadah",
+    "kloset_duduk",
+    "kloset_jongkok",
+    "km_dalam",
+    "kode_unit_kos",
+    "lahan_parkir",
+    "listrik_termasuk",
+    "luas_kamar_m2",
+    "nama_kost",
+    "parkir_mobil",
+    "parkir_motor",
+    "periode_sewa",
+    "pred_rf",
+    "selisih_persen",
+    "sewa_tahunan_bulanan",
+    "skema_biaya_listrik",
+    "skor_kelengkapan_fasilitas",
+    "status_kewajaran",
+    "status_penyewa",
+    "sumber_air_utama",
+    "tahun_mulai_sewa",
+    "tipe_kamar_mandi",
+    "wifi",
+    "wifi_non_wifi",
+})
+_PUBLIC_ISSUE44_RECORD_COLUMNS = frozenset({
+    "accepted_for_analysis",
+    "ac_non_ac",
+    "aturan_jam_malam_masuk",
+    "desa_kelurahan",
+    "fasilitas_cuci_jemur",
+    "fasilitas_dapur_kulkas",
+    "fasilitas_kamar_detail",
+    "harga_bulanan_norm",
+    "id_kost",
+    "jenis_kos",
+    "kategori_lantai",
+    "kategori_penghuni",
+    "keamanan_kos",
+    "kecamatan",
+    "kelengkapan_kamar_mandi",
+    "kode_unit_kos",
+    "lahan_parkir",
+    "luas_kamar_m2",
+    "nama_kost",
+    "periode_sewa",
+    "sewa_tahunan_bulanan",
+    "skema_biaya_listrik",
+    "status_penyewa",
+    "sumber_air_utama",
+    "tahun_mulai_sewa",
+    "tipe_kamar_mandi",
+    "wifi_non_wifi",
+})
+_PUBLIC_WAREHOUSE_STRIPPED_COLUMNS = frozenset({
+    "biaya_tambahan_rp",
+    "duplicate_logis",
+    "exact_duplicate",
+    "harga_masih_berlaku",
+    "harga_sewa",
+    "id_aturan",
+    "id_kontrak",
+    "id_lokasi",
+    "id_spesifikasi",
+    "is_biaya_tambahan",
+    "kos_aktif",
+    "latitude",
+    "longitude",
+    "model_ready",
+    "nama_tempat_krusial",
+    "price_anomaly_iqr",
+    "source_url",
+    "status_harga",
+    "tujuan_utama",
+})
 
 
 def _is_admin_request(headers):
@@ -102,11 +230,15 @@ def _public_kos_label(row):
 
 
 def _sanitize_public_analytics_records(records):
-    """Strip direct split IDs, real kos names, and raw per-model residuals from public records."""
+    """Apply strict UI allowlist and strip split IDs, kos names, and raw residuals from public records."""
     sanitized = []
     for row in records:
-        item = dict(row)
-        raw_id = item.get("id_kost")
+        item = {
+            key: value
+            for key, value in row.items()
+            if key in _PUBLIC_ANALYTICS_RECORD_COLUMNS
+        }
+        raw_id = row.get("id_kost")
         if raw_id is not None:
             public_id = _public_record_id(raw_id)
             item["id_kost"] = public_id
@@ -114,8 +246,6 @@ def _sanitize_public_analytics_records(records):
                 item["kode_unit_kos"] = public_id
         if "nama_kost" in item:
             item["nama_kost"] = _public_kos_label(item)
-        for field in _PUBLIC_STRIPPED_PREDICTION_FIELDS:
-            item.pop(field, None)
         if "pred_rf" in item:
             item["pred_rf"] = _coarsen_public_rp(item["pred_rf"])
         if "selisih_persen" in item and item["selisih_persen"] is not None:
@@ -136,11 +266,15 @@ def _sanitize_public_analytics_records(records):
 
 
 def _sanitize_public_issue44_records(records):
-    """Mask raw split IDs and kos names consistently with /api/data for public callers."""
+    """Apply Issue #44 allowlist and mask raw split IDs and kos names for public callers."""
     sanitized = []
     for row in records:
-        item = dict(row)
-        raw_id = item.get("id_kost")
+        item = {
+            key: value
+            for key, value in row.items()
+            if key in _PUBLIC_ISSUE44_RECORD_COLUMNS
+        }
+        raw_id = row.get("id_kost")
         if raw_id is not None:
             public_id = _public_record_id(raw_id)
             item["id_kost"] = public_id
@@ -160,12 +294,16 @@ def _sanitize_public_issue44_records(records):
 
 
 def _sanitize_public_warehouse_rows(rows):
-    """Redact row identifiers and kos names in public warehouse previews."""
+    """Redact row identifiers, kos names, and sensitive linking columns in public warehouse previews."""
     sanitized = []
     has_id = False
     for row in rows:
-        item = dict(row)
-        raw_id = item.get("id_kost")
+        item = {
+            key: value
+            for key, value in row.items()
+            if key not in _PUBLIC_WAREHOUSE_STRIPPED_COLUMNS
+        }
+        raw_id = row.get("id_kost")
         if raw_id is not None:
             has_id = True
             public_id = _public_record_id(raw_id)
@@ -175,11 +313,15 @@ def _sanitize_public_warehouse_rows(rows):
         elif item.get("kode_unit_kos") is not None:
             item["kode_unit_kos"] = _public_record_id(item["kode_unit_kos"])
         if "nama_kost" in item:
-            item["nama_kost"] = _public_kos_label(item)
+            item["nama_kost"] = _public_kos_label(row)
         sanitized.append(item)
     if has_id:
         sanitized.sort(key=lambda r: str(r.get("id_kost") or ""))
     return sanitized
+
+
+def _sanitize_public_warehouse_columns(columns):
+    return [col for col in columns if col not in _PUBLIC_WAREHOUSE_STRIPPED_COLUMNS]
 
 
 class RequestValidationError(ValueError):
@@ -594,11 +736,13 @@ def get_full_analytics_payload(*, include_private=False):
             cnt = conn.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
             sample_df = pd.read_sql_query(f"SELECT * FROM {tbl} LIMIT 25", conn)
             sample_rows = sample_df.to_dict(orient="records")
+            sample_columns = list(sample_df.columns)
             if not include_private:
                 sample_rows = _sanitize_public_warehouse_rows(sample_rows)
+                sample_columns = _sanitize_public_warehouse_columns(sample_columns)
             tables_info[tbl] = {
                 "count": int(cnt),
-                "columns": list(sample_df.columns),
+                "columns": sample_columns,
                 "rows": sample_rows,
             }
 
@@ -1296,14 +1440,16 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                     df_t = pd.read_sql_query(f"SELECT * FROM {table_name} LIMIT 100", conn)
                     total_c = conn.execute(f"SELECT COUNT(*) FROM {table_name}").fetchone()[0]
                 rows = df_t.to_dict(orient="records")
+                columns = list(df_t.columns)
                 if not is_admin:
                     rows = _sanitize_public_warehouse_rows(rows)
+                    columns = _sanitize_public_warehouse_columns(columns)
                 self._send_json({
                     "status": "ok",
                     "privacy_mode": "authorized_admin" if is_admin else "public_redacted",
                     "table": table_name,
                     "total_rows": int(total_c),
-                    "columns": list(df_t.columns),
+                    "columns": columns,
                     "rows": rows,
                 })
             except Exception as exc:
