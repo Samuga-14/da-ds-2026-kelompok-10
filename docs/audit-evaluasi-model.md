@@ -11,6 +11,30 @@ Kohort historis memakai 523 observasi model-ready dari 557 observasi accepted. G
 
 Pembagian historis lama mempunyai 45 grup yang muncul di kedua partisi. Pada split baru hasil pemeriksaan adalah 0 ID dan 0 grup yang beririsan antara latih dan uji, serta 0 grup yang melintasi fold validasi. Lima fold dikelompokkan hanya pada partisi latih.
 
+## Verifikasi kandidat identitas properti untuk #132
+
+Pemeriksaan menggunakan CSV canonical 594 respons, workbook ekspor survei 594 respons,
+dan dua ekspor formulir tambahan berisi 333 dan 68 respons. Workbook memuat himpunan
+nama, kecamatan, dan desa/kelurahan yang sama. Waktu respons dari kedua ekspor tambahan
+juga sudah tercakup pada sumber canonical. Kolom tautan Google Maps pada ekspor 68
+respons tidak terisi. Sumber yang diperiksa tidak menyediakan pengenal properti tetap
+untuk membedakan unit dengan nama dan lokasi administratif yang sama. Koordinat
+warehouse berasal dari penempatan sintetis di sekitar kecamatan sehingga tidak dipakai
+sebagai bukti identitas fisik.
+
+Pada kohort 523, 114 dari 295 grup memuat lebih dari satu observasi. Terdapat 13 nama
+ternormalisasi yang berulang pada kombinasi lokasi administratif yang berbeda. Aturan
+konservatif mempertahankan nama ternormalisasi yang sama pada kecamatan dan
+desa/kelurahan yang sama sebagai satu grup. Nama yang sama pada lokasi administratif
+berbeda tetap terpisah. Grup dapat mencakup beberapa properti berbeda dengan nama
+generik, atau memisahkan properti yang dicatat dengan nama dan lokasi berbeda.
+
+Reproduksi pada `6f027fe` cocok dengan seluruh ID, grup, partisi, dan fold pada
+`data/split_ids_ablation.csv`. Nol irisan grup berlaku pada kunci tersebut. Eksperimen
+[#133](../reports/experiments/issue-133/README.md) memakai pembagian ini; konfirmasi
+atas batas verifikasi identitas dan aturan konservatif dicatat melalui review #132/#133.
+Jika bukti lapangan kemudian mengubah grup, perbarui split dan ulangi evaluasi terkait.
+
 ## Pemakaian
 
 Jalankan perintah dari akar repositori untuk mereproduksi daftar split historis.
