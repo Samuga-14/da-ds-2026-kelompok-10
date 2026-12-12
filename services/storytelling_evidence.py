@@ -156,17 +156,37 @@ def _spearman_rho(x: pd.Series, y: pd.Series) -> tuple[float, int] | None:
     return rho, n
 
 
+def _artifact_snapshot_hash(raw: dict) -> str | None:
+    """Extract a compatible 64-hex SHA-256 snapshot hash from a diagnostic artifact."""
+    if not isinstance(raw, dict):
+        return None
+    schema = raw.get("snapshot_schema_version")
+    if schema is not None and schema != "storytelling_snapshot_v2":
+        return None
+    value = raw.get("cohort_snapshot_sha256") or raw.get("snapshot_sha256")
+    if not isinstance(value, str):
+        return None
+    cleaned = value.strip().lower()
+    if len(cleaned) != 64 or any(ch not in "0123456789abcdef" for ch in cleaned):
+        return None
+    return cleaned
+
+
 def diagnostic_artifacts_summary(
     rows: pd.DataFrame | None = None,
     *,
     snapshot_sha256: str | None = None,
     min_group: int = MIN_PUBLIC_GROUP,
     price_step: int = PUBLIC_PRICE_STEP,
+    facility_artifact_path: Path = FACILITY_DIAGNOSTIC_PATH,
+    distance_artifact_path: Path = DISTANCE_DIAGNOSTIC_PATH,
 ) -> dict:
-    """Summarize tracked diagnostic artifacts only when validated against the active cohort.
+    """Summarize tracked diagnostic artifacts strictly when their SHA-256 matches the active cohort.
 
-    Mismatched or unvalidated historical artifacts are NOT loaded as active statistics
-    and are explicitly recorded under `historical_artifacts`.
+    Never treats matching `n`, median, or Spearman statistics as snapshot identity.
+    Legacy artifacts without a compatible `cohort_snapshot_sha256` or with a mismatched
+    hash are labeled historical under `historical_artifacts` and are NOT loaded as active
+    statistics.
     """
     d = _valid_price_frame(rows) if isinstance(rows, pd.DataFrame) else pd.DataFrame()
     public_total = int(len(rows)) if isinstance(rows, pd.DataFrame) else 0
@@ -181,24 +201,14 @@ def diagnostic_artifacts_summary(
         "pending_team_inputs": [],
     }
 
-    if FACILITY_DIAGNOSTIC_PATH.is_file():
-        raw = json.loads(FACILITY_DIAGNOSTIC_PATH.read_text(encoding="utf-8"))
+    if facility_artifact_path.is_file():
+        raw = json.loads(facility_artifact_path.read_text(encoding="utf-8"))
         spearman = raw.get("spearman") or {}
         art_n = int((raw.get("audit") or {}).get("accepted_rows") or 0)
         art_rho = spearman.get("rho")
+        art_hash = _artifact_snapshot_hash(raw)
 
-        matches_active = False
-        if (
-            not d.empty
-            and public_total == active_n == art_n
-            and "jumlah_fasilitas" in d.columns
-            and art_rho is not None
-        ):
-            live_sp = _spearman_rho(d["jumlah_fasilitas"], d["harga_bulanan_norm"])
-            if live_sp is not None and live_sp[1] == art_n and abs(live_sp[0] - float(art_rho)) <= 1e-4:
-                matches_active = True
-
-        if matches_active:
+        if active_hash is not None and art_hash is not None and art_hash == active_hash:
             top_tests = []
             for item in raw.get("mann_whitney_tests") or []:
                 n_pres = int(item.get("n_present") or 0)
@@ -220,57 +230,45 @@ def diagnostic_artifacts_summary(
                     }
                 )
             summary["facility_diagnostics"] = {
-                "snapshot_status": "verified_active_cohort",
+                "snapshot_status": "verified_active_cohort_hash",
                 "is_historical": False,
                 "snapshot_sha256": active_hash,
                 "n_accepted": art_n,
-                "spearman_rho": round(float(art_rho), 4),
+                "spearman_rho": round(float(art_rho), 4) if art_rho is not None else None,
                 "top_facilities": top_tests[:6],
             }
         else:
+            status = (
+                "historical_unverified_hash_excluded"
+                if art_hash is None
+                else "historical_hash_mismatch_excluded"
+            )
+            reason = (
+                "Artefak diagnostik fasilitas historis tidak memiliki cohort_snapshot_sha256 yang kompatibel "
+                "sehingga ditandai historis dan tidak dimuat sebagai statistik aktif."
+                if art_hash is None
+                else "Hash snapshot artefak fasilitas tidak cocok dengan cohort_snapshot_sha256 kohort aktif "
+                "sehingga ditandai historis dan tidak dimuat sebagai statistik aktif."
+            )
             summary["historical_artifacts"].append(
                 {
-                    "artifact": FACILITY_DIAGNOSTIC_PATH.name,
-                    "snapshot_status": "historical_mismatch_excluded",
+                    "artifact": facility_artifact_path.name,
+                    "snapshot_status": status,
                     "is_historical": True,
+                    "artifact_snapshot_sha256": art_hash,
+                    "active_snapshot_sha256": active_hash,
                     "artifact_n_accepted": art_n,
                     "active_n_accepted": active_n,
-                    "reason": (
-                        "Artefak diagnostik fasilitas bersifat historis atau tidak cocok dengan "
-                        "snapshot kohort aktif sehingga tidak dimuat sebagai statistik aktif."
-                    ),
+                    "reason": reason,
                 }
             )
 
-    if DISTANCE_DIAGNOSTIC_PATH.is_file():
-        raw_d = json.loads(DISTANCE_DIAGNOSTIC_PATH.read_text(encoding="utf-8"))
+    if distance_artifact_path.is_file():
+        raw_d = json.loads(distance_artifact_path.read_text(encoding="utf-8"))
         art_n = int(raw_d.get("accepted_n") or 0)
-        art_med = ((raw_d.get("numeric_quality") or {}).get("harga_bulanan_norm") or {}).get("median")
-        road_row = next(
-            (r for r in (raw_d.get("spearman_correlations") or []) if r.get("distance_column") == "jarak_jalan_raya_m"),
-            None,
-        )
-        road_col = next((c for c in ("jarak_jalan_raya_m", "jarak_ke_jalan_raya_m") if c in d.columns), None)
+        art_hash = _artifact_snapshot_hash(raw_d)
 
-        matches_active = False
-        if (
-            not d.empty
-            and public_total == active_n == art_n
-            and art_med is not None
-            and road_row is not None
-            and road_col is not None
-        ):
-            live_med = float(d["harga_bulanan_norm"].median())
-            live_sp = _spearman_rho(d[road_col], d["harga_bulanan_norm"])
-            if (
-                abs(live_med - float(art_med)) <= 1.0
-                and live_sp is not None
-                and live_sp[1] == art_n
-                and abs(live_sp[0] - float(road_row["spearman_rho"])) <= 1e-4
-            ):
-                matches_active = True
-
-        if matches_active:
+        if active_hash is not None and art_hash is not None and art_hash == active_hash:
             corrs = [
                 {
                     "label": str(row["label"]),
@@ -283,24 +281,35 @@ def diagnostic_artifacts_summary(
                 and row.get("distance_median_m") is not None
             ]
             summary["distance_diagnostics"] = {
-                "snapshot_status": "verified_active_cohort",
+                "snapshot_status": "verified_active_cohort_hash",
                 "is_historical": False,
                 "snapshot_sha256": active_hash,
                 "n_accepted": art_n,
                 "spearman_correlations": corrs,
             }
         else:
+            status = (
+                "historical_unverified_hash_excluded"
+                if art_hash is None
+                else "historical_hash_mismatch_excluded"
+            )
+            reason = (
+                "Artefak diagnostik jarak historis tidak memiliki cohort_snapshot_sha256 yang kompatibel "
+                "sehingga ditandai historis dan tidak dimuat sebagai statistik aktif."
+                if art_hash is None
+                else "Hash snapshot artefak jarak tidak cocok dengan cohort_snapshot_sha256 kohort aktif "
+                "sehingga ditandai historis dan tidak dimuat sebagai statistik aktif."
+            )
             summary["historical_artifacts"].append(
                 {
-                    "artifact": DISTANCE_DIAGNOSTIC_PATH.name,
-                    "snapshot_status": "historical_mismatch_excluded",
+                    "artifact": distance_artifact_path.name,
+                    "snapshot_status": status,
                     "is_historical": True,
+                    "artifact_snapshot_sha256": art_hash,
+                    "active_snapshot_sha256": active_hash,
                     "artifact_n_accepted": art_n,
                     "active_n_accepted": active_n,
-                    "reason": (
-                        "Artefak diagnostik jarak bersifat historis atau tidak cocok dengan "
-                        "snapshot kohort aktif sehingga tidak dimuat sebagai statistik aktif."
-                    ),
+                    "reason": reason,
                 }
             )
 

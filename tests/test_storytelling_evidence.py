@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -14,6 +15,9 @@ import pandas as pd
 from services.analytics_service import get_storytelling_insights
 from services.public_disclosure import public_storytelling
 from services.storytelling_evidence import (
+    DISTANCE_DIAGNOSTIC_PATH,
+    FACILITY_DIAGNOSTIC_PATH,
+    _spearman_rho,
     build_public_storytelling_narrative,
     cohort_snapshot_sha256,
     diagnostic_artifacts_summary,
@@ -94,19 +98,16 @@ class StorytellingEvidenceFinalizedTests(unittest.TestCase):
             self.assertGreaterEqual(item["n"], 10)
             self.assertEqual(item["median_rp"] % 5000, 0)
 
+        # Legacy tracked artifacts have no compatible cohort_snapshot_sha256:
+        # they MUST be labeled historical and NOT loaded as active statistics.
         diag = ev["diagnostics"]
-        self.assertEqual(diag["historical_artifacts"], [])
-        self.assertEqual(diag["facility_diagnostics"]["snapshot_status"], "verified_active_cohort")
-        self.assertFalse(diag["facility_diagnostics"]["is_historical"])
-        self.assertEqual(diag["facility_diagnostics"]["n_accepted"], 557)
-        self.assertEqual(diag["distance_diagnostics"]["snapshot_status"], "verified_active_cohort")
-        self.assertFalse(diag["distance_diagnostics"]["is_historical"])
-        self.assertEqual(diag["distance_diagnostics"]["n_accepted"], 557)
-        for fac in diag["facility_diagnostics"]["top_facilities"]:
-            self.assertGreaterEqual(fac["n_present"], 10)
-            self.assertGreaterEqual(fac["n_absent"], 10)
-            self.assertEqual(fac["median_present_rp"] % 5000, 0)
-            self.assertEqual(fac["median_absent_rp"] % 5000, 0)
+        self.assertIsNone(diag["facility_diagnostics"])
+        self.assertIsNone(diag["distance_diagnostics"])
+        self.assertEqual(len(diag["historical_artifacts"]), 2)
+        for item in diag["historical_artifacts"]:
+            self.assertEqual(item["snapshot_status"], "historical_unverified_hash_excluded")
+            self.assertTrue(item["is_historical"])
+            self.assertIsNone(item["artifact_snapshot_sha256"])
 
         pub = public_storytelling(df)
         self.assertEqual(pub["privacy_mode"], "aggregate_public")
@@ -164,25 +165,78 @@ class StorytellingEvidenceFinalizedTests(unittest.TestCase):
                 f"Hash failed to change when mutating single column '{col}' with fixed n",
             )
 
-    def test_diagnostic_artifacts_summary_excludes_mismatched_historical_snapshots(self):
-        # 1. Synthetic cohort with different n
-        synth = _make_synthetic_cohort(15)
-        diag_synth = diagnostic_artifacts_summary(synth)
-        self.assertIsNone(diag_synth["facility_diagnostics"])
-        self.assertIsNone(diag_synth["distance_diagnostics"])
-        self.assertEqual(len(diag_synth["historical_artifacts"]), 2)
-        for item in diag_synth["historical_artifacts"]:
-            self.assertEqual(item["snapshot_status"], "historical_mismatch_excluded")
-            self.assertTrue(item["is_historical"])
+    def test_diagnostic_artifacts_summary_requires_exact_hash_even_when_summary_stats_match(self):
+        df = _load_active_557()
+        base_hash = cohort_snapshot_sha256(df)
+        self.assertIsNotNone(base_hash)
 
-        # 2. Same n=557 cohort, but facility & distance values mutated so stats no longer match JSON artifacts
-        perturbed = _load_active_557().copy()
-        perturbed["jumlah_fasilitas"] = perturbed["jumlah_fasilitas"].iloc[::-1].to_numpy()
-        perturbed["jarak_jalan_raya_m"] = perturbed["jarak_jalan_raya_m"].iloc[::-1].to_numpy()
-        diag_perturbed = diagnostic_artifacts_summary(perturbed)
-        self.assertIsNone(diag_perturbed["facility_diagnostics"])
-        self.assertIsNone(diag_perturbed["distance_diagnostics"])
-        self.assertEqual(len(diag_perturbed["historical_artifacts"]), 2)
+        fac_payload = json.loads(FACILITY_DIAGNOSTIC_PATH.read_text(encoding="utf-8"))
+        fac_payload["snapshot_schema_version"] = "storytelling_snapshot_v2"
+        fac_payload["cohort_snapshot_sha256"] = base_hash
+
+        dist_payload = json.loads(DISTANCE_DIAGNOSTIC_PATH.read_text(encoding="utf-8"))
+        dist_payload["snapshot_schema_version"] = "storytelling_snapshot_v2"
+        dist_payload["cohort_snapshot_sha256"] = base_hash
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            fac_path = Path(tmpdir) / "facility_verified.json"
+            dist_path = Path(tmpdir) / "distance_verified.json"
+            fac_path.write_text(json.dumps(fac_payload), encoding="utf-8")
+            dist_path.write_text(json.dumps(dist_payload), encoding="utf-8")
+
+            # 1. Exact hash match loads both artifacts safely with #42 rounding
+            verified = diagnostic_artifacts_summary(
+                df,
+                facility_artifact_path=fac_path,
+                distance_artifact_path=dist_path,
+            )
+            self.assertEqual(verified["historical_artifacts"], [])
+            self.assertEqual(verified["facility_diagnostics"]["snapshot_status"], "verified_active_cohort_hash")
+            self.assertFalse(verified["facility_diagnostics"]["is_historical"])
+            self.assertEqual(verified["distance_diagnostics"]["snapshot_status"], "verified_active_cohort_hash")
+            self.assertFalse(verified["distance_diagnostics"]["is_historical"])
+            for fac in verified["facility_diagnostics"]["top_facilities"]:
+                self.assertGreaterEqual(fac["n_present"], 10)
+                self.assertGreaterEqual(fac["n_absent"], 10)
+                self.assertEqual(fac["median_present_rp"] % 5000, 0)
+                self.assertEqual(fac["median_absent_rp"] % 5000, 0)
+
+            # 2. Mutate a non-comparison variable (parkir_mobil on 1 row):
+            #    n, price median, facility Spearman, and road Spearman stay IDENTICAL,
+            #    yet cohort_snapshot_sha256 changes -> artifacts MUST be rejected as historical!
+            same_stats_df = df.copy()
+            same_stats_df.loc[same_stats_df.index[0], "parkir_mobil"] = (
+                0 if int(same_stats_df.loc[same_stats_df.index[0], "parkir_mobil"]) == 1 else 1
+            )
+            self.assertEqual(len(same_stats_df), len(df))
+            self.assertEqual(
+                float(same_stats_df["harga_bulanan_norm"].median()),
+                float(df["harga_bulanan_norm"].median()),
+            )
+            self.assertEqual(
+                _spearman_rho(same_stats_df["jumlah_fasilitas"], same_stats_df["harga_bulanan_norm"]),
+                _spearman_rho(df["jumlah_fasilitas"], df["harga_bulanan_norm"]),
+            )
+            self.assertEqual(
+                _spearman_rho(same_stats_df["jarak_jalan_raya_m"], same_stats_df["harga_bulanan_norm"]),
+                _spearman_rho(df["jarak_jalan_raya_m"], df["harga_bulanan_norm"]),
+            )
+            new_hash = cohort_snapshot_sha256(same_stats_df)
+            self.assertNotEqual(new_hash, base_hash)
+
+            rejected = diagnostic_artifacts_summary(
+                same_stats_df,
+                facility_artifact_path=fac_path,
+                distance_artifact_path=dist_path,
+            )
+            self.assertIsNone(rejected["facility_diagnostics"])
+            self.assertIsNone(rejected["distance_diagnostics"])
+            self.assertEqual(len(rejected["historical_artifacts"]), 2)
+            for item in rejected["historical_artifacts"]:
+                self.assertEqual(item["snapshot_status"], "historical_hash_mismatch_excluded")
+                self.assertTrue(item["is_historical"])
+                self.assertEqual(item["artifact_snapshot_sha256"], base_hash)
+                self.assertEqual(item["active_snapshot_sha256"], new_hash)
 
     def test_complement_protection_against_public_total_with_missing_values(self):
         df = _load_active_557().copy()
