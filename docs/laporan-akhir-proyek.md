@@ -46,17 +46,17 @@
 
 ---
 
-> **Catatan penyuntingan untuk tim — hapus bagian ini sebelum pengumpulan.** Draf ini telah diselaraskan dengan hasil pelatihan ulang model pada warehouse survei aktif (`594` raw $\rightarrow$ `569` staging $\rightarrow$ `557` accepted $\rightarrow$ `523` model-ready), manifest model (`models/registry/model_manifest.json`), grafik evaluasi (`reports/figures/model_eval/`), logbook mingguan (`reports/weekly/`), serta pengujian API dan unit test otomatis per 12 Desember 2026. Split berkelompok telah diverifikasi, sedangkan metrik training berkelompok dan ablation menunggu `#112`/`#133`. Item non-teknis yang masih perlu dilengkapi langsung oleh tim sebelum pengumpulan akhir adalah: nama program studi, URL publik deployment Render setelah diverifikasi aktif, tautan video demo, tangkapan layar tampilan browser tiap halaman aplikasi, catatan hasil uji kegunaan bersama responden, serta persentase kontribusi anggota.
+> Bahan review CP5 per 12 Desember 2026. Metrik historis dan bukti pengujian lokal sudah diperiksa. Split berkelompok telah diverifikasi. Metrik training berkelompok dan ablation menunggu #112/#133. Deployment, UAT, video demo, program studi, dan rekap kontribusi menunggu bukti atau konfirmasi tim.
 
 ## Ringkasan Eksekutif
 
 Harga sewa kos di Kabupaten Toba berbeda menurut ukuran kamar, fasilitas, dan lokasi. Calon penyewa membutuhkan cara yang lebih terarah untuk membandingkan pilihan kos, sedangkan pemilik kos membutuhkan gambaran harga dari data, bukan hanya perkiraan. Proyek ini menganalisis data survei kos dan membangun dashboard serta model regresi untuk membantu pengambilan keputusan tersebut.
 
-Data utama berasal dari survei Google Form yang mencatat 594 baris dan 35 kolom pada periode 24 Oktober–1 Desember 2026. Setelah normalisasi, satu baris non-kos dan 24 baris duplikat dikeluarkan. Data staging berisi 569 baris, dengan 557 baris diterima untuk analisis dan 523 baris memenuhi syarat model-ready. Analisis deskriptif menunjukkan median harga ekuivalen bulanan sebesar Rp675.000 dan rata-rata Rp688.833. Balige dan Laguboti memiliki jumlah observasi terbesar. Hubungan jumlah fasilitas dengan harga bersifat positif pada sampel ($\rho = 0{,}6361$), sedangkan hubungan jarak dengan harga umumnya lemah; hasil ini tidak membuktikan hubungan sebab-akibat.
+Data utama berasal dari survei Google Form yang mencatat 594 baris dan 35 kolom pada periode 24 Oktober–1 Desember 2026. Setelah normalisasi, satu baris non-kos dan 24 baris duplikat dikeluarkan. Data staging berisi 569 baris, dengan 557 baris diterima untuk analisis dan 523 baris memenuhi syarat model-ready. Analisis deskriptif menunjukkan median harga ekuivalen bulanan sebesar Rp675.000 dan rata-rata Rp688.833. Balige dan Laguboti memiliki jumlah observasi terbesar. Hubungan jumlah fasilitas dengan harga bersifat positif pada sampel, sedangkan hubungan jarak dengan harga umumnya lemah; hasil ini tidak membuktikan hubungan sebab-akibat.
 
-Pada evaluasi tersinkronisasi untuk 21 fitur *serving* di warehouse aktif (`418` latih / `105` uji), **Random Forest Regressor (Tuned)** memperoleh Test MAE terendah sebesar **Rp69.786** (RMSE Rp103.846, MAPE 12,52%, $R^2 = 0{,}6749$), diikuti **Gradient Boosting Regressor (Tuned)** dengan Test MAE **Rp70.935** dan 5-fold CV MAE terendah **Rp74.413**, mengungguli baseline Linear Regression (Test MAE Rp82.187, $R^2 = 0{,}6171$). Pada pengulangan eksperimen riset 40 fitur terpisah, Gradient Boosting memperoleh MAE uji Rp60.863,40. Seluruh berkas artefak model (`best_rf_model.pkl`, `model_manifest.json`, `metrics_summary.json`, dan `tuning_report.json`) telah diselaraskan dan diverifikasi melalui endpoint `/api/health` dan `/api/predict`, sedangkan hasil split berkelompok dibahas dalam Bab V.
+Random Forest memperoleh MAE uji Rp69.786 dan R² 0,6749 pada eksperimen produksi historis 21 fitur. Pada pengulangan eksperimen riset 40 fitur, Gradient Boosting memperoleh MAE uji Rp60.863,40. Kedua hasil memakai konfigurasi fitur yang berbeda. Hasil berkelompok dibahas dalam Bab V.
 
-Produk proyek mencakup dashboard analitik, pencarian kos, API, dan modul prediksi. Rekomendasi utama adalah menggunakan dashboard sebagai alat bantu perbandingan, bukan penentu harga mutlak. Pemilik kos sebaiknya mempertimbangkan beberapa faktor sekaligus dan calon penyewa perlu memeriksa kondisi aktual kos. Uji kegunaan pengguna dan tautan deployment publik masih menunggu verifikasi tim.
+Produk proyek mencakup dashboard analitik, pencarian kos, API, dan modul prediksi. Rekomendasi utama adalah menggunakan dashboard sebagai alat bantu perbandingan, bukan penentu harga mutlak. Pemilik kos sebaiknya mempertimbangkan beberapa faktor sekaligus dan calon penyewa perlu memeriksa kondisi aktual kos. Uji kegunaan pengguna dan tautan deployment publik belum tercatat pada bahan yang tersedia.
 
 ---
 
@@ -98,10 +98,10 @@ Pertanyaan yang dijawab melalui analisis adalah:
 | Kelengkapan staging | Pemeriksaan sel kosong pada staging | Fitur inti tersedia | 557 sel kosong hanya pada rejection_reason untuk baris accepted |
 | Median tarif bulanan | Median `harga_bulanan_norm` pada data accepted | Ditampilkan sebagai ringkasan pasar, bukan target kelulusan | Rp675.000 |
 | Analisis fasilitas | Jumlah perbandingan fasilitas yang tetap signifikan setelah koreksi Benjamini–Hochberg | Dilaporkan bersama ukuran sampel dan batasan interpretasi | 20 dari 20 perbandingan pada laporan EDA |
-| Kinerja model | MAE pada satu test set yang sama | Model kandidat harus memiliki MAE lebih rendah daripada baseline | Random Forest Tuned memiliki Test MAE **Rp69.786** ($R^2 = 0{,}6749$); baseline Linear Regression Test MAE **Rp82.187** (Gradient Boosting CV MAE **Rp74.413**) |
-| Ketersediaan API | Respons endpoint data, accepted cohort, dan prediksi | Endpoint mengembalikan HTTP 200 dan payload valid | Diuji lokal pada `/api/health`, `/api/data`, `/api/issue44/data`, `/api/summary`, `/api/warehouse`, dan `/api/predict` (hasil rinci di BAB VI) |
+| Kinerja model | MAE pada satu test set yang sama | Model kandidat harus memiliki MAE lebih rendah daripada baseline | Pada konfigurasi historis, MAE uji Random Forest Rp69.786 dan OLS Rp82.187 |
+| Ketersediaan API | Respons endpoint data dan accepted cohort | Endpoint mengembalikan HTTP 200 dan payload valid | Diuji lokal; hasil rinci ada di BAB VI |
 
-Target absolut untuk error model tidak ditetapkan pada dokumen proyek. Karena itu, keberhasilan model dibandingkan dengan baseline pada split yang sama. Seluruh metrik di atas telah disinkronkan dengan model aktif pada `models/registry/model_manifest.json`.
+Target absolut untuk error model tidak ditetapkan pada dokumen proyek. Karena itu, keberhasilan model dibandingkan dengan baseline pada split yang sama. Angka pada baris model harus diperbarui setelah registry model dan metrik aplikasi disinkronkan.
 
 ### 1.5 Ruang Lingkup dan Batasan
 
@@ -360,7 +360,7 @@ Lampiran Bukti Tampilan Dashboard pada [versi Word](laporan-akhir-proyek.docx) m
 | Fasilitas yang lebih lengkap berasosiasi dengan harga yang lebih tinggi pada sampel | Korelasi Spearman jumlah fasilitas ρ = 0,6361; 20 perbandingan fasilitas dilaporkan signifikan setelah koreksi BH | Pemilik dapat menggunakan daftar fasilitas sebagai bahan peninjauan harga; hasil tidak menjamin penambahan fasilitas akan menaikkan harga |
 | Hubungan jarak dan harga tidak seragam dan umumnya lemah | Korelasi absolut terbesar adalah jarak jalan raya ρ = −0,2476; beberapa hubungan berubah ketika wilayah Sitoluama dikeluarkan | Jangan memakai jarak sebagai satu-satunya dasar penetapan harga; periksa kecamatan dan karakteristik kos lain |
 | Sampel tidak merata antarwilayah | Dua kecamatan menyumbang 364 dari 557 observasi | Aplikasi harus menampilkan ukuran sampel bersama median dan tidak menyamakan ringkasan kelompok kecil dengan kesimpulan pasar |
-| Prediksi model adalah perkiraan, bukan keputusan harga | Performa model memiliki MAE uji Rp69.786 (sekitar 12,52% MAPE) pada sampel survei; evaluasi split berkelompok terus disempurnakan | Tampilkan estimasi beserta rentang error dan penjelasan batasan; pengguna perlu memeriksa kondisi kos secara langsung |
+| Prediksi model adalah perkiraan, bukan keputusan harga | Kinerja historis tersedia, dan evaluasi berkelompok sedang disiapkan | Tampilkan estimasi beserta penjelasan batasan; pengguna perlu memeriksa kondisi kos secara langsung |
 
 ---
 
@@ -401,20 +401,16 @@ Audit [#132](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/132) men
 
 ### 5.4 Eksperimen dan Perbandingan Model
 
-Angka pada tabel berikut berasal dari hasil eksekusi tersinkron `python models/train_models.py` pada 523 baris `model_ready` (`418` latih / `105` uji) menggunakan 21 fitur *serving* (`models/features.py`) yang tersimpan konsisten di `models/tuning_report.json`, `models/metrics_summary.json`, dan `models/registry/model_manifest.json`.
+Metrik historis produksi 21 fitur pada `models/tuning_report.json`.
 
-| Model | Hyperparameter terbaik | CV MAE 5-fold (Rp) | Test MAE (Rp) | Test RMSE (Rp) | Test MAPE | Test R² |
-|---|---|---:|---:|---:|---:|---:|
-| Linear Regression | Default | 85.849 | 82.187 | 112.694 | 15,00% | 0,6171 |
-| Ridge Regression | `alpha=5.0` | 85.555 | 82.972 | 113.378 | 15,06% | 0,6125 |
-| **Random Forest** | `max_depth=6`, `min_samples_leaf=1`, `min_samples_split=4`, `n_estimators=250` | 78.390 | **69.786** | **103.846** | 12,52% | **0,6749** |
-| Gradient Boosting | `learning_rate=0.08`, `max_depth=4`, `n_estimators=100`, `subsample=0.8` | **74.413** | 70.935 | 105.331 | **12,18%** | 0,6655 |
+| Model | MAE CV (Rp) | MAE uji (Rp) | RMSE uji (Rp) | MAPE uji | R² uji |
+|---|---:|---:|---:|---:|---:|
+| MLR (OLS) | 85.849 | 82.187 | 112.694 | 15,00% | 0,6171 |
+| Ridge Regression | 85.555 | 82.972 | 113.378 | 15,06% | 0,6125 |
+| Random Forest | 78.390 | 69.786 | 103.846 | 12,52% | 0,6749 |
+| Gradient Boosting | 74.413 | 70.935 | 105.331 | 12,18% | 0,6655 |
 
-Pada test set yang tercatat, Random Forest memiliki MAE paling rendah (**Rp69.786**), RMSE terendah (**Rp103.846**), dan $R^2$ tertinggi (**0,6749**). Gradient Boosting memiliki CV MAE 5-fold paling rendah (**Rp74.413**) dan Test MAPE paling rendah (**12,18%**). Perbedaan ini menunjukkan alasan pemilihan metrik utama harus ditetapkan sebelum membandingkan model.
-
-Lima fitur dengan kontribusi *importance* terbesar pada Random Forest Tuned adalah `skor_kelengkapan_fasilitas` (**61,95%**), `luas_kamar_m2` (**16,39%**), `jarak_krusial_km` (**3,60%**), `indeks_aksesibilitas_lokasi` (**3,13%**), dan `jarak_ke_kampus_kantor_sekolah_terdekat_km` (**2,62%**).
-
-> **Catatan eksperimen pembanding (MLR Hedonik 40 fitur):** Pada cabang integrasi `develop` (`docs/laporan-multiple-linear-regression.md` dan `models/mlr_hedonic.py`), eksperimen riset 40 fitur yang diulang dengan scikit-learn 1.9.1 mencatat MAE uji Gradient Boosting Rp60.863,40 serta hasil *ceteris paribus* OLS dengan intercept Rp264.899,58 dan koefisien positif tertinggi pada `ac` (+Rp212.440,55), `dapur_pribadi` (+Rp74.297,93), serta `is_wifi` (+Rp69.921,74). Karena susunan fiturnya berbeda dari 21 fitur *serving* aplikasi, kedua eksperimen dilaporkan terpisah dan tidak dicampur.
+Eksperimen riset 40 fitur yang diulang dengan scikit-learn 1.9.1 mencatat MAE uji Gradient Boosting Rp60.863,40. Spesifikasi kedua eksperimen dicatat secara terpisah.
 
 ### 5.5 Hyperparameter Tuning
 
@@ -424,19 +420,11 @@ Tuning menggunakan `GridSearchCV` dengan 5-fold cross-validation dan skor negati
 - Random Forest: jumlah pohon 150 atau 250; kedalaman 6, 10, atau tanpa batas; `min_samples_split` 4 atau 8; `min_samples_leaf` 1 atau 2.
 - Gradient Boosting: 100 atau 150 estimator; `learning_rate` 0,05 atau 0,08; `max_depth` 3 atau 4; `subsample` 0,8 atau 1,0.
 
-Parameter pada Tabel 5.4 telah dikonfirmasi melalui eksekusi ulang `python models/train_models.py` terhadap warehouse survei aktif (`data/tobakost_survey_warehouse.db`, `sklearn` 1.9.1).
+Parameter yang tercantum pada tabel adalah pilihan terbaik dalam tuning report saat ini. Jalankan ulang training untuk mengonfirmasi angka setelah memastikan database survei yang digunakan benar.
 
 ### 5.6 Evaluasi Model
 
-Dengan MAE test sebagai metrik seleksi di `train_models.py`, model aktif yang disajikan pada endpoint `/api/predict` adalah **Random Forest Regressor (Tuned)** dengan Test MAE **Rp69.786**, Test RMSE **Rp103.846**, Test MAPE **12,52%**, dan $R^2$ **0,6749** pada 105 data uji. Rata-rata residual ($e = Y_{\text{aktual}} - \hat{Y}$) pada test set adalah **-Rp6.805**, dengan rentang dari **-Rp349.734** hingga **+Rp582.889**.
-
-![Harga aktual dibanding harga prediksi Random Forest](../reports/figures/model_eval/01_actual_vs_predicted_rf.png)
-
-**Gambar 5.1.** Perbandingan harga aktual terhadap harga prediksi Random Forest Regressor (Tuned) pada 105 unit uji. Garis putus-putus merah menunjukkan prediksi ideal ($\hat{Y} = Y$).
-
-![Distribusi residual Random Forest](../reports/figures/model_eval/02_residual_distribution_rf.png)
-
-**Gambar 5.2.** Sebaran residual terhadap nilai prediksi (kiri) dan histogram distribusi residual (kanan) untuk Random Forest Regressor (Tuned) pada 105 unit uji.
+Dalam konfigurasi produksi historis, Random Forest mencapai MAE uji Rp69.786. Gradient Boosting memiliki MAE CV terendah sebesar Rp74.413. Ukuran galat dipakai sesuai peran partisi masing-masing.
 
 ### 5.7 Analisis Residual MLR
 
@@ -445,24 +433,10 @@ Residual adalah harga aktual dikurangi prediksi. PR #134 memperbarui evaluasi ML
 - [Harga aktual vs prediksi MLR](../reports/figures/issue-18/01_scatter_actual_vs_predicted_mlr.png)
 - [Grafik residual MLR](../reports/figures/issue-18/02_residual_plot_epsilon.png)
 
-Residual didefinisikan sebagai harga aktual dikurangi harga prediksi ($e = Y_{\text{aktual}} - \hat{Y}$). Residual positif berarti model memprediksi terlalu rendah (*underprediction*), sedangkan residual negatif berarti model memprediksi terlalu tinggi (*overprediction*). Tabel berikut merangkum 10 unit uji dengan galat absolut terbesar dari `models/artifacts/error_analysis_top10.csv`:
+### 5.8 Pemilihan Model
 
-| ID unit | Nama kos (Kecamatan) | Harga aktual | Harga prediksi | Residual | Konteks fitur & dugaan penyebab |
-|---|---|---:|---:|---:|---|
-| `KOST_0024` | Kos Marimar (Balige) | Rp1.000.000 | Rp417.111 | +Rp582.889 | Luas 5 m², skor fasilitas 2,0 (Wi-Fi, KM luar, non-AC); harga aktual jauh lebih tinggi dari profil fasilitasnya (faktor lokasi/kondisi khusus atau potensi perbedaan pelaporan luas). |
-| `KOST_0014` | Martha Naibaho (Balige) | Rp250.000 | Rp599.734 | -Rp349.734 | Luas 16 m², skor fasilitas 2,0; tarif aktual sangat rendah dibanding unit berukuran serupa di Balige. |
-| `KOST_0011` | Kos Nababan (Balige) | Rp666.667 | Rp432.609 | +Rp234.058 | Luas 30 m², kontrak tahunan, skor fasilitas 0,5; luas besar tanpa banyak indikator fasilitas tambahan menghasilkan selisih atas. |
-| `KOST_0555` | Kos Tinggir Nipasir (Laguboti) | Rp425.000 | Rp642.633 | -Rp217.633 | Luas 8 m², skor fasilitas 4,0 (Wi-Fi + KM dalam); tarif aktual lebih terjangkau dibanding rata-rata unit berfasilitas setara di Laguboti. |
-| `KOST_0415` | Pondok Jaya Mandiri (Laguboti) | Rp600.000 | Rp811.587 | -Rp211.587 | Luas 12 m², skor fasilitas 5,5; tarif aktual lebih rendah daripada estimasi untuk tingkat kelengkapan fasilitas tersebut. |
-| `KOST_0175` | Lia Kost / Homestay (Balige) | Rp1.025.000 | Rp825.730 | +Rp199.270 | Luas 16 m², skor fasilitas 4,5; karakteristik komersial/homestay memicu tarif aktual lebih tinggi. |
-| `KOST_0178` | Kost Pak Tarigan (Balige) | Rp875.000 | Rp1.059.109 | -Rp184.109 | Luas 14 m², skor fasilitas 6,0; model memprediksi tarif lebih tinggi akibat tingginya skor fasilitas. |
-| `KOST_0425` | Keluarga (Borbor) | Rp300.000 | Rp480.506 | -Rp180.506 | Kecamatan Borbor (sampel wilayah kecil), luas 9 m², skor fasilitas 0,5; model 21 fitur belum memakai dummy kecamatan secara eksplisit. |
-| `KOST_0200` | Kost LH 13 (Balige) | Rp850.000 | Rp688.073 | +Rp161.927 | Luas 11 m², skor fasilitas 4,5; faktor kualitas bangunan atau posisi strategis di Sangkar Nihuta tidak terekam penuh di fitur biner. |
-| `KOST_0470` | Kos Pintu Pohan (Pintu Pohan Meranti) | Rp525.000 | Rp382.325 | +Rp142.675 | Kecamatan dengan jumlah observasi sangat kecil ($n = 5$); variasi lokal sulit dipelajari model tanpa dummy kecamatan. |
+Random Forest dipakai dalam pipeline historis berdasarkan MAE uji. Pada protokol berkelompok, kandidat dipilih melalui validasi silang pada bagian latih. Bagian uji dipakai untuk menilai kandidat setelah pemilihan. Hasil final menunggu #112.
 
-### 5.8 Pemilihan Model Terbaik
-
-Berdasarkan aturan MAE terendah pada test set di `models/train_models.py`, **Random Forest Regressor (Tuned)** terpilih sebagai model aktif *serving*. Model ini menurunkan Test MAE sebesar **Rp12.401/bulan (-15,09%)** dibanding baseline Linear Regression. Gradient Boosting menempati posisi kedua sangat tipis (selisih Test MAE Rp1.149) dan unggul pada 5-fold CV MAE (Rp74.413) serta Test MAPE (12,18%). Seluruh artefak—`models/best_rf_model.pkl`, `models/registry/model_manifest.json`, `models/metrics_summary.json`, `models/tuning_report.json`, dan endpoint `/api/predict`—telah disinkronkan pada warehouse survei aktif (`523` baris `model_ready`). Pada protokol split berkelompok (`#112`/`#133`), kandidat dipilih melalui validasi silang pada bagian latih dan bagian uji hanya dipakai untuk menilai kandidat setelah pemilihan.
 
 ---
 
@@ -507,20 +481,15 @@ Cuplikan formulir dan keluaran prediksi tersedia pada Lampiran Bukti Tampilan Da
 
 ### 6.4 Pengujian
 
-Pengujian otomatis lengkap dan pemeriksaan *live endpoint* lokal telah dijalankan setelah sinkronisasi model dan kode. Verifikasi browser untuk dashboard dan simulator tercatat pada PR #126 dan #127, QA lokal per 12 Desember 2026 meluluskan 99 uji Python dan 38 uji JavaScript (40 uji pada pembaruan EDA `develop-3`), dan impor/refresh ETL mencatat empat langkah log kualitas berstatus `ok` (557 fact, 523 `model_ready`, integritas SQLite `ok`, nol pelanggaran foreign key).
+| Pemeriksaan | Hasil yang terverifikasi |
+|---|---|
+| API analytics dan kohort | 557 observasi accepted dari 569 staging |
+| Build model historis | Pelatihan pada 523 observasi selesai |
+| Dashboard dan simulator | Browser diverifikasi lewat PR #126 dan #127 |
+| QA lokal, 12 Desember 2026 | 99 uji Python dan 38 uji JavaScript lulus setelah artefak model historis dibangun pada salinan uji |
+| Impor dan refresh ETL | Empat langkah log kualitas berstatus `ok`. Warehouse memuat 557 fact dan 523 baris model-ready, integritas SQLite `ok`, serta nol pelanggaran foreign key. |
 
-| Skenario uji | Input/tindakan | Hasil yang diharapkan | Hasil aktual | Status |
-|---|---|---|---|---|
-| Health check sistem | `GET /api/health` | HTTP 200, DB terhubung, model termuat | HTTP 200, `database: connected` (557 baris), `model: loaded` (`Random Forest Regressor (Tuned)`, sklearn `1.9.1`) | Lulus |
-| Memuat analytics | `GET /api/data` | HTTP 200, status payload `ok`, 557 baris | HTTP 200 dan 557 baris | Lulus |
-| Memuat data accepted | `GET /api/issue44/data` | HTTP 200 dan 557 baris accepted | HTTP 200, 594 raw, 569 staging, 557 accepted, 12 rejected | Lulus |
-| Ringkasan filter wilayah & fasilitas | `GET /api/summary?kecamatan=Balige&fasilitas=wifi` | HTTP 200, metrik agregat terfilter | HTTP 200, 172 unit, median Rp795.833,5, mean Rp802.281,97 | Lulus |
-| Preview tabel warehouse | `GET /api/warehouse?table=fact_sewa_kos` | HTTP 200, data tabel ter-whitelist | HTTP 200, kolom & baris star schema valid | Lulus |
-| Prediksi input valid | `POST /api/predict` (12 m², KM dalam, Wi-Fi, dll.) | HTTP 200, estimasi harga + simulasi fasilitas | HTTP 200, `predicted_monthly_rp: 676833`, `mae_rp: 69786`, 5 simulasi upgrade | Lulus |
-| Prediksi input tidak valid | `POST /api/predict` (`{"luas_kamar_m2": -1}`) | HTTP 400 dengan pesan validasi jelas | HTTP 400, `"Fitur 'luas_kamar_m2' tidak boleh negatif."` | Lulus |
-| Unit test Python & JS | `unittest` (`tests/`) & `node` (`tests/test_frontend_*.js`) | Seluruh test case lulus tanpa error | Seluruh test case Python dan JavaScript lulus (lihat verifikasi akhir) | Lulus |
-
-PR #128 sudah digabung ke `main`, PR #138 memperbarui Tab 9 dan model card di `develop`, dan audit [#22](klasifikasi-harga-wajar.md) mencatat aturan kewajaran harga prototipe. Pada 12 Desember 2026, pemeriksaan endpoint health kandidat Render menghasilkan HTTP 404. Hasil lokal bukan pengganti uji kegunaan bersama responden (`#58` dan `#115`); URL publik, tangkapan layar UI browser, dan catatan uji pengguna masih perlu dilengkapi sebelum pengumpulan.
+PR #128 sudah digabung ke `main`. PR #138 memperbarui Tab 9 dan model card di `develop`. Audit [#22](klasifikasi-harga-wajar.md) mencatat aturan kewajaran harga yang dipakai prototipe dan integrasi rekomendasi serta storytelling yang masih dikerjakan. Pada 12 Desember 2026, pemeriksaan endpoint health kandidat Render menghasilkan HTTP 404. URL publik dan hasil UAT menunggu #58 dan #115.
 
 ### 6.5 Uji Kegunaan dengan Pengguna
 
@@ -542,8 +511,8 @@ Prosedur yang disarankan: minta responden mencoba mencari kos, membandingkan dua
 1. Pipeline mengolah 594 baris dan 35 kolom raw menjadi 569 baris staging, 557 baris accepted, dan 523 baris model-ready. Sebanyak 557 sel kosong berada di kolom `rejection_reason` pada baris accepted.
 2. Median harga bulanan pada 557 data accepted adalah Rp675.000 dan rata-ratanya Rp688.833. Balige dan Laguboti memiliki observasi terbanyak, sehingga perbandingan wilayah harus mempertimbangkan jumlah sampel.
 3. Jumlah fasilitas dan beberapa fasilitas memiliki hubungan dengan harga pada sampel, tetapi hasil ini tidak membuktikan sebab-akibat. Hubungan jarak dengan harga umumnya lemah dan dapat dipengaruhi komposisi wilayah.
-4. Pada pelatihan ulang tersinkron untuk 21 fitur *serving* (`523` baris `model_ready`), **Random Forest Regressor (Tuned)** memperoleh Test MAE paling rendah sebesar **Rp69.786** ($R^2 = 0{,}6749$), sedangkan **Gradient Boosting Regressor (Tuned)** memperoleh 5-fold CV MAE paling rendah sebesar **Rp74.413** (Test MAE Rp70.935); keduanya mengungguli baseline Linear Regression (Test MAE Rp82.187). Pemilihan model berdasarkan validasi silang dan evaluasi berkelompok ditindaklanjuti melalui `#112`/`#133`.
-5. Dashboard, REST API, dan modul prediksi sudah terverifikasi secara teknis lokal dan siap melayani eksplorasi data maupun estimasi harga. Sistem belum menggantikan pemeriksaan langsung atas kondisi kos dan masih memerlukan dokumentasi uji kegunaan bersama responden serta verifikasi URL publik.
+4. Pada produksi historis, Random Forest mencapai MAE uji Rp69.786. Pemilihan berdasarkan validasi silang dan evaluasi berkelompok menunggu #112.
+5. Dashboard dan API menyediakan dasar untuk menjelajahi data serta memperkirakan harga. Sistem belum menggantikan pemeriksaan langsung atas kondisi kos dan belum memiliki hasil uji kegunaan yang terdokumentasi.
 
 ### 7.2 Keterbatasan
 
@@ -552,8 +521,9 @@ Prosedur yang disarankan: minta responden mencoba mencari kos, membandingkan dua
 - Hasil EDA menunjukkan hubungan, bukan sebab-akibat.
 - Koordinat peta merupakan titik perkiraan di sekitar pusat kecamatan, bukan alamat kos yang telah diverifikasi.
 - Hasil model bergantung pada data yang tersedia dan belum dapat digeneralisasi ke wilayah lain.
-- Pemilihan model aktif di `train_models.py` memakai Test MAE; iterasi lanjutan sebaiknya memilih model berdasarkan metrik cross-validation agar test set murni untuk evaluasi akhir.
-- URL deployment publik, tangkapan layar UI akhir, dan uji kegunaan dengan responden belum diverifikasi pada draf ini.
+- Hasil tuning dan file model yang dipakai aplikasi belum konsisten.
+- Pemilihan model menggunakan test MAE berisiko membuat evaluasi terlalu optimistis.
+- URL deployment, screenshot final, dan uji pengguna belum diverifikasi.
 
 ### 7.3 Saran Pengembangan
 
@@ -582,14 +552,6 @@ Prosedur yang disarankan: minta responden mencoba mencari kos, membandingkan dua
 
 [6] Kelompok 10, “Survei Kos Kabupaten Toba,” data primer melalui Google Form, 594 respons, periode timestamp 24 Oktober–1 Desember 2026. Data internal proyek; izin publikasi perlu dikonfirmasi.
 
-[7] Syawaludin dan A. B. S. W. A., “Perbandingan Model Ensemble Learning dalam Memprediksi Harga Sewa Indekos di Jakarta,” *Jurnal Informatika dan Teknik Elektro Terapan*, vol. 13, no. 3S1, 2025, doi: 10.23960/jitet.v13i3S1.7737.
-
-[8] D. Utomo, A. Fauzi, dan A. Sanjaya, “Implementation of Machine Learning using the Multiple Linear Regression Method for Boarding House (Kost) Rental Price Prediction Around Universitas BSI Jatiwaringin Campus,” *Journal of Artificial Intelligence and Engineering Applications*, vol. 6, no. 1, pp. 440–445, 2026, doi: 10.59934/jaiea.v6i1.2720.
-
-[9] Dealmus dan C. Cahyaningtyas, “Penerapan Metode Multiple Linear Regression pada Sistem Prediksi Harga Sewa Kost Berbasis Web di Bengkayang,” *Jurnal Komputer Teknologi Informasi Sistem Komputer (JUKTISI)*, vol. 5, no. 2, pp. 1829–1840, 2026, doi: 10.62712/juktisi.v5i2.1476.
-
-[10] F. A. Nazaha, V. Amalia, D. R. Putri, dan V. Violita, “Pengaruh Faktor Keamanan, Lingkungan, dan Aturan terhadap Harga Sewa Kos di Yogyakarta,” *Jurnal Ekonomi Manajemen dan Sosial (JEMeS)*, vol. 7, no. 1, pp. 76–85, 2024.
-
 ---
 
 ## Lampiran
@@ -612,29 +574,29 @@ Logbook berikut merangkum file mingguan yang tersedia. Beberapa file masih berup
 
 | Minggu | Kegiatan/bukti yang tersedia | Catatan |
 |---:|---|---|
-| 1–4 | Catatan fase pra-repositori: perumusan topik, proposal CP1 (`#7`–`#10`), akuisisi survei awal, & desain star schema (`reports/weekly/minggu-01.md`–`04.md`) | Jam kerja aktual per anggota menunggu rekap tim |
-| 5 | Laporan CP2 berisi preprocessing, warehouse, EDA, fitur dan data dictionary (`minggu-05.md`) | Laporan ini memakai snapshot lama 928 baris; bukan angka dataset aktif pada laporan ini |
-| 6–10 | Catatan fase desain wireframe, baseline/tuning model, integrasi backend-dashboard, dan struktur uji (`minggu-06.md`–`10.md`) | Fase sebelum inisialisasi repositori GitHub bersama |
-| 11 | Inisialisasi repositori GitHub (11 Nov 2026), arsitektur Paket A, panduan workflow, & preprocessing/EDA/API awal (`minggu-11.md`) | Terverifikasi melalui commit `eef4c3b`–`d8ea038` dan PR `#4`–`#53` |
-| 12 | Integrasi dataset final `SurveyKosTobaNew.csv`, filter fasilitas, model card, & pengujian endpoint prediksi (`minggu-12.md`) | PR `#77`–`#82`; dataset berkembang hingga snapshot aktif 557 accepted |
-| 13 | Catatan CP2/CP3: PR `#85`, analisis jarak, korelasi, deskriptif, MLR, serta integrasi ETL `#42` (`minggu-13.md`) | Periode dan jam kerja anggota perlu dilengkapi tim |
-| 14 | Finalisasi: sinkronisasi model ML (523 `model_ready`), grafik evaluasi, naskah jurnal, logbook, & laporan akhir (`minggu-14.md`, PR `#118`, `#123`, audit 12 Des 2026) | Revisi awal mencatat snapshot lama 328/312/260; versi final sudah diselaraskan ke 594/569/557/523 |
+| 1–4 | File template tersedia | Isi kegiatan aktual dan bukti issue/PR |
+| 5 | Laporan CP2 berisi preprocessing, warehouse, EDA, fitur dan data dictionary | Laporan ini memakai snapshot lama 928 baris; bukan angka dataset aktif pada laporan ini |
+| 6–10 | File template tersedia | Isi kegiatan aktual dan bukti issue/PR |
+| 11 | File template tersedia | Isi kegiatan aktual dan bukti issue/PR |
+| 12 | Catatan koordinasi CP2, PR, dan tugas lanjutan | Sebagian status dan jam kerja belum dikonfirmasi; dataset yang dicatat merupakan snapshot sebelum data aktif saat ini |
+| 13 | Catatan CP2 dan CP3; mencatat PR #85 dan hasil model pada snapshot saat itu | Periode dan jam kerja belum lengkap; angka data/model berbeda dari hasil aktif terbaru |
+| 14 | Laporan progres dari PR #123 dilengkapi hasil audit 12 Desember 2026 | Kohort aktif 594 raw, 569 staging, 557 accepted, dan 523 model-ready |
 
-Sebelum pengumpulan, lengkapi jam kerja aktual anggota pada logbook jika diwajibkan oleh dosen. Jangan mengubah status historis tanpa bukti.
+Sebelum pengumpulan, lengkapi setiap minggu dengan periode, target, capaian, kendala, rencana, nama anggota, dan tautan bukti. Jangan mengubah status historis tanpa bukti.
 
 ### Lampiran C. Model Card
 
 | Bagian | Isi |
 |---|---|
-| Nama dan versi | Regresi harga kos TobaKost — `Random Forest Regressor (Tuned)` (`format_version: 2`, scikit-learn `1.9.1`) |
-| Tujuan penggunaan | Memberi estimasi tarif sewa bulanan untuk membantu perbandingan kos di Kabupaten Toba |
-| Data latih | Warehouse survei aktif (`data/tobakost_survey_warehouse.db`), **523 baris** `model_ready = 1` (`418` latih / `105` uji) |
-| Target | `harga_bulanan_norm` (Rupiah/bulan; tarif tahunan dibagi 12) |
-| Performa terverifikasi | **Random Forest (Tuned):** Test MAE Rp69.786, RMSE Rp103.846, MAPE 12,52%, $R^2 = 0{,}6749$, CV MAE Rp78.390. **Gradient Boosting (Tuned):** CV MAE Rp74.413, Test MAE Rp70.935, $R^2 = 0{,}6655$. |
-| Fitur | 21 fitur numerik & turunan (`models/features.py`): ukuran/lantai, 12 indikator fasilitas/aturan, 4 jarak, `is_tahunan`, `skor_kelengkapan_fasilitas`, dan `indeks_aksesibilitas_lokasi` |
-| Batasan | Sampel survei terkonsentrasi di Balige & Laguboti; hubungan tidak kausal; peta menampilkan median agregat per kecamatan BIG; seleksi model di `train_models.py` memakai Test MAE; validasi antar-kecamatan menunggu `#133` |
-| Penggunaan yang tidak disarankan | Menentukan harga resmi, menggantikan survei fisik langsung, atau memprediksi kos di luar Kabupaten Toba tanpa kalibrasi ulang |
-| Status | Tersinkronisasi pada `models/best_rf_model.pkl`, `models/registry/model_manifest.json`, `models/metrics_summary.json`, `models/tuning_report.json`, dan `/api/predict` |
+| Nama dan versi | Regresi harga kos; versi final harus mengikuti manifest setelah training ulang |
+| Tujuan penggunaan | Memberi estimasi harga bulanan untuk membantu perbandingan |
+| Data latih | Warehouse survei; 523 baris `model_ready` menurut `tuning_report.json` |
+| Target | `harga_bulanan_norm` |
+| Performa eksperimen sementara | Random Forest: MAE Rp69.786, RMSE Rp103.846, MAPE 12,52%, R² 0,6749 pada 105 baris uji |
+| Fitur | 21 fitur numerik: ukuran/lantai, fasilitas, aturan, jarak, skor fasilitas, indeks aksesibilitas, dan kontrak |
+| Batasan | Sampel survei tidak merata; hubungan tidak kausal; peta menampilkan median agregat per kecamatan BIG; validasi antar-kecamatan menunggu #133 |
+| Penggunaan yang tidak disarankan | Menentukan harga resmi, menggantikan penilaian manusia, atau memprediksi kos di wilayah lain tanpa validasi |
+| Status | Sementara; lakukan retraining dan verifikasi endpoint sebelum publikasi |
 
 ### Lampiran D. Pernyataan Penggunaan AI
 
@@ -666,13 +628,13 @@ Atau klik `run_paket_a.bat`. Setelah server berjalan, buka `http://localhost:800
 
 - [ ] Isi nama program studi.
 - [ ] Verifikasi dan isi URL aplikasi publik serta video demo.
-- [ ] Tambahkan screenshot setiap halaman UI browser yang diminta dari aplikasi yang sudah berjalan tanpa error.
-- [x] Sinkronkan model training, `model_manifest.json`, `metrics_summary.json`, tuning report, dan model yang dipakai endpoint.
-- [x] Perbarui BAB V dan Lampiran C setelah training final serta simpan grafik aktual-vs-prediksi dan residual (`reports/figures/model_eval/`).
+- [ ] Tambahkan screenshot setiap halaman yang diminta dari aplikasi yang sudah berjalan tanpa error.
+- [ ] Sinkronkan model training, `model_manifest.json`, `metrics_summary.json`, tuning report, dan model yang dipakai endpoint.
+- [ ] Perbarui BAB V dan Lampiran C setelah training final serta simpan grafik aktual-vs-prediksi dan residual.
 - [x] Jalankan dan catat hasil suite pengujian lokal per 12 Desember 2026.
-- [ ] Lakukan uji kegunaan bersama pengguna; isi jumlah responden, tugas, masukan, dan perbaikan berdasarkan catatan asli.
-- [x] Rapikan logbook mingguan (`reports/weekly/minggu-01.md`–`14.md`) dengan tanggal, bukti histori git, dan kontribusi yang dikonfirmasi (lengkapi jam kerja aktual jika diperlukan).
+- [ ] Lakukan uji kegunaan; isi jumlah responden, tugas, masukan, dan perbaikan berdasarkan catatan asli.
+- [ ] Lengkapi logbook mingguan dengan tanggal, bukti, dan kontribusi yang telah dikonfirmasi.
 - [ ] Sepakati persentase kontribusi bersama seluruh anggota.
 - [ ] Konfirmasi izin penggunaan dan publikasi data survei.
-- [ ] Perbarui daftar isi dan nomor halaman setelah laporan dipindahkan/dibuka di Word/Google Docs.
+- [ ] Perbarui daftar isi dan nomor halaman setelah laporan dipindahkan ke Word/Google Docs.
 - [ ] Hapus catatan penyuntingan di awal laporan dan semua placeholder yang sudah terisi.

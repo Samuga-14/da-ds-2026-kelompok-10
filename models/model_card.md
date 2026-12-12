@@ -3,26 +3,24 @@
 ## Status
 
 Model aktif menggunakan empat algoritma regresi yang dilatih menggunakan data
-model-ready dari Data Warehouse Survei Kabupaten Toba (`data/tobakost_survey_warehouse.db`, view `vw_mart_kos_lengkap`). Evaluasi menggunakan
-pembagian data training dan testing sebesar 80:20 dengan `random_state=42`.
+model-ready dari Data Warehouse Survei Kabupaten Toba. Evaluasi menggunakan
+pembagian data training dan testing sebesar 80:20 dengan random_state=42.
 Metrik performa yang dicantumkan merupakan hasil evaluasi pada test set,
 bukan jaminan performa untuk seluruh pasar kos di Kabupaten Toba.
 
 ## Ringkasan
 
-- Target prediksi: `harga_bulanan_norm` (tarif sewa kos bulanan ekuivalen dalam Rupiah; kontrak tahunan dibagi 12).
+Target prediksi: `harga_bulanan_norm` (tarif sewa kos bulanan ekuivalen dalam Rupiah).
 - Algoritma: Linear Regression, Ridge Regression, Random Forest, dan Gradient Boosting.
-- Dataset: 523 observasi `model_ready` dari Data Warehouse Survei Kabupaten Toba.
-- Pembagian data: 418 data training dan 105 data testing (80:20, `random_state=42`, tercatat di `data/split_ids.csv`).
+- Dataset: 523 observasi model-ready dari Data Warehouse Survei Kabupaten Toba.
+- Pembagian data: 418 data training dan 105 data testing (80:20, `random_state=42`).
 - Cross-validation: 5-Fold dengan `random_state=42`.
-- Jumlah fitur: 21 fitur prediktor (`models/features.py`).
-- Algoritma terbaik berdasarkan MAE test set: **Random Forest Regressor (Tuned)** (`MAE = Rp69.786`, `RMSE = Rp103.846`, `MAPE = 12,52%`, `R2 = 0,6749`; `5-Fold CV MAE = Rp78.390`).
-- Algoritma dengan 5-Fold CV MAE terendah: **Gradient Boosting / XGBoost (Tuned)** (`CV MAE = Rp74.413`, `Test MAE = Rp70.935`, `RMSE = Rp105.331`, `MAPE = 12,18%`, `R2 = 0,6655`).
+- Jumlah fitur: 21 fitur prediktor.
+- Algoritma terbaik berdasarkan MAE test set: Random Forest Regressor (Tuned).
 - Artifact model: `models/best_rf_model.pkl`.
 - Feature engineering: `models/features.py`.
 - Metrik evaluasi: `models/metrics_summary.json`.
 - Laporan tuning: `models/tuning_report.json`.
-- Registry manifest: `models/registry/model_manifest.json`.
 - Versi scikit-learn: `1.9.1`.
 
 
@@ -31,11 +29,12 @@ bukan jaminan performa untuk seluruh pasar kos di Kabupaten Toba.
 - Model dilatih menggunakan 523 observasi yang memenuhi kriteria `model_ready`.
 - Hasil evaluasi menggunakan 105 observasi pada test set dan tidak menjamin performa yang sama pada seluruh populasi kos.
 - Model dikalibrasi berdasarkan karakteristik pasar kos di Kabupaten Toba. Penggunaan pada wilayah lain memerlukan validasi dan kemungkinan pelatihan ulang.
-- Sebaran sampel survei tidak merata antarkecamatan (terkonsentrasi di Balige dan Laguboti), sehingga akurasi pada kecamatan berjumlah sampel kecil lebih terbatas.
 - Prediksi merupakan estimasi tarif sewa, bukan penetapan harga mutlak.
 - Model sensitif terhadap kualitas, kelengkapan, dan representativitas data masukan.
-- Versi scikit-learn saat runtime harus sesuai dengan versi yang digunakan ketika model dilatih (`1.9.1`).
-- Evaluasi lanjutan perlu mempertimbangkan performa pada kelompok data (subgroup), pemilihan model berbasis metrik validasi silang (CV MAE), perubahan distribusi data, dan kualitas data terbaru.
+- Versi scikit-learn saat runtime harus sesuai dengan versi yang digunakan ketika model dilatih.
+- Evaluasi lanjutan perlu mempertimbangkan performa pada kelompok data (subgroup), perubahan distribusi data, dan kualitas data terbaru.
+
+
 
 ## Fitur dan Dataset Model Aktif
 
@@ -47,7 +46,8 @@ bukan jaminan performa untuk seluruh pasar kos di Kabupaten Toba.
 - Total model-ready: 523 observasi.
 - Data training: 418 observasi.
 - Data testing: 105 observasi.
-- Pembagian: 80% training dan 20% testing (`random_state=42`).
+- Pembagian: 80% training dan 20% testing.
+- `random_state=42`.
 
 **Jumlah fitur:** 21 fitur prediktor.
 
@@ -64,9 +64,8 @@ bukan jaminan performa untuk seluruh pasar kos di Kabupaten Toba.
 
 **Fitur yang tidak digunakan:** `harga_sewa` sebagai sumber kebocoran target, kolom prediksi dan residual seperti `pred_*`, `selisih_*`, `abs_error`, serta kolom identitas yang tidak menjadi prediktor model.
 
-**Catatan pemisahan eksperimen:** Eksperimen ekonometrik Multiple Linear Regression (MLR) menggunakan `models/mlr_hedonic.py` dengan matriks desain 40 kolom (termasuk dummy kecamatan dengan referensi Balige) untuk interpretasi koefisien *ceteris paribus*, sedangkan endpoint `/api/predict` memakai 21 fitur `FEATURE_COLS` di atas.
-
 **Catatan:** Evaluasi model dilakukan pada test set yang terdiri dari 105 observasi. Hasil evaluasi menggambarkan performa pada data pengujian tersebut dan tidak otomatis menjamin performa pada seluruh populasi kos di Kabupaten Toba.
+
 
 ## Interpretasi Analisis Kewajaran Harga
 

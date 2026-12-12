@@ -1,8 +1,8 @@
 {
-  "raw_path": "D:\\SEMESTER 5\\dasi-dalis-10\\data\\raw\\SurveyKosTobaNew.csv",
+  "raw_path": "D:\\Semester 5\\PROYEK DALIS DAN DASI\\dasi-dalis-10\\data\\raw\\SurveyKosTobaNew.csv",
   "raw_rows": 594,
   "raw_columns": 35,
-  "staging_path": "D:\\SEMESTER 5\\dasi-dalis-10\\data\\staging\\survey_clean_v1.csv",
+  "staging_path": "D:\\Semester 5\\PROYEK DALIS DAN DASI\\dasi-dalis-10\\data\\staging\\survey_clean_v1.csv",
   "staging_rows": 569,
   "staging_columns": 109,
   "staging_missing_cells": 557,
