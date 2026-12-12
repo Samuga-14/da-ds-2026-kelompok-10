@@ -323,8 +323,7 @@ class StaticFileSecurityTest(unittest.TestCase):
                     self.assertEqual(json.loads(response.read())["status"], "ok")
 
             with (
-                mock.patch.object(server, "NORMALIZE_SCRIPT_PATH", str(self.root / "missing-normalizer.py")),
-                mock.patch.object(server.subprocess, "run"),
+                mock.patch.object(server.subprocess, "run") as subprocess_run,
                 mock.patch.object(
                     server,
                     "load_model_bundle",
@@ -345,6 +344,10 @@ class StaticFileSecurityTest(unittest.TestCase):
                 with urlopen(request) as response:
                     self.assertEqual(response.status, 200)
                     self.assertEqual(json.loads(response.read())["status"], "ok")
+                self.assertEqual(subprocess_run.call_args_list, [
+                    mock.call([server.sys.executable, server.ETL_SCRIPT_PATH, "--full"], check=True, cwd=server.BASE_DIR),
+                    mock.call([server.sys.executable, server.TRAIN_SCRIPT_PATH], check=True, cwd=server.BASE_DIR),
+                ])
 
     def test_unknown_post_route_remains_not_found(self):
         status, body, _ = self.request("/api/not-a-route", method="POST", payload={})

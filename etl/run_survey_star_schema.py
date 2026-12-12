@@ -24,7 +24,6 @@ BASE_DIR = Path(__file__).resolve().parents[1]
 STAGING_PATH = BASE_DIR / "data" / "staging" / "survey_clean_v1.csv"
 DB_PATH = BASE_DIR / "data" / "tobakost_survey_warehouse.db"
 REPORT_PATH = BASE_DIR / "data" / "quality" / "survey_quality_v1.json"
-NORMALIZE_SCRIPT = BASE_DIR / "etl" / "normalize_survey.py"
 DDL_PATH = BASE_DIR / "warehouse" / "ddl" / "star_schema.sql"
 
 # Centroid coordinates for the 16 districts (kecamatan) of Toba Regency
@@ -70,12 +69,12 @@ def _assign_coordinates(df: pd.DataFrame) -> tuple[list[float], list[float]]:
     return lats, lons
 
 
-def _run_normalize():
+def _run_normalize(raw_path: Path | None = None):
     try:
         from etl.normalize_survey import normalize_survey
     except ImportError:
         from normalize_survey import normalize_survey
-    return normalize_survey()
+    return normalize_survey(raw_path) if raw_path is not None else normalize_survey()
 
 
 def _update_quality_report_warehouse_status(fact_rows: int, model_ready_rows: int) -> None:
@@ -234,9 +233,13 @@ def _write_database(
         os.replace(tmp_db, DB_PATH)
 
 
-def build_survey_warehouse(refresh_staging: bool = False) -> dict:
-    if refresh_staging or not STAGING_PATH.exists():
-        _run_normalize()
+def build_survey_warehouse(refresh_staging: bool = False, *, raw_path: Path | None = None) -> dict:
+    if raw_path is not None:
+        raw_path = raw_path.resolve()
+        if raw_path.parent != BASE_DIR / "data" / "raw":
+            raise ValueError("Sumber survei harus berada langsung di data/raw agar asal data dapat diverifikasi API.")
+    if raw_path is not None or refresh_staging or not STAGING_PATH.exists():
+        _run_normalize(raw_path)
 
     df = pd.read_csv(STAGING_PATH, sep=None, engine="python")
     df = df.loc[df["accepted_for_analysis"].eq(1)].copy().reset_index(drop=True)
@@ -531,5 +534,6 @@ if __name__ == "__main__":
         action="store_true",
         help="Run survey normalization before rebuilding the star schema warehouse.",
     )
+    parser.add_argument("--source", type=Path, help="Normalize a survey CSV in data/raw before rebuilding the warehouse.")
     args = parser.parse_args()
-    build_survey_warehouse(refresh_staging=args.full)
+    build_survey_warehouse(refresh_staging=args.full, raw_path=args.source)
