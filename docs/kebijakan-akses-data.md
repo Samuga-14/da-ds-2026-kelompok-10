@@ -14,7 +14,13 @@ Tim menetapkan **aplikasi publik dengan data penelitian privat** pada 12 Desembe
 | Ekspor dataset penelitian | Akses dibatasi. Unduhan agregat harus lulus pemeriksaan yang sama dengan API | Ekspor kolom dan cakupan yang memang diizinkan melalui jalur internal |
 | Penambahan data dan refresh ETL | Akses dibatasi | Operasi admin dengan `X-API-Key` |
 
-Simpan `TOBAKOST_ADMIN_API_KEY` sebagai secret di server. Jangan menyertakannya di source code, frontend, URL, artefak build, atau bukti review. Untuk repository, rekomendasinya adalah **private** dengan akses collaborator untuk anggota dan dosen sesuai izin. Perubahan visibility atau penulisan ulang riwayat Git memerlukan persetujuan eksplisit pemilik.
+Simpan `TOBAKOST_ADMIN_API_KEY` sebagai secret di server. Jangan menyertakannya di source code, frontend, URL, artefak build, atau bukti review. Kebijakan repository adalah **private**, dengan akses anggota tim dan dosen berwenang sesuai izin. Pemilik mengatur visibility dan akses. Pemeriksaan GitHub pada 12 Desember 2026 menunjukkan repository sudah berstatus private. Akses efektif setiap anggota dan dosen masih perlu dikonfirmasi.
+
+## Keputusan penerimaan PM
+
+Rilis publik memakai `TOBAKOST_ALLOW_PUBLIC_ROW_DATA=false`. Statistik tarif publik dibulatkan ke kelipatan Rp5.000 atau lebih kasar bila diperlukan. Terapkan minimum 10 observasi, perlindungan komplemen, serta pembatasan kombinasi filter pada seluruh keluaran agregat. Jurnal dan laporan hanya boleh memakai hasil agregat yang tervalidasi dan diizinkan untuk diterbitkan. Data mentah, identitas, baris warehouse, split, residual individual, artefak sensitif, dan ekspor individual hanya dapat diakses lewat jalur privat oleh pihak yang memiliki izin untuk tujuan dan kolom yang diminta.
+
+Pada baseline `0cf0a8b0459fdd69e73d34f58398331a2e67d7c7`, pengujian pasca-merge menerima proteksi teknis **lokal** dari PR #147, #155, dan #157. Riwayat temuan di bawah mencatat kondisi saat pemeriksaan awal. Bukti persetujuan responden atau izin publikasi, cakupan ekspor, daftar pihak berwenang, serta smoke test deployment masih belum tersedia. Issue #42 tetap terbuka untuk syarat tersebut. Lihat [penerimaan pasca-merge](penerimaan-teknis-tobakost.md) dan [handoff deployment](persiapan-deployment-58.md).
 
 ## Bukti yang tersedia dan temuan pada develop
 
@@ -27,7 +33,7 @@ Simpan `TOBAKOST_ADMIN_API_KEY` sebagai secret di server. Jangan menyertakannya 
 
 ## Handoff
 
-- **Intan (#58).** Gunakan checklist deployment di bawah untuk menyiapkan bukti akses dan versi artefak. Terima manifest, hash dan metrik rilis #112 dari Esthefany.
+- **Intan (#58, PIC diusulkan).** Setelah pembagian dikonfirmasi, gunakan checklist deployment di bawah untuk menyiapkan bukti akses dan versi artefak. Terima manifest, hash dan metrik rilis #112 dari Esthefany melalui jalur privat.
 - **Novsiana.** Kos Finder bergantung pada data per unit. Mode agregat tidak menyediakan daftar unit atau ekspor penelitian. Tampilkan keterangan akses terbatas yang jelas dan pertahankan fungsi agregat yang aman. Uji mode publik, data kosong, dan kegagalan API tanpa menambahkan fallback baris riset.
 - **Esthefany (#45, #111, #112, #113).** Tinjau kelompok kecil dan klaim storytelling, pertahankan proteksi residual individual, samakan label metrik dan Model Card, lalu serahkan identitas artefak ke Intan. Gunakan [keputusan #22](klasifikasi-harga-wajar.md) untuk membedakan galat holdout dan kewajaran.
 - **Samuel (#42).** Tautkan bukti izin yang benar-benar tersedia, catat pihak serta kolom yang boleh diakses, dan koordinasikan akses repo serta data dengan pemilik sebelum rilis.
