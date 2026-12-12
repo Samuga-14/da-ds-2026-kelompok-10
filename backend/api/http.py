@@ -929,7 +929,7 @@ def get_full_analytics_payload(*, include_private=False, allow_public_rows=None)
             }
 
     df = add_model_features(df)
-    df = enrich_price_analysis(df, all_models)
+    df = enrich_price_analysis(df, all_models, reference_algorithm=bundle["best_algorithm"])
 
     # Feature importance dari Random Forest & Gradient Boosting
     rf_model = all_models["Random Forest Regressor (Tuned)"]
@@ -1121,6 +1121,8 @@ def _read_numeric(payload, name, default, *, integer=False, binary=False):
         raise RequestValidationError("Fitur 'jumlah_lantai' minimal bernilai 1.")
     if name == "luas_kamar_m2" and numeric == 0:
         raise RequestValidationError("Fitur 'luas_kamar_m2' harus lebih besar dari 0.")
+    if name == "actual_monthly_rp" and numeric <= 0:
+        raise RequestValidationError("Fitur 'actual_monthly_rp' harus lebih besar dari 0.")
     return int(numeric) if integer or binary else numeric
 
 
@@ -1172,6 +1174,29 @@ def predict_single_kos(payload):
             predictions[name] = {"status": "error", "message": str(exc)}
 
     selected_result = predictions[selected_algo]
+    reference_algo = bundle["best_algorithm"]
+    reference_result = predictions.get(reference_algo)
+    reference_monthly_rp = (
+        reference_result
+        if isinstance(reference_result, int) and reference_result > 0
+        else None
+    )
+
+    fair_eval = None
+    fair_price_error = None
+    if "actual_monthly_rp" in payload and payload["actual_monthly_rp"] not in (None, ""):
+        actual_rp = _read_numeric(payload, "actual_monthly_rp", None)
+        if reference_monthly_rp is not None:
+            fair_eval = classify_fair_price(
+                actual_rp,
+                reference_monthly_rp,
+                reference_model=reference_algo,
+            )
+        else:
+            fair_price_error = (
+                f"Model referensi kewajaran standar ({reference_algo}) tidak tersedia."
+            )
+
     if isinstance(selected_result, dict):
         return {
             "status": "partial",
@@ -1183,17 +1208,18 @@ def predict_single_kos(payload):
             "mae_rp": None,
             "skor_kelengkapan_fasilitas": skor_fas,
             "indeks_aksesibilitas_lokasi": indeks_aks,
-            "best_algorithm": bundle["best_algorithm"],
-            "all_predictions": predictions
+            "best_algorithm": reference_algo,
+            "reference_algorithm": reference_algo,
+            "reference_monthly_rp": reference_monthly_rp,
+            "all_predictions": predictions,
+            "fair_price_evaluation": fair_eval,
+            "fair_price_error": fair_price_error,
         }
 
     mae_val = int(metrics[selected_algo]["MAE"])
-    fair_eval = None
-    if "actual_monthly_rp" in payload and payload["actual_monthly_rp"] not in (None, ""):
-        actual_rp = _read_numeric(payload, "actual_monthly_rp", selected_result)
-        fair_eval = classify_fair_price(actual_rp, selected_result)
-
-    simulation = simulate_facility_upgrades(values, all_models[selected_algo])
+    simulation = simulate_facility_upgrades(
+        values, all_models[selected_algo], model_name=selected_algo
+    )
 
     return {
         "status": "ok" if all(not isinstance(prediction, dict) for prediction in predictions.values()) else "partial",
@@ -1205,9 +1231,12 @@ def predict_single_kos(payload):
         "mae_rp": mae_val,
         "skor_kelengkapan_fasilitas": skor_fas,
         "indeks_aksesibilitas_lokasi": indeks_aks,
-        "best_algorithm": bundle["best_algorithm"],
+        "best_algorithm": reference_algo,
+        "reference_algorithm": reference_algo,
+        "reference_monthly_rp": reference_monthly_rp,
         "all_predictions": predictions,
         "fair_price_evaluation": fair_eval,
+        "fair_price_error": fair_price_error,
         "facility_simulation": simulation,
     }
 
@@ -1248,10 +1277,44 @@ def simulate_kos_facilities(payload):
                 f"Daftar 'upgrades' tidak valid. Pilihan: {', '.join(SIMULATABLE_FACILITIES)}."
             )
 
-    sim_result = simulate_facility_upgrades(values, all_models[selected_algo], candidate_upgrades=upgrades)
+    sim_result = simulate_facility_upgrades(
+        values,
+        all_models[selected_algo],
+        candidate_upgrades=upgrades,
+        model_name=selected_algo,
+    )
+    reference_algo = bundle["best_algorithm"]
+    if selected_algo == reference_algo:
+        reference_monthly_rp = sim_result["baseline_monthly_rp"]
+    elif reference_algo in all_models:
+        ref_df = build_feature_frame(add_derived_features(pd.DataFrame([values])))
+        ref_out = np.asarray(all_models[reference_algo].predict(ref_df)).reshape(-1)
+        reference_monthly_rp = (
+            int(round(float(ref_out[0])))
+            if ref_out.size == 1 and np.isfinite(ref_out[0]) and float(ref_out[0]) > 0
+            else None
+        )
+    else:
+        reference_monthly_rp = None
+
+    sim_result["selected_algorithm"] = selected_algo
+    sim_result["reference_algorithm"] = reference_algo
+    sim_result["reference_monthly_rp"] = reference_monthly_rp
+
     if "actual_monthly_rp" in payload and payload["actual_monthly_rp"] not in (None, ""):
-        actual_rp = _read_numeric(payload, "actual_monthly_rp", sim_result["baseline_monthly_rp"])
-        sim_result["fair_price_evaluation"] = classify_fair_price(actual_rp, sim_result["baseline_monthly_rp"])
+        actual_rp = _read_numeric(payload, "actual_monthly_rp", None)
+        if reference_monthly_rp is not None and reference_monthly_rp > 0:
+            sim_result["fair_price_evaluation"] = classify_fair_price(
+                actual_rp,
+                reference_monthly_rp,
+                reference_model=reference_algo,
+            )
+            sim_result["fair_price_error"] = None
+        else:
+            sim_result["fair_price_evaluation"] = None
+            sim_result["fair_price_error"] = (
+                f"Model referensi kewajaran standar ({reference_algo}) tidak tersedia."
+            )
     return sim_result
 
 
@@ -1480,6 +1543,10 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                 os.path.join(BASE_DIR, "frontend", "js", "model_evaluation_helpers.js"),
                 "text/javascript; charset=utf-8",
             ),
+            "/frontend/js/fair_price_helpers.js": (
+                os.path.join(BASE_DIR, "frontend", "js", "fair_price_helpers.js"),
+                "text/javascript; charset=utf-8",
+            ),
             "/frontend/js/app.js": (
                 os.path.join(BASE_DIR, "frontend", "js", "app.js"),
                 "text/javascript; charset=utf-8",
@@ -1594,7 +1661,11 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                 try:
                     bundle = load_model_bundle()
                     df_s = add_model_features(df_s)
-                    df_s = enrich_price_analysis(df_s, bundle["all_models"])
+                    df_s = enrich_price_analysis(
+                        df_s,
+                        bundle["all_models"],
+                        reference_algorithm=bundle["best_algorithm"],
+                    )
                 except Exception:
                     pass
                 if include_private:

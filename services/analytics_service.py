@@ -318,54 +318,94 @@ def get_price_summary(filters=None):
     }
 
 
-def classify_fair_price(actual_price: float, predicted_price: float, threshold_pct: float = FAIR_PRICE_THRESHOLD_PCT) -> dict:
+def classify_fair_price(
+    actual_price: float,
+    predicted_price: float,
+    threshold_pct: float = FAIR_PRICE_THRESHOLD_PCT,
+    *,
+    reference_model: str | None = None,
+) -> dict:
+    """Classify fair price using the canonical Policy #22 rule (±6.00% inclusive).
+
+    Both actual and reference prices are normalized to positive whole monthly Rupiah,
+    percentage difference `(actual - reference) / reference * 100` is rounded to two
+    decimals before classification, and category/color/reason are returned from this
+    single server implementation.
     """
-    Classify whether a kos listing is Underpriced, Fair Price, or Overpriced
-    relative to the model's predicted monthly tariff (Issue #28 / #22-A).
-    """
-    actual = float(actual_price)
-    predicted = max(1.0, float(predicted_price))
-    diff_rp = int(round(actual - predicted))
-    diff_pct = round((diff_rp / predicted) * 100.0, 2)
+    if isinstance(actual_price, bool) or isinstance(predicted_price, bool):
+        raise ValueError("Harga aktual dan harga referensi harus berupa angka valid.")
+    try:
+        actual = float(actual_price)
+        predicted = float(predicted_price)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Harga aktual dan harga referensi harus berupa angka valid.") from exc
+
+    if not math.isfinite(actual) or actual <= 0:
+        raise ValueError("Harga aktual harus berupa angka positif yang finite.")
+    if not math.isfinite(predicted) or predicted <= 0:
+        raise ValueError("Harga referensi model harus berupa angka positif yang finite.")
+
+    actual_rp = int(round(actual))
+    predicted_rp = int(round(predicted))
+    if actual_rp <= 0 or predicted_rp <= 0:
+        raise ValueError("Harga aktual dan harga referensi bulanan harus lebih besar dari Rp0.")
+
+    diff_rp = actual_rp - predicted_rp
+    diff_pct = round((diff_rp / predicted_rp) * 100.0, 2)
+    ref_label = f" ({reference_model})" if reference_model else ""
 
     if diff_pct < -threshold_pct:
         status = "Underpriced (Sangat Hemat)"
         category = "murah"
+        color = "emerald"
         reason = (
-            f"Harga aktual (Rp{actual:,.0f}) lebih rendah {abs(diff_pct):.2f}% "
-            f"(Rp{abs(diff_rp):,.0f}) dibanding estimasi pasar model (Rp{predicted:,.0f}) "
-            f"untuk spesifikasi fasilitas dan jarak yang setara."
+            f"Harga aktual (Rp{actual_rp:,.0f}) lebih rendah {abs(diff_pct):.2f}% "
+            f"(Rp{abs(diff_rp):,.0f}) dibanding estimasi referensi model{ref_label} "
+            f"(Rp{predicted_rp:,.0f}) di luar batas toleransi -{threshold_pct:.2f}%."
         )
     elif diff_pct > threshold_pct:
         status = "Overpriced (Kemahalan)"
         category = "mahal"
+        color = "rose"
         reason = (
-            f"Harga aktual (Rp{actual:,.0f}) lebih tinggi {diff_pct:.2f}% "
-            f"(+Rp{diff_rp:,.0f}) di atas estimasi pasar model (Rp{predicted:,.0f}). "
-            "Pertimbangkan negosiasi atau cek fasilitas tambahan non-standar."
+            f"Harga aktual (Rp{actual_rp:,.0f}) lebih tinggi {diff_pct:.2f}% "
+            f"(+Rp{diff_rp:,.0f}) dibanding estimasi referensi model{ref_label} "
+            f"(Rp{predicted_rp:,.0f}) di luar batas toleransi +{threshold_pct:.2f}%. "
+            "Pertimbangkan negosiasi atau periksa fasilitas tambahan non-standar."
         )
     else:
         status = "Fair Price (Harga Wajar)"
         category = "wajar"
+        color = "blue"
         reason = (
-            f"Harga aktual (Rp{actual:,.0f}) berada dalam rentang toleransi wajar "
-            f"(±{threshold_pct:.1f}%, selisih {diff_pct:+.2f}%) terhadap estimasi model (Rp{predicted:,.0f})."
+            f"Harga aktual (Rp{actual_rp:,.0f}) berada dalam rentang toleransi wajar "
+            f"(±{threshold_pct:.2f}% inklusif, selisih {diff_pct:+.2f}%) terhadap estimasi "
+            f"referensi model{ref_label} (Rp{predicted_rp:,.0f})."
         )
 
     return {
-        "actual_monthly_rp": int(round(actual)),
-        "predicted_monthly_rp": int(round(predicted)),
+        "actual_monthly_rp": actual_rp,
+        "predicted_monthly_rp": predicted_rp,
+        "reference_monthly_rp": predicted_rp,
+        "reference_model": reference_model,
         "selisih_rp": diff_rp,
         "selisih_persen": diff_pct,
-        "threshold_persen": threshold_pct,
+        "threshold_persen": float(threshold_pct),
         "kategori_harga": category,
         "status_kewajaran": status,
+        "warna_indikator": color,
         "alasan_rekomendasi": reason,
     }
 
 
-def enrich_price_analysis(df, models, threshold_pct: float = FAIR_PRICE_THRESHOLD_PCT):
-    """Add model predictions, fair-price classification, and recommendation reasons to an analytics frame."""
+def enrich_price_analysis(
+    df,
+    models,
+    threshold_pct: float = FAIR_PRICE_THRESHOLD_PCT,
+    *,
+    reference_algorithm: str | None = None,
+):
+    """Add model predictions and canonical Policy #22 fair-price classification to an analytics frame."""
     df = df.copy()
     df["pred_rf"] = np.round(
         models["Random Forest Regressor (Tuned)"].predict(df[FEATURE_COLS])
@@ -379,34 +419,70 @@ def enrich_price_analysis(df, models, threshold_pct: float = FAIR_PRICE_THRESHOL
     df["pred_ols"] = np.round(
         models["Linear Regression (Baseline)"].predict(df[FEATURE_COLS])
     ).astype(int)
-    df["selisih_rp"] = (df["harga_bulanan_norm"] - df["pred_rf"]).round(0).astype(int)
-    df["selisih_persen"] = ((df["selisih_rp"] / df["pred_rf"]) * 100.0).round(2)
-    df["abs_error"] = df["selisih_rp"].abs()
-    df["status_kewajaran"] = np.where(
-        df["selisih_persen"] < -threshold_pct,
-        "Underpriced (Sangat Hemat)",
-        np.where(
-            df["selisih_persen"] > threshold_pct,
-            "Overpriced (Kemahalan)",
-            "Fair Price (Harga Wajar)",
-        ),
+
+    ref_algo = reference_algorithm or (
+        "Gradient Boosting (Tuned)" if "Gradient Boosting (Tuned)" in models else next(iter(models))
     )
-    df["alasan_rekomendasi"] = np.where(
-        df["selisih_persen"] < -threshold_pct,
-        "Tarif di bawah estimasi pasar model (>6% lebih hemat) untuk spesifikasi fasilitas & lokasi setara.",
-        np.where(
-            df["selisih_persen"] > threshold_pct,
-            "Tarif di atas estimasi pasar model (>6% lebih mahal); disarankan meninjau kelengkapan fasilitas.",
-            "Tarif sesuai standar pasar Kabupaten Toba (±6% dari prediksi model).",
-        ),
-    )
+    if ref_algo not in models:
+        raise ValueError(f"Model referensi kewajaran tidak tersedia: {ref_algo}")
+
+    ref_preds = np.round(models[ref_algo].predict(df[FEATURE_COLS])).astype(int)
+    df["pred_reference"] = ref_preds
+    df["reference_model"] = ref_algo
+
+    selisih_rp_list = []
+    selisih_persen_list = []
+    abs_error_list = []
+    kategori_list = []
+    status_list = []
+    warna_list = []
+    alasan_list = []
+
+    for actual_val, pred_val in zip(df["harga_bulanan_norm"].to_numpy(), ref_preds):
+        try:
+            ev = classify_fair_price(
+                actual_val,
+                pred_val,
+                threshold_pct=threshold_pct,
+                reference_model=ref_algo,
+            )
+            selisih_rp_list.append(ev["selisih_rp"])
+            selisih_persen_list.append(ev["selisih_persen"])
+            abs_error_list.append(abs(ev["selisih_rp"]))
+            kategori_list.append(ev["kategori_harga"])
+            status_list.append(ev["status_kewajaran"])
+            warna_list.append(ev["warna_indikator"])
+            alasan_list.append(ev["alasan_rekomendasi"])
+        except ValueError:
+            selisih_rp_list.append(None)
+            selisih_persen_list.append(None)
+            abs_error_list.append(None)
+            kategori_list.append(None)
+            status_list.append("Tidak Tersedia")
+            warna_list.append("slate")
+            alasan_list.append("Evaluasi kewajaran tidak tersedia karena tarif atau referensi tidak valid.")
+
+    df["selisih_rp"] = selisih_rp_list
+    df["selisih_persen"] = selisih_persen_list
+    df["abs_error"] = abs_error_list
+    df["kategori_harga"] = kategori_list
+    df["status_kewajaran"] = status_list
+    df["warna_indikator"] = warna_list
+    df["alasan_rekomendasi"] = alasan_list
     return df
 
 
-def simulate_facility_upgrades(base_features: dict, model, candidate_upgrades: list[str] | None = None) -> dict:
+def simulate_facility_upgrades(
+    base_features: dict,
+    model,
+    candidate_upgrades: list[str] | None = None,
+    *,
+    model_name: str | None = None,
+) -> dict:
     """
     Counterfactual what-if simulation of adding or toggling kos facilities (Issue #33 / #22-B).
-    Uses consistent feature ordering and recalculates derived facility & accessibility scores.
+    Uses the exact same estimator for baseline, individual upgrades, and combined upgrade,
+    and recalculates derived facility & accessibility scores consistently.
     """
     defaults = {
         "luas_kamar_m2": 12.0,
@@ -444,40 +520,54 @@ def simulate_facility_upgrades(base_features: dict, model, candidate_upgrades: l
     for feat in candidate_upgrades:
         if feat not in SIMULATABLE_FACILITIES:
             continue
+        previously_active = bool(int(current.get(feat, 0)) == 1)
         trial = dict(current)
-        trial[feat] = 1
-        if feat == "dapur_pribadi":
-            trial["dapur_bersama"] = 0
-        if feat == "keamanan_penjaga":
-            trial["keamanan_cctv"] = 0
+        if not previously_active:
+            trial[feat] = 1
+            if feat == "dapur_pribadi":
+                trial["dapur_bersama"] = 0
+            if feat == "keamanan_penjaga":
+                trial["keamanan_cctv"] = 0
 
-        combined[feat] = 1
-        if feat == "dapur_pribadi":
-            combined["dapur_bersama"] = 0
+            combined[feat] = 1
+            if feat == "dapur_pribadi":
+                combined["dapur_bersama"] = 0
 
         trial_df = build_feature_frame(add_derived_features(pd.DataFrame([trial])))
-        new_pred = int(round(float(np.asarray(model.predict(trial_df)).reshape(-1)[0])))
+        new_pred = (
+            base_pred
+            if previously_active
+            else int(round(float(np.asarray(model.predict(trial_df)).reshape(-1)[0])))
+        )
         delta_rp = new_pred - base_pred
         delta_pct = round((delta_rp / max(1, base_pred)) * 100.0, 2)
         simulations.append({
             "feature": feat,
             "label": SIMULATABLE_FACILITIES[feat],
-            "previously_active": bool(int(current.get(feat, 0)) == 1),
+            "previously_active": previously_active,
             "simulated_monthly_rp": new_pred,
             "delta_monthly_rp": delta_rp,
             "delta_pct": delta_pct,
             "recommendation": (
-                f"Menambahkan {SIMULATABLE_FACILITIES[feat]} menggeser estimasi tarif "
-                f"{delta_rp:+,.0f} Rp/bulan ({delta_pct:+.2f}%)."
+                f"{SIMULATABLE_FACILITIES[feat]} sudah aktif pada unit ini (perubahan Rp0/bulan)."
+                if previously_active
+                else (
+                    f"Menambahkan {SIMULATABLE_FACILITIES[feat]} menggeser estimasi model "
+                    f"{delta_rp:+,.0f} Rp/bulan ({delta_pct:+.2f}%)."
+                )
             ),
         })
 
-    combined_df = build_feature_frame(add_derived_features(pd.DataFrame([combined])))
-    combined_pred = int(round(float(np.asarray(model.predict(combined_df)).reshape(-1)[0])))
+    if not candidate_upgrades or all(item["previously_active"] for item in simulations):
+        combined_pred = base_pred
+    else:
+        combined_df = build_feature_frame(add_derived_features(pd.DataFrame([combined])))
+        combined_pred = int(round(float(np.asarray(model.predict(combined_df)).reshape(-1)[0])))
     simulations.sort(key=lambda item: item["delta_monthly_rp"], reverse=True)
 
     return {
         "status": "ok",
+        "simulation_algorithm": model_name,
         "baseline_monthly_rp": base_pred,
         "combined_upgrade_monthly_rp": combined_pred,
         "combined_delta_rp": combined_pred - base_pred,
@@ -493,7 +583,8 @@ def get_storytelling_insights(df: pd.DataFrame) -> dict:
     """
     Build structured data storytelling and recommendations backed by verified
     diagnostic findings (#15, #26, #43, #47, #34, #20) on the active accepted
-    Toba kos survey cohort (Issue #45).
+    Toba kos survey cohort (Issue #45). Public disclosure is enforced by
+    `services.public_disclosure.public_storytelling`.
     """
     from services.storytelling_evidence import (
         build_public_storytelling_narrative,
@@ -526,9 +617,11 @@ def get_storytelling_insights(df: pd.DataFrame) -> dict:
         else {}
     )
     narrative = build_public_storytelling_narrative(n_obs)
+    agg_evidence = build_storytelling_evidence(df)
 
     return {
         "status": "ok",
+        "narrative_status": "finalized_with_diagnostics_15_26_43_47_34_20",
         "headline": (
             f"Ringkasan Tarif Kos Kabupaten Toba ({n_obs} Observasi Accepted): "
             f"Median Bulanan Rp{median_all:,.0f}"
@@ -541,7 +634,7 @@ def get_storytelling_insights(df: pd.DataFrame) -> dict:
             "q3_monthly_rp": int(round(float(prices.quantile(0.75)))) if not prices.empty else 0,
             "fair_price_distribution": {str(k): int(v) for k, v in fair_counts.items()},
         },
-        "evidence": build_storytelling_evidence(df),
+        "evidence": agg_evidence,
         "district_summary": district_summary,
         "key_findings": narrative["key_findings"],
         "recommendations": narrative["recommendations"],

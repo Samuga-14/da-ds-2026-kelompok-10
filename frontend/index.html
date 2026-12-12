@@ -712,10 +712,10 @@
           <div>
             <label class="text-xs text-slate-300 block mb-1">Pilih Algoritma Regresi</label>
             <select id="predAlgo" class="input-dark" onchange="runPredictionCalculator()">
-              <option value="Ridge Regression (L2 Tuned)">Ridge Regression (L2 Tuned)</option>
+              <option value="Gradient Boosting (Tuned)" selected>Gradient Boosting (Tuned) — Referensi Standar Manifest</option>
               <option value="Random Forest Regressor (Tuned)">Random Forest Regressor (Tuned)</option>
-              <option value="Gradient Boosting (Tuned)">Gradient Boosting (Tuned)</option>
-              <option value="Linear Regression (Baseline)">Multiple Linear Regression (Baseline OLS)</option>
+              <option value="Ridge Regression (L2 Tuned)">Ridge Regression (L2 Tuned)</option>
+              <option value="Linear Regression (Baseline)">Linear Regression (Baseline)</option>
             </select>
           </div>
           <div>
@@ -791,11 +791,12 @@
 
         <div class="card-dark flex flex-col justify-between space-y-4">
           <div>
-            <div class="text-xs uppercase font-semibold tracking-wider text-blue-400">Hasil Estimasi Harga Wajar ML</div>
+            <div class="text-xs uppercase font-semibold tracking-wider text-blue-400" id="outSelectedAlgoLabel">Hasil Prediksi Algoritma Pilihan</div>
             <div class="text-3xl font-extrabold text-white mt-2" id="outPredBulanan">Menunggu respons model...</div>
             <div id="predictionLoading" class="hidden mt-2 text-xs text-blue-300" role="status" aria-live="polite">Sedang memproses prediksi...</div>
             <div class="text-xs text-emerald-400 mt-1" id="outPredRange"></div>
             <div class="text-xs text-slate-400 mt-1" id="outPredTahunan"></div>
+            <div class="text-xs text-blue-300 mt-2 font-medium" id="outStandardReference">Referensi kewajaran standar (Model Manifest): menunggu respons model...</div>
             <div id="predictionError" class="hidden mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800" role="status"></div>
 
             <div class="mt-5 pt-4 border-t border-slate-800 space-y-2">
@@ -823,8 +824,8 @@
         <div class="card-dark space-y-4">
           <h3 class="text-lg font-bold text-white">A. Evaluasi Kewajaran Harga Kos</h3>
           <div>
-            <label class="text-xs text-slate-300 block mb-1">
-              Pilih Kos dari Database (523 Data):
+            <label id="evalSelectKosLabel" class="text-xs text-slate-300 block mb-1">
+              Pilih Kos dari Warehouse (557 observasi accepted; 523 model-ready / 105 holdout):
             </label>
             <select
               id="evalSelectKos"
@@ -837,11 +838,11 @@
             <input type="number" id="evalHargaPemilik" class="input-dark" step="25000" oninput="recalcFairnessAndSim()" />
           </div>
           <div class="kpi-card">
-            <div class="text-xs text-slate-400">Harga Prediksi Wajar ML (Random Forest)</div>
-            <div class="text-2xl font-bold text-white mt-1" id="evalPredHarga">Rp 691.471</div>
-            <div class="text-xs mt-1" id="evalSelisihText">Selisih: Rp -16.471 (-2.4%)</div>
+            <div class="text-xs text-slate-400" id="evalRefModelLabel">Harga Referensi Wajar ML (Model Manifest Aktif)</div>
+            <div class="text-2xl font-bold text-white mt-1" id="evalPredHarga">—</div>
+            <div class="text-xs mt-1 text-slate-400" id="evalSelisihText">Menunggu evaluasi dari API...</div>
           </div>
-          <div id="evalStatusBox" class="p-3.5 rounded-lg border text-sm font-medium"></div>
+          <div id="evalStatusBox" class="p-3.5 rounded-lg border border-slate-700 bg-slate-900/50 text-slate-300 text-sm font-medium">Status kewajaran harga akan ditampilkan dari API berdasarkan toleransi ±6,00% inklusif.</div>
         </div>
 
         <div class="card-dark space-y-4">
@@ -866,9 +867,9 @@
           </div>
           <div id="simApiError" class="hidden text-sm text-rose-400" role="alert"></div>
           <div class="kpi-card">
-            <div class="text-xs text-slate-400">Estimasi Tarif Baru Setelah Upgrade</div>
-            <div class="text-2xl font-bold text-white mt-1" id="simNewPrice">Rp 874.471</div>
-            <div class="text-xs text-emerald-400 mt-1" id="simDeltaText">+Rp 183.000 / bulan (+Rp 2.196.000 / tahun)</div>
+            <div class="text-xs text-slate-400" id="simAlgoLabel">Estimasi Tarif Baru Setelah Upgrade (Estimasi Model)</div>
+            <div class="text-2xl font-bold text-white mt-1" id="simNewPrice">—</div>
+            <div class="text-xs text-emerald-400 mt-1" id="simDeltaText">Menunggu simulasi dari API...</div>
           </div>
           <div id="plotSimWaterfall" style="width:100%; height:240px;"></div>
         </div>
@@ -1050,6 +1051,7 @@
 
   <script src="/frontend/js/services/api.js"></script>
   <script src="/frontend/js/model_evaluation_helpers.js"></script>
+  <script src="/frontend/js/fair_price_helpers.js"></script>
   <script src="/frontend/js/app.js"></script>
 </body>
 </html>

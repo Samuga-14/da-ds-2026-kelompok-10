@@ -30,6 +30,69 @@ DISTANCE_DIAGNOSTIC_PATH = (
     BASE_DIR / "reports" / "figures" / "issue-30" / "ringkasan_jarak_meter.json"
 )
 
+def diagnostic_artifacts_summary(
+    *,
+    min_group: int = MIN_PUBLIC_GROUP,
+    price_step: int = PUBLIC_PRICE_STEP,
+) -> dict:
+    """Summarize verified diagnostic artifacts tracked on develop (n=557 accepted).
+
+    Filters all group-level metrics to `min_group >= 10` and rounds Rupiah figures to
+    `price_step` (Rp5.000) per policy #42.
+    """
+    summary: dict = {
+        "facility_diagnostics": None,
+        "distance_diagnostics": None,
+        "pending_team_inputs": [],
+    }
+
+    if FACILITY_DIAGNOSTIC_PATH.is_file():
+        raw = json.loads(FACILITY_DIAGNOSTIC_PATH.read_text(encoding="utf-8"))
+        spearman = raw.get("spearman") or {}
+        top_tests = []
+        for item in raw.get("mann_whitney_tests") or []:
+            n_pres = int(item.get("n_present") or 0)
+            n_abs = int(item.get("n_absent") or 0)
+            if min(n_pres, n_abs) < min_group:
+                continue
+            top_tests.append(
+                {
+                    "facility": str(item.get("facility") or item.get("column")),
+                    "n_present": n_pres,
+                    "n_absent": n_abs,
+                    "median_present_rp": rounded_price(item["median_present_rp_per_bulan"], price_step),
+                    "median_absent_rp": rounded_price(item["median_absent_rp_per_bulan"], price_step),
+                    "delta_median_rp": int(
+                        rounded_price(item["median_present_rp_per_bulan"], price_step)
+                        - rounded_price(item["median_absent_rp_per_bulan"], price_step)
+                    ),
+                    "p_value_bh": float(item.get("p_value_bh", 1.0)),
+                }
+            )
+        summary["facility_diagnostics"] = {
+            "n_accepted": int((raw.get("audit") or {}).get("accepted_rows") or 0),
+            "spearman_rho": round(float(spearman.get("rho", 0.0)), 4) if spearman else None,
+            "top_facilities": top_tests[:6],
+        }
+
+    if DISTANCE_DIAGNOSTIC_PATH.is_file():
+        raw_d = json.loads(DISTANCE_DIAGNOSTIC_PATH.read_text(encoding="utf-8"))
+        corrs = [
+            {
+                "label": str(row["label"]),
+                "n": int(row["n"]),
+                "spearman_rho": round(float(row["spearman_rho"]), 4),
+                "distance_median_m": int(round(float(row["distance_median_m"]) / 50) * 50),
+            }
+            for row in (raw_d.get("spearman_correlations") or [])
+            if int(row.get("n") or 0) >= min_group and row.get("distance_median_m") is not None
+        ]
+        summary["distance_diagnostics"] = {
+            "n_accepted": int(raw_d.get("accepted_n") or 0),
+            "spearman_correlations": corrs,
+        }
+
+    return summary
 FACILITY_LABELS = {
     "km_dalam": "Kamar Mandi Dalam",
     "is_ac": "Pendingin Ruangan (AC)",
@@ -105,8 +168,6 @@ def build_public_storytelling_narrative(n_obs: int) -> dict:
             "angka tarif publik dibulatkan ke Rp5.000 sesuai kebijakan privasi #42."
         ),
     }
-
-
 def evidence(
     rows: pd.DataFrame,
     *,
@@ -141,6 +202,9 @@ def evidence(
         "districts": [],
         "facility_comparisons": [],
         "distance_comparisons": [],
+        "diagnostics": diagnostic_artifacts_summary(
+            min_group=min_group, price_step=price_step
+        ),
         "limitations": build_public_storytelling_narrative(n_total)["limitations"],
     }
 
