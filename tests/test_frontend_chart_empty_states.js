@@ -14,6 +14,11 @@ const chartIds = [
   'plotTahunSewa',
   'plotPeriodeSewa',
   'plotTipeTarif',
+  'plotFacilityPriceComparison',
+  'plotPriceOutlierBox',
+  'plotFasilitasTarif',
+  'plotQualityOverview',
+  'plotListrikParkirTarif',
   'plotStatusMedian',
   'plotStatusMean',
   'plotKategoriKecamatanMedian',
@@ -30,6 +35,8 @@ function createElement() {
   return {
     textContent: '',
     innerHTML: '',
+    style: {},
+    children: [],
     classList: {
       toggle(name, force) {
         if (force) classes.add(name);
@@ -39,7 +46,12 @@ function createElement() {
         return classes.has(name);
       }
     },
-    replaceChildren() {}
+    replaceChildren(...nodes) {
+      this.children = nodes;
+    },
+    append(...nodes) {
+      this.children.push(...nodes);
+    }
   };
 }
 
@@ -697,4 +709,87 @@ test('water-source chart shows dynamic bathroom-price medians in an IDR heatmap'
   assert.equal(chart.colorbar.tickprefix, 'Rp ');
   assert.match(chart.hovertemplate, /%{y}.*%{x}.*%{text}.*%{customdata}/);
   assert.equal(elements.get('plotSumberAirTarifEmpty').textContent, '');
+});
+
+test('Tab 1 facility prevalence deduplicates legend traces and Tab 3 EDA renders offline fallback, quality, outlier, and electricity/parking charts', () => {
+  const { context, elements, calls } = createContext();
+  vm.runInContext('APP_PAYLOAD.survey_eda = null', context);
+  setRows(context, [
+    chartRow({
+      ac_non_ac: 'ac',
+      wifi_non_wifi: 'wifi',
+      wifi: null,
+      tipe_kamar_mandi: 'dalam',
+      harga_bulanan_norm: 1100000,
+      skor_kelengkapan_fasilitas: 7.5,
+      listrik_termasuk: 1,
+      skema_biaya_listrik: 'termasuk sewa',
+      lahan_parkir: 'mobil & motor',
+      jarak_ke_kampus_kantor_sekolah_terdekat_km: 0.2,
+      jarak_kampus_sekolah_tempatkerja_m: null
+    }),
+    chartRow({
+      ac_non_ac: 'non-ac',
+      wifi_non_wifi: 'non-wifi',
+      wifi: null,
+      tipe_kamar_mandi: 'luar',
+      harga_bulanan_norm: 550000,
+      skor_kelengkapan_fasilitas: 2.5,
+      listrik_termasuk: 0,
+      skema_biaya_listrik: 'token sendiri',
+      lahan_parkir: 'motor',
+      jarak_ke_kampus_kantor_sekolah_terdekat_km: 1.5,
+      jarak_kampus_sekolah_tempatkerja_m: null
+    })
+  ]);
+
+  context.renderTab1();
+  const prevalenceChart = calls.find(call => call.id === 'plotFacilityPrevalence');
+  assert.equal(prevalenceChart.data.length, 2, 'legend traces are not duplicated per facility');
+  assert.deepEqual(Array.from(prevalenceChart.data[0].x), ['AC', 'Wi-Fi', 'KM Dalam']);
+
+  context.renderTab3();
+  const comparisonChart = calls.find(call => call.id === 'plotFacilityPriceComparison');
+  assert.equal(comparisonChart.data.length, 2);
+  assert.deepEqual(Array.from(comparisonChart.data[0].y), [1100000, 1100000, 1100000]);
+  assert.deepEqual(Array.from(comparisonChart.data[1].y), [550000, 550000, 550000]);
+  assert.equal(elements.get('plotQualityOverview').classList.contains('hidden'), true);
+  assert.ok(elements.get('plotQualityOverviewEmpty').textContent);
+
+  const outlierChart = calls.find(call => call.id === 'plotPriceOutlierBox');
+  assert.equal(outlierChart.data[0].type, 'box');
+  assert.equal(elements.get('plotPriceOutlierBox').classList.contains('hidden'), false);
+
+  const scoreChart = calls.find(call => call.id === 'plotFasilitasTarif');
+  assert.equal(scoreChart.data.length, 2, 'score chart overlays linear trend line when scores vary');
+  assert.equal(scoreChart.data[0].mode, 'lines');
+
+  const electricityChart = calls.find(call => call.id === 'plotListrikParkirTarif');
+  assert.equal(electricityChart.data[0].x.length, 4);
+  assert.equal(elements.get('plotListrikParkirTarif').classList.contains('hidden'), false);
+
+  vm.runInContext('APP_PAYLOAD.survey_eda = { quality: { raw_rows: 594, accepted_rows: 557, model_ready: 523, outliers: 27, logical_duplicates: 0 } }', context);
+  context.renderTab3();
+  const qualityChart = calls.filter(call => call.id === 'plotQualityOverview').pop();
+  assert.equal(elements.get('plotQualityOverview').classList.contains('hidden'), false);
+  assert.deepEqual(Array.from(qualityChart.data[0].y), [594, 557, 523, 27, 0]);
+});
+
+test('Tab 4 choropleth legend updates dynamically per metric and scatter adds per-group trend lines', () => {
+  const { context, elements, calls } = createContext();
+  context.renderMapLegend(vm.runInContext('MAP_METRICS.skor', context), [2, 4, 6], true);
+  const legendTitle = elements.get('mapLegend').children[0]?.textContent || '';
+  assert.match(legendTitle, /Rata-rata skor fasilitas/);
+  assert.doesNotMatch(legendTitle, /Median tarif bulanan/);
+
+  setRows(context, [
+    chartRow({ ac_non_ac: 'non-ac', jarak_ke_kampus_kantor_sekolah_terdekat_km: 0.2, harga_bulanan_norm: 700000 }),
+    chartRow({ ac_non_ac: 'non-ac', jarak_ke_kampus_kantor_sekolah_terdekat_km: 1.2, harga_bulanan_norm: 500000 }),
+    chartRow({ ac_non_ac: 'ac', jarak_ke_kampus_kantor_sekolah_terdekat_km: 0.3, harga_bulanan_norm: 1200000 }),
+    chartRow({ ac_non_ac: 'ac', jarak_ke_kampus_kantor_sekolah_terdekat_km: 1.5, harga_bulanan_norm: 950000 })
+  ]);
+  context.renderTab4();
+  const scatter = calls.find(call => call.id === 'plotScatterJarak');
+  assert.equal(scatter.data.length, 4, 'renders Non-AC and Ber-AC markers plus their two trend lines');
+  assert.equal(scatter.data.filter(t => t.mode === 'lines').length, 2);
 });

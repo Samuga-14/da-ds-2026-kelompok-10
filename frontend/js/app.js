@@ -906,10 +906,28 @@
         { label: 'Wi-Fi', yes: rows.filter(r => r.wifi_non_wifi === 'wifi'), no: rows.filter(r => r.wifi_non_wifi === 'non-wifi') },
         { label: 'KM Dalam', yes: rows.filter(r => r.tipe_kamar_mandi === 'dalam'), no: rows.filter(r => r.tipe_kamar_mandi === 'luar') }
       ];
-      const facilityTraces = facilityGroups.flatMap(group => [
-        group.yes.length ? { x: [group.label], y: [group.yes.length / rows.length * 100], name: 'Tersedia / Dalam', type: 'bar', marker: { color: '#10b981' } } : null,
-        group.no.length ? { x: [group.label], y: [group.no.length / rows.length * 100], name: 'Tidak tersedia / Luar', type: 'bar', marker: { color: '#94a3b8' } } : null
-      ].filter(Boolean));
+      const yesGroups = facilityGroups.filter(group => group.yes.length > 0);
+      const noGroups = facilityGroups.filter(group => group.no.length > 0);
+      const facilityTraces = [
+        yesGroups.length ? {
+          x: yesGroups.map(group => group.label),
+          y: yesGroups.map(group => group.yes.length / rows.length * 100),
+          customdata: yesGroups.map(group => group.yes.length),
+          name: 'Tersedia / Dalam',
+          type: 'bar',
+          marker: { color: '#10b981' },
+          hovertemplate: '<b>%{x} (Tersedia / Dalam)</b><br>Proporsi: %{y:.1f}%<br>Jumlah unit: %{customdata}<extra></extra>'
+        } : null,
+        noGroups.length ? {
+          x: noGroups.map(group => group.label),
+          y: noGroups.map(group => group.no.length / rows.length * 100),
+          customdata: noGroups.map(group => group.no.length),
+          name: 'Tidak tersedia / Luar',
+          type: 'bar',
+          marker: { color: '#94a3b8' },
+          hovertemplate: '<b>%{x} (Tidak tersedia / Luar)</b><br>Proporsi: %{y:.1f}%<br>Jumlah unit: %{customdata}<extra></extra>'
+        } : null
+      ].filter(Boolean);
       if (setPlotEmptyState(
         'plotFacilityPrevalence',
         'plotFacilityPrevalenceEmpty',
@@ -1223,23 +1241,23 @@
       const furnitureTraces = [
         {
           y: furnitureGroups.map(group => group.tier.short),
-          x: furnitureGroups.map(group => group.nonAc.length ? Math.round(mean(group.nonAc)) : null),
+          x: furnitureGroups.map(group => group.nonAc.length ? Math.round(median(group.nonAc)) : null),
           customdata: furnitureGroups.map(group => group.nonAc.length),
           name: 'Non-AC',
           type: 'bar',
           orientation: 'h',
           marker: { color: '#3b82f6' },
-          hovertemplate: '<b>%{y}</b><br>Rata-rata tarif: Rp %{x:,.0f}/bln<br>Jumlah unit: %{customdata}<extra>%{fullData.name}</extra>'
+          hovertemplate: '<b>%{y}</b><br>Median tarif: Rp %{x:,.0f}/bln<br>Jumlah unit: %{customdata}<extra>%{fullData.name}</extra>'
         },
         {
           y: furnitureGroups.map(group => group.tier.short),
-          x: furnitureGroups.map(group => group.ac.length ? Math.round(mean(group.ac)) : null),
+          x: furnitureGroups.map(group => group.ac.length ? Math.round(median(group.ac)) : null),
           customdata: furnitureGroups.map(group => group.ac.length),
           name: 'Ber-AC',
           type: 'bar',
           orientation: 'h',
           marker: { color: '#f59e0b' },
-          hovertemplate: '<b>%{y}</b><br>Rata-rata tarif: Rp %{x:,.0f}/bln<br>Jumlah unit: %{customdata}<extra>%{fullData.name}</extra>'
+          hovertemplate: '<b>%{y}</b><br>Median tarif: Rp %{x:,.0f}/bln<br>Jumlah unit: %{customdata}<extra>%{fullData.name}</extra>'
         }
       ].filter(trace => trace.customdata.some(count => count > 0));
       if (setPlotEmptyState(
@@ -1250,7 +1268,7 @@
         Plotly.react('plotFurniturKategori', furnitureTraces, baseDarkLayout({
           barmode: 'group',
           margin: { t: 28, r: 20, b: 45, l: 140 },
-          xaxis: { title: 'Rata-rata Tarif (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
+          xaxis: { title: 'Median Tarif (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
         }), PLOTLY_CONFIG);
       }
 
@@ -1323,7 +1341,7 @@
         }), PLOTLY_CONFIG);
       }
 
-      const preferredSecurityLabels = ['Penjaga & CCTV', 'CCTV Saja', 'Tidak Ada'];
+      const preferredSecurityLabels = ['Penjaga & CCTV', 'Penjaga/Satpam', 'CCTV Saja', 'CCTV', 'Tidak Ada'];
       const availableSecurityLabels = [...new Set(validRows
         .map(item => String(item.row.keamanan_kos || '').trim())
         .filter(Boolean))];
@@ -1349,21 +1367,21 @@
       const securityTraces = [
         {
           x: securityGroups.map(group => group.label),
-          y: securityGroups.map(group => group.unrestricted.length ? Math.round(mean(group.unrestricted)) : null),
+          y: securityGroups.map(group => group.unrestricted.length ? Math.round(median(group.unrestricted)) : null),
           customdata: securityGroups.map(group => group.unrestricted.length),
           name: 'Bebas 24 Jam',
           type: 'bar',
           marker: { color: '#10b981' },
-          hovertemplate: '<b>%{x}</b><br>Rata-rata tarif: Rp %{y:,.0f}/bln<br>Jumlah unit: %{customdata}<extra>%{fullData.name}</extra>'
+          hovertemplate: '<b>%{x}</b><br>Median tarif: Rp %{y:,.0f}/bln<br>Jumlah unit: %{customdata}<extra>%{fullData.name}</extra>'
         },
         {
           x: securityGroups.map(group => group.label),
-          y: securityGroups.map(group => group.restricted.length ? Math.round(mean(group.restricted)) : null),
+          y: securityGroups.map(group => group.restricted.length ? Math.round(median(group.restricted)) : null),
           customdata: securityGroups.map(group => group.restricted.length),
           name: 'Ada Batas Jam Malam',
           type: 'bar',
           marker: { color: '#3b82f6' },
-          hovertemplate: '<b>%{x}</b><br>Rata-rata tarif: Rp %{y:,.0f}/bln<br>Jumlah unit: %{customdata}<extra>%{fullData.name}</extra>'
+          hovertemplate: '<b>%{x}</b><br>Median tarif: Rp %{y:,.0f}/bln<br>Jumlah unit: %{customdata}<extra>%{fullData.name}</extra>'
         }
       ].filter(trace => trace.customdata.some(count => count > 0));
       if (setPlotEmptyState(
@@ -1373,7 +1391,55 @@
       )) {
         Plotly.react('plotKeamananTarif', securityTraces, baseDarkLayout({
           barmode: 'group',
-          yaxis: { title: 'Rata-rata Tarif (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
+          yaxis: { title: 'Median Tarif (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
+        }), PLOTLY_CONFIG);
+      }
+
+      const electricityParkGroups = [
+        {
+          label: 'Listrik: Termasuk Sewa',
+          prices: validRows.filter(item => Number(item.row.listrik_termasuk) === 1 || normalizeLabel(item.row.skema_biaya_listrik) === 'termasuk sewa').map(item => item.price),
+          color: '#10b981'
+        },
+        {
+          label: 'Listrik: Token Mandiri',
+          prices: validRows.filter(item => Number(item.row.listrik_termasuk) === 0 || normalizeLabel(item.row.skema_biaya_listrik) === 'token sendiri').map(item => item.price),
+          color: '#64748b'
+        },
+        {
+          label: 'Parkir: Mobil & Motor',
+          prices: validRows.filter(item => normalizeLabel(item.row.lahan_parkir) === 'mobil & motor').map(item => item.price),
+          color: '#2563eb'
+        },
+        {
+          label: 'Parkir: Motor Saja',
+          prices: validRows.filter(item => normalizeLabel(item.row.lahan_parkir) === 'motor').map(item => item.price),
+          color: '#0891b2'
+        },
+        {
+          label: 'Parkir: Tidak Ada',
+          prices: validRows.filter(item => normalizeLabel(item.row.lahan_parkir) === 'tidak ada').map(item => item.price),
+          color: '#94a3b8'
+        }
+      ].filter(group => group.prices.length > 0);
+      if (setPlotEmptyState(
+        'plotListrikParkirTarif',
+        'plotListrikParkirTarifEmpty',
+        electricityParkGroups.length ? '' : 'Tidak ada data harga valid untuk skema listrik dan lahan parkir.'
+      )) {
+        Plotly.react('plotListrikParkirTarif', [{
+          x: electricityParkGroups.map(group => group.label),
+          y: electricityParkGroups.map(group => Math.round(median(group.prices))),
+          customdata: electricityParkGroups.map(group => group.prices.length),
+          text: electricityParkGroups.map(group => `n=${group.prices.length}`),
+          textposition: 'outside',
+          type: 'bar',
+          marker: { color: electricityParkGroups.map(group => group.color) },
+          hovertemplate: '<b>%{x}</b><br>Median tarif: Rp %{y:,.0f}/bln<br>Jumlah unit: %{customdata}<extra></extra>'
+        }], baseDarkLayout({
+          margin: { t: 28, r: 20, b: 85, l: 76 },
+          xaxis: { tickangle: -20 },
+          yaxis: { title: 'Median Tarif (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
         }), PLOTLY_CONFIG);
       }
     }
@@ -1411,6 +1477,46 @@
         start = end;
       }
       return ranks;
+    }
+
+    function buildLinearTrendTrace(xValues, yValues, options = {}) {
+      const pairs = xValues
+        .map((x, index) => ({ x: finiteNumber(x), y: finiteNumber(yValues[index]) }))
+        .filter(pair => pair.x !== null && pair.y !== null);
+      if (pairs.length < 2) return null;
+      const xMean = mean(pairs.map(pair => pair.x));
+      const yMean = mean(pairs.map(pair => pair.y));
+      let covariance = 0;
+      let variance = 0;
+      pairs.forEach(pair => {
+        covariance += (pair.x - xMean) * (pair.y - yMean);
+        variance += (pair.x - xMean) ** 2;
+      });
+      if (variance <= 0) return null;
+      const slope = covariance / variance;
+      const intercept = yMean - slope * xMean;
+      const minX = Math.min(...pairs.map(pair => pair.x));
+      const maxX = Math.max(...pairs.map(pair => pair.x));
+      const correlation = pearsonCorrValues(
+        pairs.map(pair => pair.x),
+        pairs.map(pair => pair.y)
+      );
+      const {
+        namePrefix = 'Tren linear',
+        color = '#ef4444',
+        xLabel = 'X',
+        xUnit = ''
+      } = options;
+      const unitSuffix = xUnit ? ` ${xUnit}` : '';
+      return {
+        x: [minX, maxX],
+        y: [slope * minX + intercept, slope * maxX + intercept],
+        type: 'scatter',
+        mode: 'lines',
+        name: `${namePrefix} (r = ${correlation === null ? 'n/a' : correlation.toFixed(2)})`,
+        line: { color, width: 2, dash: 'dash' },
+        hovertemplate: `${namePrefix}<br>${xLabel}: %{x:.1f}${unitSuffix}<br>Tarif estimasi: Rp %{y:,.0f}/bulan<extra></extra>`
+      };
     }
 
     function buildFilteredSurveyEda(rows) {
@@ -1458,43 +1564,67 @@
           .map(([label, prices]) => ({ label, median: median(prices), count: prices.length }))
           .sort((left, right) => left.median - right.median);
       };
-      const medianFor = predicate => {
+      const statsFor = predicate => {
         const prices = validRows
           .filter(({ row }) => predicate(row))
           .map(item => item.price);
-        return prices.length ? median(prices) : null;
+        return {
+          median: prices.length ? median(prices) : null,
+          count: prices.length
+        };
       };
-      const wifiAvailable = row => /ada|tersedia/.test(String(row.wifi || '').toLowerCase());
-      const bathroomInside = row => String(row.tipe_kamar_mandi || '').toLowerCase().includes('dalam');
+      const hasAc = row => Number(row.ac) === 1 || Number(row.is_ac) === 1 || normalizeLabel(row.ac_non_ac) === 'ac';
+      const noAc = row => Number(row.ac) === 0 || Number(row.is_ac) === 0 || normalizeLabel(row.ac_non_ac) === 'non-ac';
+      const wifiAvailable = row =>
+        normalizeLabel(row.wifi_non_wifi) === 'wifi' ||
+        Number(row.is_wifi) === 1 ||
+        /^(ada|tersedia)/.test(normalizeLabel(row.wifi));
+      const wifiUnavailable = row =>
+        normalizeLabel(row.wifi_non_wifi) === 'non-wifi' ||
+        Number(row.is_wifi) === 0 ||
+        (row.wifi !== null && row.wifi !== undefined && String(row.wifi).trim() !== '' && !wifiAvailable(row));
+      const bathroomInside = row => normalizeLabel(row.tipe_kamar_mandi).includes('dalam');
+      const bathroomOutside = row => {
+        const label = normalizeLabel(row.tipe_kamar_mandi);
+        return Boolean(label) && !label.includes('dalam');
+      };
       const facilityGroups = {
         'AC': {
-          'Ada AC': medianFor(row => Number(row.ac) === 1),
-          'Tidak ada AC': medianFor(row => Number(row.ac) === 0)
+          'Ada AC': statsFor(hasAc),
+          'Tidak ada AC': statsFor(noAc)
         },
         'Wi-Fi': {
-          'Ada Wi-Fi': medianFor(wifiAvailable),
-          'Tanpa Wi-Fi': medianFor(row => !wifiAvailable(row))
+          'Ada Wi-Fi': statsFor(wifiAvailable),
+          'Tanpa Wi-Fi': statsFor(wifiUnavailable)
         },
         'Kamar mandi': {
-          'KM dalam': medianFor(bathroomInside),
-          'KM luar/lainnya': medianFor(row => !bathroomInside(row))
+          'KM dalam': statsFor(bathroomInside),
+          'KM luar/lainnya': statsFor(bathroomOutside)
         }
       };
-      const distanceColumns = [
-        'jarak_kampus_sekolah_tempatkerja_m',
-        'jarak_pasar_minimarket_m',
-        'jarak_fasilitas_kesehatan_m',
-        'jarak_tempat_ibadah_m',
-        'jarak_laundry_m',
-        'jarak_pusat_kota_m',
-        'jarak_jalan_raya_m'
+      const distanceSpecs = [
+        { column: 'jarak_kampus_sekolah_tempatkerja_m', fallbackKm: 'jarak_ke_kampus_kantor_sekolah_terdekat_km' },
+        { column: 'jarak_pasar_minimarket_m', fallbackKm: 'jarak_ke_pasar_km' },
+        { column: 'jarak_fasilitas_kesehatan_m', fallbackKm: 'jarak_krusial_km' },
+        { column: 'jarak_tempat_ibadah_m', fallbackM: 'jarak_ibadah_m' },
+        { column: 'jarak_laundry_m' },
+        { column: 'jarak_pusat_kota_m' },
+        { column: 'jarak_jalan_raya_m', fallbackM: 'jarak_ke_jalan_raya_m' }
       ];
-      const distanceCorr = distanceColumns.map(column => {
+      const distanceCorr = distanceSpecs.map(spec => {
         const pairs = rows
-          .map(row => ({
-            distance: finiteNumber(row[column]),
-            price: finiteNumber(row.harga_bulanan_norm)
-          }))
+          .map(row => {
+            let distance = finiteNumber(row[spec.column]);
+            if (distance === null && spec.fallbackM) distance = finiteNumber(row[spec.fallbackM]);
+            if (distance === null && spec.fallbackKm) {
+              const km = finiteNumber(row[spec.fallbackKm]);
+              distance = km === null ? null : km * 1000;
+            }
+            return {
+              distance,
+              price: finiteNumber(row.harga_bulanan_norm)
+            };
+          })
           .filter(pair => pair.distance !== null && pair.price !== null);
         const correlation = pairs.length < 2
           ? null
@@ -1502,7 +1632,7 @@
             rankValues(pairs.map(pair => pair.distance)),
             rankValues(pairs.map(pair => pair.price))
           );
-        const label = column
+        const label = spec.column
           .replace(/^jarak_/, '')
           .replace(/_m$/, '')
           .replace(/_/g, ' ')
@@ -1529,72 +1659,122 @@
 
     function renderTab3() {
       renderLegacyEdaCharts();
-      const surveyPayload = APP_PAYLOAD.survey_eda;
-      if (!surveyPayload) {
-        const message = 'Data EDA survei tidak tersedia pada snapshot/payload lokal ini. Sambungkan ke API untuk memuat visualisasi EDA.';
-        ['plotPriceDistribution', 'plotCategoryPrice', 'plotFurnitur', 'plotFacilityPriceComparison', 'plotFasilitasTarif'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.innerHTML = `<p class="text-xs text-slate-500 p-5 text-center">${message}</p>`;
-        });
-        return;
+      const rows = FILTERED_RECORDS;
+      const surveyPayload = APP_PAYLOAD.survey_eda || {};
+
+      const quality = surveyPayload.quality;
+      const qualityMetrics = quality ? [
+        { label: 'Raw Survei', value: Number(quality.raw_rows), color: '#64748b' },
+        { label: 'Accepted', value: Number(quality.accepted_rows), color: '#10b981' },
+        { label: 'Model Ready', value: Number(quality.model_ready), color: '#2563eb' },
+        { label: 'Outlier IQR', value: Number(quality.outliers), color: '#f59e0b' },
+        { label: 'Duplikat Logis', value: Number(quality.logical_duplicates), color: '#ef4444' }
+      ].filter(item => Number.isFinite(item.value)) : [];
+      if (setPlotEmptyState(
+        'plotQualityOverview',
+        'plotQualityOverviewEmpty',
+        qualityMetrics.length ? '' : 'Ringkasan audit kualitas ETL tersedia setelah terhubung ke API backend.'
+      )) {
+        Plotly.react('plotQualityOverview', [{
+          x: qualityMetrics.map(item => item.label),
+          y: qualityMetrics.map(item => item.value),
+          text: qualityMetrics.map(item => String(item.value)),
+          textposition: 'outside',
+          type: 'bar',
+          marker: { color: qualityMetrics.map(item => item.color) },
+          hovertemplate: '<b>%{x}</b><br>Jumlah baris: %{y:,}<extra></extra>'
+        }], baseDarkLayout({
+          margin: { t: 28, r: 20, b: 60, l: 60 },
+          yaxis: { title: 'Jumlah Baris', rangemode: 'tozero' }
+        }), PLOTLY_CONFIG);
       }
 
-      const rows = FILTERED_RECORDS;
       if (!rows.length) {
         const message = 'Tidak ada data yang memenuhi filter global saat ini.';
-        ['plotPriceDistribution', 'plotCategoryPrice', 'plotFurnitur', 'plotFacilityPriceComparison', 'plotFasilitasTarif'].forEach(id => {
+        ['plotPriceDistribution', 'plotCategoryPrice', 'plotFurnitur'].forEach(id => {
           renderEdaEmptyChart(id, message);
+        });
+        ['plotFacilityPriceComparison', 'plotPriceOutlierBox', 'plotFasilitasTarif'].forEach(id => {
+          setPlotEmptyState(id, `${id}Empty`, message);
         });
         return;
       }
       const survey = buildFilteredSurveyEda(rows);
 
       const priceHist = survey.price_histogram;
-      const priceLabels = priceHist.edges.slice(0, -1).map((edge, i) =>
-        `Rp${Math.round(edge / 1000)}-${Math.round(priceHist.edges[i + 1] / 1000)} rb`
-      );
-      const priceCenters = priceHist.edges.slice(0, -1).map((edge, i) =>
-        (edge + priceHist.edges[i + 1]) / 2
-      );
-      Plotly.react('plotPriceDistribution', [{
-        x: priceCenters,
-        y: priceHist.counts,
-        customdata: priceLabels,
-        width: priceHist.edges.slice(0, -1).map((edge, i) => priceHist.edges[i + 1] - edge),
-        type: 'bar',
-        marker: { color: '#3b82f6' },
-        hovertemplate: '<b>%{customdata}</b><br>Jumlah unit: %{y}<extra></extra>'
-      }], baseDarkLayout({
-        margin: { t: 20, r: 20, b: 62, l: 55 },
-        xaxis: {
-          title: 'Tarif setara bulanan (Rp)',
-          tickprefix: 'Rp ',
-          tickformat: '~s',
-          automargin: true
-        },
-        yaxis: { title: 'Jumlah unit kos' },
-        shapes: [{
-          type: 'line', x0: priceHist.median, x1: priceHist.median, y0: 0, y1: 1,
-          yref: 'paper', line: { color: '#f59e0b', dash: 'dash', width: 2 }
-        }],
-        annotations: [{
-          x: priceHist.median, y: 1, yref: 'paper', text: `Median Rp${Math.round(priceHist.median / 1000)} rb`,
-          showarrow: false, yshift: 10, font: { color: '#f59e0b' }
-        }]
-      }), PLOTLY_CONFIG);
+      if (priceHist.counts.length) {
+        const priceLabels = priceHist.edges.slice(0, -1).map((edge, i) =>
+          `Rp${Math.round(edge / 1000)}-${Math.round(priceHist.edges[i + 1] / 1000)} rb`
+        );
+        const priceCenters = priceHist.edges.slice(0, -1).map((edge, i) =>
+          (edge + priceHist.edges[i + 1]) / 2
+        );
+        Plotly.react('plotPriceDistribution', [{
+          x: priceCenters,
+          y: priceHist.counts,
+          customdata: priceLabels,
+          width: priceHist.edges.slice(0, -1).map((edge, i) => priceHist.edges[i + 1] - edge),
+          type: 'bar',
+          marker: { color: '#3b82f6' },
+          hovertemplate: '<b>%{customdata}</b><br>Jumlah unit: %{y}<extra></extra>'
+        }], baseDarkLayout({
+          margin: { t: 24, r: 20, b: 62, l: 55 },
+          xaxis: {
+            title: 'Tarif setara bulanan (Rp)',
+            tickprefix: 'Rp ',
+            tickformat: '~s',
+            automargin: true
+          },
+          yaxis: { title: 'Jumlah unit kos' },
+          shapes: [{
+            type: 'line', x0: priceHist.median, x1: priceHist.median, y0: 0, y1: 1,
+            yref: 'paper', line: { color: '#f59e0b', dash: 'dash', width: 2 }
+          }],
+          annotations: [{
+            x: priceHist.median, y: 1, yref: 'paper', text: `Median Rp${Math.round(priceHist.median / 1000)} rb`,
+            showarrow: false, yshift: 10, font: { color: '#f59e0b' }
+          }]
+        }), PLOTLY_CONFIG);
+      } else {
+        renderEdaEmptyChart('plotPriceDistribution', 'Tidak ada tarif valid pada filter saat ini.');
+      }
+
+      const validPricesForBox = rows
+        .map(r => positiveFiniteNumber(r.harga_bulanan_norm))
+        .filter(price => price !== null);
+      if (setPlotEmptyState(
+        'plotPriceOutlierBox',
+        'plotPriceOutlierBoxEmpty',
+        validPricesForBox.length ? '' : 'Tidak ada tarif valid untuk menampilkan boxplot outlier.'
+      )) {
+        Plotly.react('plotPriceOutlierBox', [{
+          y: validPricesForBox,
+          type: 'box',
+          name: `Tarif Bulanan (n=${validPricesForBox.length})`,
+          boxpoints: 'outliers',
+          marker: { color: '#f59e0b', outliercolor: '#ef4444', size: 6 },
+          line: { color: '#2563eb' },
+          hovertemplate: 'Tarif: Rp %{y:,.0f}/bln<extra></extra>'
+        }], baseDarkLayout({
+          margin: { t: 20, r: 20, b: 50, l: 80 },
+          yaxis: { title: 'Tarif Bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' }
+        }), PLOTLY_CONFIG);
+      }
 
       const categoryTraces = survey.kategori_penghuni.map((item, index) => ({
         x: [item.label],
         y: [Math.round(item.median)],
         type: 'bar',
         name: item.label,
+        text: [`n=${item.count}`],
+        textposition: 'outside',
         marker: { color: ['#2563eb', '#14b8a6', '#f59e0b'][index % 3] },
         customdata: [item.count],
         hovertemplate: '<b>%{x}</b><br>Median tarif: Rp %{y:,.0f}<br>Jumlah unit: %{customdata}<extra></extra>'
       }));
       if (categoryTraces.length) {
         Plotly.react('plotCategoryPrice', categoryTraces, baseDarkLayout({
-          margin: { t: 20, r: 20, b: 65, l: 60 },
+          margin: { t: 28, r: 20, b: 65, l: 60 },
           xaxis: { title: 'Kategori penghuni' },
           yaxis: { title: 'Median tarif (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' },
           showlegend: false
@@ -1605,35 +1785,12 @@
 
       const areaScatter = survey.area_scatter;
       const areaPriceTraces = [];
-      if (areaScatter.length >= 2) {
-        const meanArea = areaScatter.reduce((sum, item) => sum + item.area, 0) / areaScatter.length;
-        const meanPrice = areaScatter.reduce((sum, item) => sum + item.price, 0) / areaScatter.length;
-        let covariance = 0;
-        let areaVariance = 0;
-        areaScatter.forEach(item => {
-          covariance += (item.area - meanArea) * (item.price - meanPrice);
-          areaVariance += (item.area - meanArea) ** 2;
-        });
-        if (areaVariance > 0) {
-          const slope = covariance / areaVariance;
-          const intercept = meanPrice - slope * meanArea;
-          const minArea = Math.min(...areaScatter.map(item => item.area));
-          const maxArea = Math.max(...areaScatter.map(item => item.area));
-          const correlation = pearsonCorrValues(
-            areaScatter.map(item => item.area),
-            areaScatter.map(item => item.price)
-          );
-          areaPriceTraces.push({
-            x: [minArea, maxArea],
-            y: [slope * minArea + intercept, slope * maxArea + intercept],
-            type: 'scatter',
-            mode: 'lines',
-            name: `Tren linear (r = ${correlation === null ? 'n/a' : correlation.toFixed(2)})`,
-            line: { color: '#ef4444', width: 2, dash: 'dash' },
-            hovertemplate: 'Tren linear<br>Luas: %{x:.1f} m²<br>Tarif estimasi: Rp %{y:,.0f}/bulan<extra></extra>'
-          });
-        }
-      }
+      const areaTrendTrace = buildLinearTrendTrace(
+        areaScatter.map(item => item.area),
+        areaScatter.map(item => item.price),
+        { namePrefix: 'Tren linear', color: '#ef4444', xLabel: 'Luas', xUnit: 'm²' }
+      );
+      if (areaTrendTrace) areaPriceTraces.push(areaTrendTrace);
       areaPriceTraces.push({
         x: areaScatter.map(item => item.area),
         y: areaScatter.map(item => item.price),
@@ -1649,44 +1806,82 @@
         hovermode: 'closest'
       }), PLOTLY_CONFIG);
 
-      const facilityLabels = [];
-      const facilityValues = [];
-      Object.entries(survey.facility_groups).forEach(([group, values]) => {
-        Object.entries(values).forEach(([label, value]) => {
-          if (value !== null) {
-            facilityLabels.push(`${group}: ${label}`);
-            facilityValues.push(Math.round(value));
+      const facilityPairs = [
+        { category: 'AC', yesKey: 'Ada AC', noKey: 'Tidak ada AC', group: survey.facility_groups['AC'] },
+        { category: 'Wi-Fi', yesKey: 'Ada Wi-Fi', noKey: 'Tanpa Wi-Fi', group: survey.facility_groups['Wi-Fi'] },
+        { category: 'Kamar mandi', yesKey: 'KM dalam', noKey: 'KM luar/lainnya', group: survey.facility_groups['Kamar mandi'] }
+      ];
+      const yesStats = facilityPairs.map(pair => pair.group[pair.yesKey]);
+      const noStats = facilityPairs.map(pair => pair.group[pair.noKey]);
+      const hasFacilityComparison = yesStats.some(s => s.median !== null) || noStats.some(s => s.median !== null);
+      if (setPlotEmptyState(
+        'plotFacilityPriceComparison',
+        'plotFacilityPriceComparisonEmpty',
+        hasFacilityComparison ? '' : 'Tidak ada perbandingan tarif fasilitas yang valid pada filter ini.'
+      )) {
+        Plotly.react('plotFacilityPriceComparison', [
+          {
+            x: facilityPairs.map(pair => pair.category),
+            y: yesStats.map(s => s.median !== null ? Math.round(s.median) : null),
+            customdata: yesStats.map(s => s.count),
+            text: yesStats.map(s => s.count ? `n=${s.count}` : ''),
+            textposition: 'outside',
+            name: 'Tersedia / Dalam',
+            type: 'bar',
+            marker: { color: '#10b981' },
+            hovertemplate: '<b>%{x} (Tersedia / Dalam)</b><br>Median tarif: Rp %{y:,.0f}/bulan<br>Jumlah unit: %{customdata}<extra></extra>'
+          },
+          {
+            x: facilityPairs.map(pair => pair.category),
+            y: noStats.map(s => s.median !== null ? Math.round(s.median) : null),
+            customdata: noStats.map(s => s.count),
+            text: noStats.map(s => s.count ? `n=${s.count}` : ''),
+            textposition: 'outside',
+            name: 'Tidak ada / Luar',
+            type: 'bar',
+            marker: { color: '#64748b' },
+            hovertemplate: '<b>%{x} (Tidak ada / Luar)</b><br>Median tarif: Rp %{y:,.0f}/bulan<br>Jumlah unit: %{customdata}<extra></extra>'
           }
-        });
-      });
-      Plotly.react('plotFacilityPriceComparison', [{
-        x: facilityLabels,
-        y: facilityValues,
-        type: 'bar',
-        marker: { color: '#10b981' },
-        hovertemplate: '<b>%{x}</b><br>Median tarif: Rp %{y:,.0f}/bulan<extra></extra>'
-      }], baseDarkLayout({
-        margin: { t: 20, r: 20, b: 100, l: 60 },
-        xaxis: { tickangle: -30 },
-        yaxis: { title: 'Median tarif (Rp/bulan)', tickprefix: 'Rp ', tickformat: ',.0f' }
-      }), PLOTLY_CONFIG);
+        ], baseDarkLayout({
+          barmode: 'group',
+          margin: { t: 28, r: 20, b: 60, l: 76 },
+          yaxis: { title: 'Median tarif (Rp/bulan)', tickprefix: 'Rp ', tickformat: ',.0f' }
+        }), PLOTLY_CONFIG);
+      }
 
-      const scoreRows = FILTERED_RECORDS.filter(r =>
-        Number.isFinite(Number(r.skor_kelengkapan_fasilitas)) &&
-        Number.isFinite(Number(r.harga_bulanan_norm))
-      );
-      Plotly.react('plotFasilitasTarif', [{
-        x: scoreRows.map(r => Number(r.skor_kelengkapan_fasilitas)),
-        y: scoreRows.map(r => r.harga_bulanan_norm),
-        type: 'scatter',
-        mode: 'markers',
-        marker: { color: '#10b981', size: 8, opacity: 0.75 },
-        hovertemplate: 'Skor fasilitas: %{x:.1f}<br>Tarif: Rp %{y:,.0f}/bulan<extra></extra>'
-      }], baseDarkLayout({
-        xaxis: { title: 'Skor kelengkapan fasilitas' },
-        yaxis: { title: 'Tarif bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' },
-        hovermode: 'closest'
-      }), PLOTLY_CONFIG);
+      const scoreRows = rows
+        .map(r => ({
+          score: finiteNumber(r.skor_kelengkapan_fasilitas),
+          price: positiveFiniteNumber(r.harga_bulanan_norm)
+        }))
+        .filter(item => item.score !== null && item.price !== null);
+      if (setPlotEmptyState(
+        'plotFasilitasTarif',
+        'plotFasilitasTarifEmpty',
+        scoreRows.length ? '' : 'Tidak ada data skor kelengkapan fasilitas dan tarif valid untuk filter ini.'
+      )) {
+        const scoreTraces = [];
+        const scoreTrend = buildLinearTrendTrace(
+          scoreRows.map(item => item.score),
+          scoreRows.map(item => item.price),
+          { namePrefix: 'Tren linear', color: '#ef4444', xLabel: 'Skor' }
+        );
+        if (scoreTrend) scoreTraces.push(scoreTrend);
+        scoreTraces.push({
+          x: scoreRows.map(item => item.score),
+          y: scoreRows.map(item => item.price),
+          type: 'scatter',
+          mode: 'markers',
+          name: `Unit kos (n = ${scoreRows.length})`,
+          marker: { color: '#10b981', size: 8, opacity: 0.7 },
+          hovertemplate: 'Skor fasilitas: %{x:.1f}<br>Tarif: Rp %{y:,.0f}/bulan<extra></extra>'
+        });
+        Plotly.react('plotFasilitasTarif', scoreTraces, baseDarkLayout({
+          xaxis: { title: 'Skor kelengkapan fasilitas' },
+          yaxis: { title: 'Tarif bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' },
+          hovermode: 'closest'
+        }), PLOTLY_CONFIG);
+      }
 
     }
 
@@ -2127,9 +2322,21 @@
       });
       const nonAc = scatterRows.filter(item => item.row.ac_non_ac === 'non-ac');
       const withAc = scatterRows.filter(item => item.row.ac_non_ac === 'ac');
+      const nonAcTrend = buildLinearTrendTrace(
+        nonAc.map(item => item.distance),
+        nonAc.map(item => item.price),
+        { namePrefix: 'Tren Non-AC', color: '#2563eb', xLabel: 'Jarak', xUnit: 'km' }
+      );
+      const withAcTrend = buildLinearTrendTrace(
+        withAc.map(item => item.distance),
+        withAc.map(item => item.price),
+        { namePrefix: 'Tren Ber-AC', color: '#d97706', xLabel: 'Jarak', xUnit: 'km' }
+      );
       const scatterTraces = [
         nonAc.length ? makeScatterTrace(nonAc, 'Non-AC', '#3b82f6', 7, 0.78) : null,
-        withAc.length ? makeScatterTrace(withAc, 'Ber-AC', '#f59e0b', 8, 0.85) : null
+        withAc.length ? makeScatterTrace(withAc, 'Ber-AC', '#f59e0b', 8, 0.85) : null,
+        nonAcTrend,
+        withAcTrend
       ].filter(Boolean);
 
       if (setPlotEmptyState(
