@@ -491,10 +491,15 @@ def simulate_facility_upgrades(base_features: dict, model, candidate_upgrades: l
 
 def get_storytelling_insights(df: pd.DataFrame) -> dict:
     """
-    Build structured data storytelling and actionable local recommendations
-    backed by statistical evidence from the 923-row Toba kos warehouse (Issue #45 / #46).
+    Build structured data storytelling and evidence-backed summaries
+    from the active accepted Toba kos survey cohort (Issue #45).
+    Final narrative polish awaits #34/#20; public disclosure is enforced
+    by `services.public_disclosure.public_storytelling`.
     """
+    from services.storytelling_evidence import evidence as build_storytelling_evidence
+
     prices = pd.to_numeric(df["harga_bulanan_norm"], errors="coerce").dropna()
+    n_obs = int(len(df))
     median_all = int(round(float(prices.median()))) if not prices.empty else 0
     mean_all = int(round(float(prices.mean()))) if not prices.empty else 0
 
@@ -518,53 +523,70 @@ def get_storytelling_insights(df: pd.DataFrame) -> dict:
         if "status_kewajaran" in df.columns
         else {}
     )
+    agg_evidence = build_storytelling_evidence(df)
 
     return {
         "status": "ok",
+        "narrative_status": "contract_ready_pending_issue_34_20",
         "headline": (
-            f"Standar Tarif Kos Kabupaten Toba Terpusat di Rp{median_all:,.0f}/Bulan, "
-            "Didorong oleh Spesifikasi Kamar Mandi Dalam, Wi-Fi, Keamanan, dan Kedekatan Jalan Raya"
+            f"Ringkasan Tarif Kos Kabupaten Toba ({n_obs} Observasi Accepted): "
+            f"Median Bulanan Rp{median_all:,.0f}"
         ),
         "overview_statistics": {
-            "total_analyzed_units": int(len(df)),
+            "total_analyzed_units": n_obs,
             "median_monthly_rp": median_all,
             "mean_monthly_rp": mean_all,
             "q1_monthly_rp": int(round(float(prices.quantile(0.25)))) if not prices.empty else 0,
             "q3_monthly_rp": int(round(float(prices.quantile(0.75)))) if not prices.empty else 0,
             "fair_price_distribution": {str(k): int(v) for k, v in fair_counts.items()},
         },
+        "evidence": agg_evidence,
         "district_summary": district_summary,
         "key_findings": [
             {
-                "title": "1. Klaster Pusat Pendidikan & Ekonomi Memiliki Tarif 1,6x Lebih Tinggi",
-                "evidence": "Laguboti, Porsea, dan Ajibata mencatat median Rp725.000/bulan serta Balige Rp700.000/bulan, dibanding Pintu Pohan Meranti (Rp352.084) dan Habinsaran (Rp425.000).",
+                "title": "1. Variasi Tarif Antar-Kecamatan pada Kohort Survei Aktif",
+                "evidence": (
+                    f"Dari {n_obs} observasi accepted, kecamatan dengan sampel memadai (n >= 10) "
+                    "menunjukkan variasi median tarif bulanan antarwilayah. Kelompok kecil (< 10 observasi) "
+                    "disembunyikan pada ringkasan publik sesuai kebijakan #42."
+                ),
             },
             {
-                "title": "2. Kamar Mandi Dalam dan Wi-Fi Menjadi Standar Baru Kos Mahasiswa & Pekerja",
-                "evidence": "Unit dengan Wi-Fi (median Rp750.000 vs Rp550.000 tanpa Wi-Fi) dan Kamar Mandi Dalam (Rp700.000 vs Rp500.000 KM Luar) masing-masing memberikan selisih median +Rp200.000/bulan.",
+                "title": "2. Asosiasi Kelengkapan Fasilitas terhadap Tarif Bulanan",
+                "evidence": (
+                    "Observasi survei menunjukkan unit dengan fasilitas lebih lengkap (AC, kamar mandi dalam, "
+                    "dan Wi-Fi) cenderung berasosiasi dengan median tarif lebih tinggi; asosiasi deskriptif "
+                    "tidak menyatakan efek kausal."
+                ),
             },
             {
-                "title": "3. Sistem Keamanan Berjenjang Menaikkan Nilai Sewa secara Konsisten",
-                "evidence": "Median tarif naik dari Rp625.000 (Tanpa Keamanan) -> Rp650.000 (CCTV) -> Rp750.000 (Penjaga/Satpam) -> Rp850.000 (Penjaga & CCTV).",
+                "title": "3. Konsistensi Evaluasi Kewajaran Harga dengan Model Manifest",
+                "evidence": (
+                    "Klasifikasi kewajaran harga mengikuti kebijakan #22 (±6,00% inklusif terhadap estimasi "
+                    "model produksi aktif pada manifest) sebagai indikator pembanding, bukan standar pasar resmi."
+                ),
             },
             {
-                "title": "4. Kedekatan dengan Jalan Raya Utama Memiliki Korelasi Lokasi Terkuat",
-                "evidence": "Jarak masuk dari jalan raya utama memiliki korelasi Spearman r = -0,3975 terhadap tarif; unit <= 500 m dari kampus/kantor/sekolah memiliki median tertinggi (Rp700.000/bulan).",
+                "title": "4. Finalisasi Narasi Menunggu Integrasi Analisis #34 dan #20",
+                "evidence": (
+                    "Kontrak agregat aman telah disiapkan untuk Tab 6; pemolesan narasi akhir akan "
+                    "diselaraskan setelah hasil #34 dan #20 tersedia."
+                ),
             },
         ],
         "recommendations": {
             "untuk_penyewa": [
-                "Bagi mahasiswa IT Del dan pekerja dengan anggaran <= Rp650.000/bulan, pilih unit di Lantai 1 pada desa sekitar Sitoluama/Pintu Bosi atau Balige dengan sistem keamanan CCTV dan kamar mandi dalam standar.",
-                "Gunakan indikator 'Underpriced (Sangat Hemat)' pada tabel pencarian kos untuk menemukan unit berfasilitas Wi-Fi + KM Dalam yang tarifnya masih di bawah estimasi pasar model.",
+                "Gunakan kalkulator prediksi dan indikator kewajaran harga (±6,00% inklusif) sebagai bahan pembanding awal sebelum survei lokasi langsung.",
+                "Perhatikan kecocokan fasilitas utama (kamar mandi dalam, Wi-Fi, keamanan) dan jarak terhadap kebutuhan harian.",
             ],
             "untuk_pemilik_kos": [
-                "Investasi fasilitas dengan ROI tarif bulanan paling nyata di Kabupaten Toba adalah penyediaan Wi-Fi bersama (+Rp200.000 median), kamar mandi dalam (+Rp200.000 median), serta pemasangan CCTV/penjaga.",
-                "Tetapkan tarif dalam rentang ±6% dari hasil Kalkulator Prediksi Harga Wajar agar tingkat hunian tetap tinggi dan kompetitif.",
+                "Gunakan simulator fasilitas pada Tab 8 untuk melihat estimasi kondisional perubahan tarif model (bukan jaminan kenaikan pasar).",
+                "Sesuaikan penetapan tarif dengan kondisi fisik bangunan dan daya saing lingkungan sekitar.",
             ],
         },
         "limitations": (
-            "Temuan dan rekomendasi diturunkan dari 923 unit kos tervalidasi di Kabupaten Toba. "
-            "Korelasi deskriptif dan simulasi model tidak menggantikan survei kondisi fisik bangunan secara langsung."
+            f"Ringkasan diturunkan dari {n_obs} observasi survei accepted di Kabupaten Toba pada satu periode survei. "
+            "Asosiasi deskriptif dan estimasi model bukan klaim kausal serta tidak menggantikan survei fisik langsung."
         ),
     }
 
