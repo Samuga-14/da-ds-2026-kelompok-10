@@ -2596,6 +2596,12 @@
     }
 
     function updatePredictionUi(data) {
+      const selectedLabelEl = document.getElementById('outSelectedAlgoLabel');
+      if (selectedLabelEl) {
+        selectedLabelEl.textContent = data.selected_algorithm
+          ? `Hasil Prediksi Algoritma Pilihan (${data.selected_algorithm})`
+          : 'Hasil Prediksi Algoritma Pilihan';
+      }
       document.getElementById('outPredBulanan').textContent = Number.isFinite(data.predicted_monthly_rp)
         ? `${fmtRp(data.predicted_monthly_rp)} / bln`
         : `Prediksi ${data.selected_algorithm} tidak tersedia`;
@@ -2605,6 +2611,16 @@
       document.getElementById('outPredTahunan').textContent = Number.isFinite(data.predicted_yearly_rp)
         ? `Estimasi kontrak tahunan: ${fmtRp(data.predicted_yearly_rp)} / tahun`
         : '';
+      const refEl = document.getElementById('outStandardReference');
+      if (refEl) {
+        const refAlgo = data.reference_algorithm || data.best_algorithm || 'Model Manifest';
+        const refRp = Number.isFinite(data.reference_monthly_rp)
+          ? data.reference_monthly_rp
+          : (data.all_predictions && Number.isFinite(data.all_predictions[refAlgo]) ? data.all_predictions[refAlgo] : null);
+        refEl.textContent = Number.isFinite(refRp)
+          ? `Referensi kewajaran standar (${refAlgo}): ${fmtRp(refRp)} / bln`
+          : `Referensi kewajaran standar (${refAlgo}): tidak tersedia`;
+      }
       document.getElementById('outSkorFas').textContent = `${data.skor_kelengkapan_fasilitas} / 10`;
       document.getElementById('outIndeksAks').textContent = `${data.indeks_aksesibilitas_lokasi} / 100`;
 

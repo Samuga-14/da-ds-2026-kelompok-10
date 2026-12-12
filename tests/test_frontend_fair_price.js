@@ -132,4 +132,31 @@ test('recalcFairnessAndSim renders API color, status, and reason even when diff 
   assert.match(elements.get('evalStatusBox').textContent, /Alasan resmi dari API/);
   assert.match(elements.get('evalRefModelLabel').textContent, /Gradient Boosting \(Tuned\)/);
   assert.equal(plotCalls.some(c => c.id === 'plotSimWaterfall'), true);
+
+  // Tab 7 updatePredictionUi separates user-selected algorithm from standard manifest reference
+  context.document.createElement = () => ({
+    className: '',
+    textContent: '',
+    append() {}
+  });
+  ensureElement('outAllAlgoList').replaceChildren = () => {};
+  context.updatePredictionUi({
+    selected_algorithm: 'Ridge Regression (L2 Tuned)',
+    predicted_monthly_rp: 600000,
+    predicted_yearly_rp: 7200000,
+    range_min_rp: 520000,
+    range_max_rp: 680000,
+    reference_algorithm: 'Gradient Boosting (Tuned)',
+    reference_monthly_rp: 700000,
+    best_algorithm: 'Gradient Boosting (Tuned)',
+    skor_kelengkapan_fasilitas: 6,
+    indeks_aksesibilitas_lokasi: 72,
+    all_predictions: {
+      'Ridge Regression (L2 Tuned)': 600000,
+      'Gradient Boosting (Tuned)': 700000
+    }
+  });
+  assert.match(elements.get('outSelectedAlgoLabel').textContent, /Ridge Regression \(L2 Tuned\)/);
+  assert.match(elements.get('outStandardReference').textContent, /Gradient Boosting \(Tuned\)/);
+  assert.match(elements.get('outStandardReference').textContent, /700\.000/);
 });
