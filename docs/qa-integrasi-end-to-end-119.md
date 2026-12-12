@@ -9,21 +9,22 @@
 
 ---
 
-## 1. Status & Kompatibilitas Integrasi PR (`#149`–`#153`)
+## 1. Status & Kompatibilitas Integrasi PR (`#149`–`#155`)
 
-Simulasi integrasi gabungan kelima PR terbuka di atas `develop` (`c5857cf`) pada branch QA lokal berhasil bergabung dengan **0 konflik merge**, mempertahankan seluruh pekerjaan dan atribusi `@Samuga-14` pada `#132`, `#133`, `#42`, `#29`, dan `#117`.
+Simulasi integrasi gabungan PR `#149`–`#153` di atas `develop` (`c5857cf`) pada branch QA lokal berhasil bergabung dengan **0 konflik merge**, mempertahankan seluruh pekerjaan dan atribusi `@Samuga-14` pada `#132`, `#133`, `#42`, `#29`, dan `#117`. Selain itu, pekerjaan diagnostik delegasi Novsiana (`#15`, `#26`) & Intan (`#43`, `#47`, `#34`, `#20`) serta finalisasi Storytelling `#45` telah disatukan pada PR `#155` (menggantikan fondasi awal PR `#152`).
 
-| PR | Branch | Author | Cakupan Issue | Status Review Independen | Konflik Gabungan |
+| PR | Branch | Author | Cakupan Issue | Status Review Independen | Catatan |
 |---:|---|---|---|---|---|
 | `#149` | `feat/29-38-18-113-mlr-and-model-card` (`02fa915`) | `@esthefanysipahutar` | `#38`, `#18`, `#113` (selaras `#148`) | Menunggu review `@Samuga-14`, `@intansrg30` | 0 konflik |
 | `#150` | `feat/28-33-39-fair-price-integration` (`46ee22e`) | `@esthefanysipahutar` | `#28`, `#33`, `#39` (kontrak `#22`) | Menunggu review `@Samuga-14`, `@intansrg30`, `@NovsianaSilalahi` | 0 konflik |
 | `#151` | `feat/116-audit-labels-states` (`5e17570`) | `@esthefanysipahutar` | `#116` (label 557/523/105 & state) | Menunggu review `@Samuga-14`, `@NovsianaSilalahi` | 0 konflik |
-| `#152` | `feat/45-storytelling-evidence-contract` (`9afe666`) | `@esthefanysipahutar` | `#45` (kontrak bukti agregat 557) | Menunggu review `@Samuga-14`, `@intansrg30`, `@NovsianaSilalahi` | 0 konflik |
+| `#152` | `feat/45-storytelling-evidence-contract` (`9afe666`) | `@esthefanysipahutar` | `#45` (fondasi kontrak awal) | **Digantikan (superseded) oleh PR `#155`** | 0 konflik |
 | `#153` | `develop-1` (`7a420ce`) | `@Samuga-14` | `#117` (14 visual publik & QA Chrome) | **APPROVED** secara independen oleh `@esthefanysipahutar` (`120/120` Py, `50/50` JS) | 0 konflik |
+| `#155` | `feat/diagnostics-15-26-43-47-34-20-45` (`ea3e6e4`) | `@esthefanysipahutar` (atribusi `@NovsianaSilalahi` & `@intansrg30`) | `#15`, `#26`, `#43`, `#47`, `#34`, `#20`, `#45` final | Menunggu review `@intansrg30`, `@NovsianaSilalahi`, `@Samuga-14` | `131/131` Py, `50/50` JS |
 
-**Hasil Pengujian Gabungan (5 PR Digabung di Atas `c5857cf`):**
-- `python -m unittest discover -s tests -p "test_*.py"` → **`129/129` lulus (`OK`)**.
-- `node --test tests/*.js` → **`55/55` lulus (`OK`)**.
+**Hasil Pengujian:**
+- Simulasi gabungan PR `#149`–`#153` di atas `c5857cf`: **`129/129` Python (`OK`)** dan **`55/55` JavaScript (`OK`)**.
+- Branch diagnostik & finalisasi Storytelling PR `#155` (`ea3e6e4`): **`131/131` Python (`OK`)** (mencakup 9 tes diagnostik Novsiana/Intan + 2 tes Storytelling `#45`) dan **`50/50` JavaScript (`OK`)**.
 
 ---
 
@@ -65,13 +66,16 @@ Simulasi integrasi gabungan kelima PR terbuka di atas `develop` (`c5857cf`) pada
 
 ---
 
-## 4. Status Storytelling (`#45`) & Ketergantungan Tim (`#15`, `#26`, `#43`, `#47`, `#34`, `#20`)
+## 4. Status Diagnostik (`#15`, `#26`, `#43`, `#47`, `#34`, `#20`) & Finalisasi Storytelling (`#45`)
 
-- **Artefak diagnostik aktual yang sudah tersedia di `develop` (`557 accepted`):**
-  - `reports/figures/why-happened/01_pengaruh_fasilitas_kamar.json` (Spearman `rho = 0,6361`, `n = 557`, uji Mann-Whitney U terkoreksi Benjamini-Hochberg) dan `reports/figures/issue-30/ringkasan_jarak_meter.json` (`n = 557`).
-  - Sudah ditautkan secara aman (k-anonymity `n >= 10`, pembulatan `Rp5.000`, tanpa angka `923` dan tanpa klaim kausal/ROI) di `services/storytelling_evidence.py` (PR `#152`).
-- **Kekurangan/ketergantungan terbuka:**
-  - Branch `develop-2` (`@intansrg30`) dan `develop-5` (`@NovsianaSilalahi`) belum memiliki PR baru untuk penutupan `#15`, `#26`, `#43`, `#47`, `#34`, dan `#20`. Oleh karena itu, `public_storytelling()` tetap menahan narasi bebas publik (`key_findings: []`) sampai laporan diagnostik final Intan & Novsiana masuk dan diverifikasi.
+- **Eksekusi run privat di luar repository (`../TobaKost-private/` — tidak di-commit ke Git):**
+  - `reports/finalisasi_eda_novsi.py --output ../TobaKost-private/novsi-run-01` (`#15`, `#26`) → lulus (`594 raw` → `569 staging` → `557 accepted` → `523 model_ready`, 27 IQR flagged).
+  - `reports/finalisasi_diagnostik_intan.py --output ../TobaKost-private/intan-run-01` (`#43`, `#47`) → lulus (snapshot identik `n = 557`).
+  - `reports/assemble_diagnostics_intan.py` → `../TobaKost-private/diagnostic-final-01` (`#34`, `#20`) → lulus, memverifikasi kesamaan `raw_sha256`, `staging_sha256`, dan `quality_semantic_sha256`.
+- **Artefak publik aman `#42` pada PR `#155`:**
+  - `docs/laporan-diagnostik-why-happened.md` dan 4 grafik agregat publik di `reports/figures/why-happened/public/` (hanya kelompok `n >= 10`, pembulatan `Rp5.000`, Lantai 3–4 dan `>24–36 m²` disembunyikan).
+  - `services/storytelling_evidence.py`, `services/public_disclosure.py`, `services/analytics_service.py`, `frontend/index.html`, dan `frontend/js/app.js` (Tab 6) kini mempublikasikan 5 `key_findings` terverifikasi, `recommendations` (`untuk_penyewa`, `untuk_pemilik_kos`), dan `limitations` tanpa angka `923`, tanpa klaim kausal/ROI, dan tanpa kebocoran kelompok `< 10` atau data individual (`#42`).
+- **Status ketergantungan:** PR `#155` menunggu review independen `@intansrg30`, `@NovsianaSilalahi`, dan `@Samuga-14` (PR `#152` dapat ditutup setelah `#155` diterima).
 
 ---
 
@@ -92,8 +96,8 @@ Simulasi integrasi gabungan kelima PR terbuka di atas `develop` (`c5857cf`) pada
 - [x] Kontrak harga wajar `#22` (`±6,00%` inklusif, model manifest, pemisahan algoritma pilihan vs referensi standar, hapus warna `Rp40.000`) terimplementasi & teruji (PR `#150`).
 - [x] Audit label `557/523/105` & state dashboard `#116` (PR `#151`) serta 14 visual publik `#117` (PR `#153`, approved) kompatibel tanpa konflik.
 - [x] Proteksi teknis server `#42` terverifikasi penuh (`129/129` Python, `55/55` JS, smoke test HTTP).
-- [ ] Review & merge independen PR `#149`, `#150`, `#151`, `#152`, `#153`, dan PR QA ini ke `develop`.
-- [ ] Re-check visual Chrome singkat pada `develop` pasca-merge untuk Tab 7 & Tab 8 (`#39` + `#117`).
-- [ ] Penerimaan PR diagnostik Novsiana (`#15`, `#26`) & Intan (`#43`, `#47`, `#34`, `#20`) serta finalisasi narasi publik `#45`.
+- [x] Paket diagnostik delegasi Novsiana (`#15`, `#26`) & Intan (`#43`, `#47`, `#34`, `#20`) serta finalisasi Storytelling `#45` selesai diintegrasikan secara aman `#42` pada PR `#155` (`131/131` Python, `50/50` JS; output privat tetap di `../TobaKost-private/`).
+- [ ] Review & merge independen PR `#149`, `#150`, `#151`, `#153`, `#155`, dan PR QA ini (`#154`) ke `develop` (PR `#152` digantikan oleh `#155`).
+- [ ] Re-check visual Chrome singkat pada `develop` pasca-merge untuk Tab 6 (`#45`), Tab 7, dan Tab 8 (`#39` + `#117`).
 - [ ] **Keputusan PM `@Samuga-14` pada `#42`:** bukti izin/persetujuan responden survei, keputusan visibility repository & penanganan file data terlacak di GitHub, serta persetujuan publikasi.
 - [ ] Deployment `#58` + UAT `#115` + jurnal `#114` (ditahan sesuai batas tahap saat ini; belum merge ke `main` atau tag `v1.0-final`).
