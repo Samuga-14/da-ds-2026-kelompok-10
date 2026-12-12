@@ -2711,7 +2711,49 @@
       runKostFinder();
     }
 
+    function renderStorytellingTab6() {
+      const story = APP_PAYLOAD && APP_PAYLOAD.storytelling;
+      const headlineEl = document.getElementById('storytellingHeadline');
+      const findingsEl = document.getElementById('storytellingFindingsList');
+      const penyewaEl = document.getElementById('storytellingPenyewaList');
+      const pemilikEl = document.getElementById('storytellingPemilikList');
+      const limitsEl = document.getElementById('storytellingLimitations');
+      if (!story || !findingsEl) return;
+
+      if (headlineEl && story.headline) headlineEl.textContent = story.headline;
+      if (limitsEl && story.limitations) limitsEl.textContent = story.limitations;
+
+      const findings = Array.isArray(story.key_findings) ? story.key_findings : [];
+      if (findings.length) {
+        findingsEl.replaceChildren(...findings.map(item => {
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded bg-slate-900 border border-slate-800 space-y-1';
+          const title = document.createElement('div');
+          title.className = 'font-semibold text-white text-xs';
+          title.textContent = item.title || '';
+          const body = document.createElement('p');
+          body.className = 'text-xs text-slate-300';
+          body.textContent = item.evidence || '';
+          card.append(title, body);
+          return card;
+        }));
+      }
+
+      const recs = story.recommendations || {};
+      const renderList = (el, items) => {
+        if (!el || !Array.isArray(items) || !items.length) return;
+        el.replaceChildren(...items.map(text => {
+          const li = document.createElement('li');
+          li.textContent = text;
+          return li;
+        }));
+      };
+      renderList(penyewaEl, recs.untuk_penyewa);
+      renderList(pemilikEl, recs.untuk_pemilik_kos);
+    }
+
     function renderTab6() {
+      renderStorytellingTab6();
       const rows = FILTERED_RECORDS;
       const cols = [
         { label: 'Tarif Bulanan Ekuivalen (Rp)', key: 'harga_bulanan_norm', isRp: true },
@@ -2724,7 +2766,7 @@
       ];
       const tbody = document.querySelector('#tableStatDeskriptif tbody');
       if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="6">Statistik per unit tidak tersedia pada tampilan ini.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6">Statistik per unit tidak tersedia pada tampilan publik; lihat ringkasan diagnostik agregat di atas.</td></tr>';
         return;
       }
       tbody.innerHTML = cols.map(c => {

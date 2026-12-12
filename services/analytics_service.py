@@ -581,12 +581,15 @@ def simulate_facility_upgrades(
 
 def get_storytelling_insights(df: pd.DataFrame) -> dict:
     """
-    Build structured data storytelling and evidence-backed summaries
-    from the active accepted Toba kos survey cohort (Issue #45).
-    Final narrative polish awaits #34/#20; public disclosure is enforced
-    by `services.public_disclosure.public_storytelling`.
+    Build structured data storytelling and recommendations backed by verified
+    diagnostic findings (#15, #26, #43, #47, #34, #20) on the active accepted
+    Toba kos survey cohort (Issue #45). Public disclosure is enforced by
+    `services.public_disclosure.public_storytelling`.
     """
-    from services.storytelling_evidence import evidence as build_storytelling_evidence
+    from services.storytelling_evidence import (
+        build_public_storytelling_narrative,
+        evidence as build_storytelling_evidence,
+    )
 
     prices = pd.to_numeric(df["harga_bulanan_norm"], errors="coerce").dropna()
     n_obs = int(len(df))
@@ -613,11 +616,12 @@ def get_storytelling_insights(df: pd.DataFrame) -> dict:
         if "status_kewajaran" in df.columns
         else {}
     )
+    narrative = build_public_storytelling_narrative(n_obs)
     agg_evidence = build_storytelling_evidence(df)
 
     return {
         "status": "ok",
-        "narrative_status": "contract_ready_pending_issue_34_20",
+        "narrative_status": "finalized_with_diagnostics_15_26_43_47_34_20",
         "headline": (
             f"Ringkasan Tarif Kos Kabupaten Toba ({n_obs} Observasi Accepted): "
             f"Median Bulanan Rp{median_all:,.0f}"
@@ -632,52 +636,9 @@ def get_storytelling_insights(df: pd.DataFrame) -> dict:
         },
         "evidence": agg_evidence,
         "district_summary": district_summary,
-        "key_findings": [
-            {
-                "title": "1. Variasi Tarif Antar-Kecamatan pada Kohort Survei Aktif",
-                "evidence": (
-                    f"Dari {n_obs} observasi accepted, kecamatan dengan sampel memadai (n >= 10) "
-                    "menunjukkan variasi median tarif bulanan antarwilayah. Kelompok kecil (< 10 observasi) "
-                    "disembunyikan pada ringkasan publik sesuai kebijakan #42."
-                ),
-            },
-            {
-                "title": "2. Asosiasi Kelengkapan Fasilitas terhadap Tarif Bulanan",
-                "evidence": (
-                    "Observasi survei menunjukkan unit dengan fasilitas lebih lengkap (AC, kamar mandi dalam, "
-                    "dan Wi-Fi) cenderung berasosiasi dengan median tarif lebih tinggi; asosiasi deskriptif "
-                    "tidak menyatakan efek kausal."
-                ),
-            },
-            {
-                "title": "3. Konsistensi Evaluasi Kewajaran Harga dengan Model Manifest",
-                "evidence": (
-                    "Klasifikasi kewajaran harga mengikuti kebijakan #22 (±6,00% inklusif terhadap estimasi "
-                    "model produksi aktif pada manifest) sebagai indikator pembanding, bukan standar pasar resmi."
-                ),
-            },
-            {
-                "title": "4. Finalisasi Narasi Menunggu Integrasi Analisis #34 dan #20",
-                "evidence": (
-                    "Kontrak agregat aman telah disiapkan untuk Tab 6; pemolesan narasi akhir akan "
-                    "diselaraskan setelah hasil #34 dan #20 tersedia."
-                ),
-            },
-        ],
-        "recommendations": {
-            "untuk_penyewa": [
-                "Gunakan kalkulator prediksi dan indikator kewajaran harga (±6,00% inklusif) sebagai bahan pembanding awal sebelum survei lokasi langsung.",
-                "Perhatikan kecocokan fasilitas utama (kamar mandi dalam, Wi-Fi, keamanan) dan jarak terhadap kebutuhan harian.",
-            ],
-            "untuk_pemilik_kos": [
-                "Gunakan simulator fasilitas pada Tab 8 untuk melihat estimasi kondisional perubahan tarif model (bukan jaminan kenaikan pasar).",
-                "Sesuaikan penetapan tarif dengan kondisi fisik bangunan dan daya saing lingkungan sekitar.",
-            ],
-        },
-        "limitations": (
-            f"Ringkasan diturunkan dari {n_obs} observasi survei accepted di Kabupaten Toba pada satu periode survei. "
-            "Asosiasi deskriptif dan estimasi model bukan klaim kausal serta tidak menggantikan survei fisik langsung."
-        ),
+        "key_findings": narrative["key_findings"],
+        "recommendations": narrative["recommendations"],
+        "limitations": narrative["limitations"],
     }
 
 

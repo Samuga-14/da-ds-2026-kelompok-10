@@ -41,7 +41,9 @@ def merge_histogram_bins(counts, edges):
 
 
 def public_storytelling(df):
-    """Publish the fixed accepted cohort without free-text evidence or small cuts."""
+    """Publish verified fixed-cohort storytelling with #42 group suppression and rounding."""
+    from services.storytelling_evidence import build_public_storytelling_narrative
+
     prices = pd.to_numeric(df["harga_bulanan_norm"], errors="coerce").dropna()
     stats = df.assign(_price=prices).groupby("kecamatan")["_price"].agg(
         ["count", "median", "mean"]
@@ -53,10 +55,21 @@ def public_storytelling(df):
     fair_visible = visible_group_keys(fair_counts, len(df))
 
     enough_prices = len(prices) >= MIN_PUBLIC_GROUP
+    narrative = (
+        build_public_storytelling_narrative(len(df))
+        if enough_prices
+        else {
+            "key_findings": [],
+            "recommendations": {"untuk_penyewa": [], "untuk_pemilik_kos": []},
+            "limitations": "Agregat survei menggunakan tarif bulanan yang dibulatkan dan menyembunyikan kelompok kecil.",
+        }
+    )
     return {
         "status": "ok",
         "privacy_mode": "aggregate_public",
-        "headline": "Ringkasan tarif bulanan survei Kabupaten Toba",
+        "headline": f"Ringkasan tarif bulanan survei Kabupaten Toba ({len(df)} observasi accepted)"
+        if enough_prices
+        else "Ringkasan tarif bulanan survei Kabupaten Toba",
         "overview_statistics": {
             "total_analyzed_units": len(df) if len(df) >= MIN_PUBLIC_GROUP else None,
             "median_monthly_rp": rounded_price(prices.median()) if enough_prices else None,
@@ -77,9 +90,9 @@ def public_storytelling(df):
             for district, row in stats.sort_values("median", ascending=False).iterrows()
             if district in districts
         ],
-        "key_findings": [],
-        "recommendations": {"untuk_penyewa": [], "untuk_pemilik_kos": []},
-        "limitations": "Agregat survei menggunakan tarif bulanan yang dibulatkan dan menyembunyikan kelompok kecil.",
+        "key_findings": narrative["key_findings"],
+        "recommendations": narrative["recommendations"],
+        "limitations": narrative["limitations"],
     }
 
 

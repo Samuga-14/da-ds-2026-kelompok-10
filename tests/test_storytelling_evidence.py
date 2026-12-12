@@ -1,4 +1,4 @@
-"""Unit tests for Issue #45 privacy-safe storytelling evidence contract."""
+"""Unit tests for finalized Issue #45 storytelling evidence and #42 compliance."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = ROOT / "data" / "tobakost_survey_warehouse.db"
 
 
-class StorytellingEvidenceContractTests(unittest.TestCase):
-    def test_evidence_on_active_557_cohort_enforces_k_anonymity_and_rounding(self):
+class StorytellingEvidenceFinalizedTests(unittest.TestCase):
+    def test_evidence_and_public_storytelling_on_557_cohort_enforce_policy_42(self):
         with sqlite3.connect(DB_PATH) as conn:
             df = pd.read_sql_query(
                 "SELECT * FROM vw_mart_kos_lengkap WHERE accepted_for_analysis = 1",
@@ -56,24 +56,23 @@ class StorytellingEvidenceContractTests(unittest.TestCase):
             self.assertEqual(fac["median_present_rp"] % 5000, 0)
             self.assertEqual(fac["median_absent_rp"] % 5000, 0)
 
-    def test_get_storytelling_insights_removes_legacy_923_and_roi_claims(self):
-        with sqlite3.connect(DB_PATH) as conn:
-            df = pd.read_sql_query(
-                "SELECT * FROM vw_mart_kos_lengkap WHERE accepted_for_analysis = 1",
-                conn,
-            )
-        payload = get_storytelling_insights(df)
-        raw_text = json.dumps(payload)
-        self.assertEqual(payload["overview_statistics"]["total_analyzed_units"], 557)
-        self.assertNotIn("923", raw_text)
-        self.assertNotIn("ROI", raw_text)
-        self.assertIn("evidence", payload)
-
-        # Public disclosure wrapper remains strictly #42-compliant
         pub = public_storytelling(df)
         self.assertEqual(pub["privacy_mode"], "aggregate_public")
         self.assertEqual(pub["overview_statistics"]["total_analyzed_units"], 557)
         self.assertTrue(all(d["count"] >= 10 for d in pub["district_summary"]))
+        self.assertEqual(len(pub["key_findings"]), 5)
+        self.assertGreaterEqual(len(pub["recommendations"]["untuk_penyewa"]), 2)
+        self.assertGreaterEqual(len(pub["recommendations"]["untuk_pemilik_kos"]), 2)
+        pub_text = json.dumps(pub)
+        for forbidden in ("923", "ROI", "KOST_", "Lantai 3", "Lantai 4", ">24-36"):
+            self.assertNotIn(forbidden, pub_text)
+
+        admin_story = get_storytelling_insights(df)
+        self.assertEqual(admin_story["overview_statistics"]["total_analyzed_units"], 557)
+        self.assertEqual(len(admin_story["key_findings"]), 5)
+        self.assertIn("evidence", admin_story)
+        self.assertNotIn("923", json.dumps(admin_story))
+        self.assertNotIn("ROI", json.dumps(admin_story))
 
     def test_evidence_rejects_min_group_below_policy_threshold(self):
         df = pd.DataFrame({"harga_bulanan_norm": [500000, 600000]})
