@@ -491,10 +491,17 @@ def simulate_facility_upgrades(base_features: dict, model, candidate_upgrades: l
 
 def get_storytelling_insights(df: pd.DataFrame) -> dict:
     """
-    Build structured data storytelling and actionable local recommendations
-    backed by statistical evidence from the 923-row Toba kos warehouse (Issue #45 / #46).
+    Build structured data storytelling and recommendations backed by verified
+    diagnostic findings (#15, #26, #43, #47, #34, #20) on the active accepted
+    Toba kos survey cohort (Issue #45).
     """
+    from services.storytelling_evidence import (
+        build_public_storytelling_narrative,
+        evidence as build_storytelling_evidence,
+    )
+
     prices = pd.to_numeric(df["harga_bulanan_norm"], errors="coerce").dropna()
+    n_obs = int(len(df))
     median_all = int(round(float(prices.median()))) if not prices.empty else 0
     mean_all = int(round(float(prices.mean()))) if not prices.empty else 0
 
@@ -518,54 +525,27 @@ def get_storytelling_insights(df: pd.DataFrame) -> dict:
         if "status_kewajaran" in df.columns
         else {}
     )
+    narrative = build_public_storytelling_narrative(n_obs)
 
     return {
         "status": "ok",
         "headline": (
-            f"Standar Tarif Kos Kabupaten Toba Terpusat di Rp{median_all:,.0f}/Bulan, "
-            "Didorong oleh Spesifikasi Kamar Mandi Dalam, Wi-Fi, Keamanan, dan Kedekatan Jalan Raya"
+            f"Ringkasan Tarif Kos Kabupaten Toba ({n_obs} Observasi Accepted): "
+            f"Median Bulanan Rp{median_all:,.0f}"
         ),
         "overview_statistics": {
-            "total_analyzed_units": int(len(df)),
+            "total_analyzed_units": n_obs,
             "median_monthly_rp": median_all,
             "mean_monthly_rp": mean_all,
             "q1_monthly_rp": int(round(float(prices.quantile(0.25)))) if not prices.empty else 0,
             "q3_monthly_rp": int(round(float(prices.quantile(0.75)))) if not prices.empty else 0,
             "fair_price_distribution": {str(k): int(v) for k, v in fair_counts.items()},
         },
+        "evidence": build_storytelling_evidence(df),
         "district_summary": district_summary,
-        "key_findings": [
-            {
-                "title": "1. Klaster Pusat Pendidikan & Ekonomi Memiliki Tarif 1,6x Lebih Tinggi",
-                "evidence": "Laguboti, Porsea, dan Ajibata mencatat median Rp725.000/bulan serta Balige Rp700.000/bulan, dibanding Pintu Pohan Meranti (Rp352.084) dan Habinsaran (Rp425.000).",
-            },
-            {
-                "title": "2. Kamar Mandi Dalam dan Wi-Fi Menjadi Standar Baru Kos Mahasiswa & Pekerja",
-                "evidence": "Unit dengan Wi-Fi (median Rp750.000 vs Rp550.000 tanpa Wi-Fi) dan Kamar Mandi Dalam (Rp700.000 vs Rp500.000 KM Luar) masing-masing memberikan selisih median +Rp200.000/bulan.",
-            },
-            {
-                "title": "3. Sistem Keamanan Berjenjang Menaikkan Nilai Sewa secara Konsisten",
-                "evidence": "Median tarif naik dari Rp625.000 (Tanpa Keamanan) -> Rp650.000 (CCTV) -> Rp750.000 (Penjaga/Satpam) -> Rp850.000 (Penjaga & CCTV).",
-            },
-            {
-                "title": "4. Kedekatan dengan Jalan Raya Utama Memiliki Korelasi Lokasi Terkuat",
-                "evidence": "Jarak masuk dari jalan raya utama memiliki korelasi Spearman r = -0,3975 terhadap tarif; unit <= 500 m dari kampus/kantor/sekolah memiliki median tertinggi (Rp700.000/bulan).",
-            },
-        ],
-        "recommendations": {
-            "untuk_penyewa": [
-                "Bagi mahasiswa IT Del dan pekerja dengan anggaran <= Rp650.000/bulan, pilih unit di Lantai 1 pada desa sekitar Sitoluama/Pintu Bosi atau Balige dengan sistem keamanan CCTV dan kamar mandi dalam standar.",
-                "Gunakan indikator 'Underpriced (Sangat Hemat)' pada tabel pencarian kos untuk menemukan unit berfasilitas Wi-Fi + KM Dalam yang tarifnya masih di bawah estimasi pasar model.",
-            ],
-            "untuk_pemilik_kos": [
-                "Investasi fasilitas dengan ROI tarif bulanan paling nyata di Kabupaten Toba adalah penyediaan Wi-Fi bersama (+Rp200.000 median), kamar mandi dalam (+Rp200.000 median), serta pemasangan CCTV/penjaga.",
-                "Tetapkan tarif dalam rentang ±6% dari hasil Kalkulator Prediksi Harga Wajar agar tingkat hunian tetap tinggi dan kompetitif.",
-            ],
-        },
-        "limitations": (
-            "Temuan dan rekomendasi diturunkan dari 923 unit kos tervalidasi di Kabupaten Toba. "
-            "Korelasi deskriptif dan simulasi model tidak menggantikan survei kondisi fisik bangunan secara langsung."
-        ),
+        "key_findings": narrative["key_findings"],
+        "recommendations": narrative["recommendations"],
+        "limitations": narrative["limitations"],
     }
 
 

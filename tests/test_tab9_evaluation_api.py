@@ -202,7 +202,12 @@ class Tab9HoldoutEvaluationApiTest(unittest.TestCase):
             self.assertTrue(all(row["count"] >= 10 for row in eda[key]))
         self.assertTrue(story["district_summary"])
         self.assertTrue(all(row["count"] >= 10 for row in story["district_summary"]))
-        self.assertEqual(story["key_findings"], [])
+        self.assertGreaterEqual(len(story["key_findings"]), 5)
+        self.assertTrue(story["recommendations"]["untuk_penyewa"])
+        self.assertTrue(story["recommendations"]["untuk_pemilik_kos"])
+        story_text = json.dumps(story)
+        for forbidden in ("923", "ROI", "KOST_", "Lantai 3", "Lantai 4", ">24-36"):
+            self.assertNotIn(forbidden, story_text)
 
     def test_individual_holdout_and_unredacted_audit_endpoints_require_admin_permission(self):
         with mock.patch.object(server, "ADMIN_API_KEY", ""):
