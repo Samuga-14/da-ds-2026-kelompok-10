@@ -8,6 +8,7 @@ Cara Menjalankan:
 2. Ketik di terminal: python server.py
 Server akan otomatis berjalan di http://localhost:8000 dan membuka browser.
 """
+import hashlib
 import os
 import sys
 import json
@@ -119,6 +120,13 @@ def load_model_bundle():
             "Daftar fitur pada manifest tidak sesuai dengan fitur API; latih ulang model dengan models/train_models.py."
         )
     artifact_path = resolve_model_artifact(manifest)
+    expected_sha256 = manifest.get("artifact_sha256")
+    if expected_sha256:
+        actual_sha256 = hashlib.sha256(Path(artifact_path).read_bytes()).hexdigest()
+        if actual_sha256 != expected_sha256:
+            raise ModelUnavailableError(
+                "Hash SHA-256 artefak model tidak cocok dengan manifest. Latih ulang atau publikasikan ulang artefak model."
+            )
     try:
         with open(artifact_path, "rb") as f:
             bundle = pickle.load(f)
@@ -144,7 +152,7 @@ def load_model_bundle():
         "Linear Regression (Baseline)",
         "Ridge Regression (L2 Tuned)",
         "Random Forest Regressor (Tuned)",
-        "Gradient Boosting / XGBoost (Tuned)"
+        "Gradient Boosting (Tuned)",
     }
     if set(bundle.get("all_models", {})) != expected_models:
         raise ModelUnavailableError("Bundle tidak memuat keempat model yang didukung.")

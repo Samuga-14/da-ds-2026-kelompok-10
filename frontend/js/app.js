@@ -295,13 +295,12 @@
           console.error('Kohort accepted aktif tidak tersedia atau tidak valid; panel analisis disembunyikan.', issue44Error);
         }
         populateGlobalFilterOptions();
-        const bestAlgorithm = fresh.best_algorithm || Object.entries(fresh.metrics || {})
-          .sort((a, b) => a[1].MAE - b[1].MAE)[0]?.[0];
+        const bestAlgorithm = fresh.best_algorithm || null;
         if (bestAlgorithm) {
           const selector = document.getElementById('predAlgo');
           Array.from(selector.options).forEach(option => {
             option.textContent = option.value === bestAlgorithm
-              ? `${option.value} · Terbaik berdasarkan MAE`
+              ? `${option.value} · Terbaik berdasarkan CV MAE`
               : option.value;
           });
           selector.value = bestAlgorithm;
@@ -2748,19 +2747,18 @@ async function recalcFairnessAndSim() {
 
     function renderTab9() {
       const m = APP_PAYLOAD.metrics || {};
-      const bestAlgorithm = APP_PAYLOAD.best_algorithm || Object.entries(m)
-        .sort((a, b) => a[1].MAE - b[1].MAE)[0]?.[0];
-      const bestMetrics = m[bestAlgorithm];
+      const bestAlgorithm = APP_PAYLOAD.best_algorithm || null;
+      const bestMetrics = bestAlgorithm ? m[bestAlgorithm] : null;
       document.getElementById('modelCardBestMetrics').textContent = bestMetrics
-        ? `Performa terbaik berdasarkan MAE test set: ${bestAlgorithm} (R² ${bestMetrics.R2}, MAE ${fmtRp(bestMetrics.MAE)}, RMSE ${fmtRp(bestMetrics.RMSE)}, MAPE ${bestMetrics.MAPE}%).`
-        : 'Performa terbaik berdasarkan MAE test set: metrik belum tersedia.';
+        ? `Model terpilih berdasarkan CV MAE 5-fold: ${bestAlgorithm} (CV MAE ${fmtRp(bestMetrics.CV_MAE_5Fold)}, Holdout R² ${bestMetrics.R2}, MAE ${fmtRp(bestMetrics.MAE)}, RMSE ${fmtRp(bestMetrics.RMSE)}, MAPE ${bestMetrics.MAPE}%).`
+        : 'Model terpilih berdasarkan CV MAE 5-fold: metrik belum tersedia.';
       document.getElementById('modelCardVersion').textContent = APP_PAYLOAD.model_version
         ? `Runtime model: scikit-learn ${APP_PAYLOAD.model_version}.`
         : 'Runtime model: versi belum tersedia dari API.';
       const tbody = document.querySelector('#tableMetricsML tbody');
       tbody.innerHTML = Object.entries(m).map(([name, val]) => `
         <tr>
-          <td class="font-semibold text-white">${name}${name === bestAlgorithm ? ' · Terbaik berdasarkan MAE' : ''}</td>
+          <td class="font-semibold text-white">${name}${name === bestAlgorithm ? ' · Terbaik berdasarkan CV MAE' : ''}</td>
           <td class="text-emerald-400 font-bold">${val.R2}</td>
           <td>${fmtRp(val.MAE)}</td>
           <td>${fmtRp(val.RMSE)}</td>

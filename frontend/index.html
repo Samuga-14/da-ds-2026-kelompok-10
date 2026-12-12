@@ -698,7 +698,7 @@
             <select id="predAlgo" class="input-dark" onchange="runPredictionCalculator()">
               <option value="Ridge Regression (L2 Tuned)">Ridge Regression (L2 Tuned)</option>
               <option value="Random Forest Regressor (Tuned)">Random Forest Regressor (Tuned)</option>
-              <option value="Gradient Boosting / XGBoost (Tuned)">Gradient Boosting / XGBoost (Tuned)</option>
+              <option value="Gradient Boosting (Tuned)">Gradient Boosting (Tuned)</option>
               <option value="Linear Regression (Baseline)">Multiple Linear Regression (Baseline OLS)</option>
             </select>
           </div>
@@ -927,7 +927,7 @@
 
   <p><strong>Target Prediksi (Y):</strong> Tarif sewa kos bulanan ekuivalen (<code>harga_bulanan_norm</code> dalam Rupiah/bulan).</p>
 
-  <p id="modelCardBestMetrics"><strong>Performa terbaik berdasarkan MAE test set:</strong> menunggu metrik dari bundle model.</p>
+  <p id="modelCardBestMetrics"><strong>Model terpilih berdasarkan CV MAE 5-fold:</strong> menunggu metrik dari bundle model.</p>
 
   <p id="modelCardVersion"><strong>Runtime model:</strong> menunggu status backend.</p>
 
