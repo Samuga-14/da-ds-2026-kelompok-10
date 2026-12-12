@@ -29,7 +29,7 @@ Toleransi #22 adalah batas operasional. Tab 9 melaporkan galat relatif dengan ha
 
 | Issue | Penanggung jawab | Bukti yang disiapkan |
 | --- | --- | --- |
-| #58 | Intan diusulkan, menunggu konfirmasi tim | [Build Render, akses privat, verifikasi rilis, dan smoke test](persiapan-deployment-58.md). |
+| #58 | Samuel | [Build Render, akses privat, verifikasi rilis, dan smoke test](persiapan-deployment-58.md). Esthefany menyerahkan paket rilis melalui kanal privat. |
 | #115 | Esthefany | Instrumen uji 3–5 pengguna dan catatan aktual setelah aplikasi dapat dipakai. |
 | #90 | Epelina | 20 referensi terverifikasi, Introduction serta Materials and Methods. Catat DOI bila tersedia dan tautan penerbit untuk verifikasi. |
 | #114 | Esthefany | Results and Discussion empat estimator, pemilihan CV MAE, holdout 105, dan sensitivitas kohort 544 secara terpisah. Kaitkan narasi dengan bukti dan bahas keterbatasan generalisasi. |

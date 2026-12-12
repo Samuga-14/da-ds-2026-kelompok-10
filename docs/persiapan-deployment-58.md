@@ -1,6 +1,6 @@
 # Handoff Render dan UAT (#58, #115)
 
-PIC #58 diusulkan kepada Intan dan penugasan menunggu konfirmasi tim. Deployment publik menunggu bukti izin, daftar pihak berwenang, pemeriksaan akses, dan approval rilis. GitHub sudah private. Intan memerlukan akses yang disetujui pemilik agar GitHub App Render dapat mengakses repository tersebut. Periksa akun Git yang dipakai layanan dan batasi akses integrasi ke repository yang diperlukan. [GitHub dan Render](https://render.com/docs/git-provider).
+Samuel menangani deployment #58. Esthefany menyerahkan paket model lewat jalur privat dan menangani UAT #115 setelah menerima URL beserta hasil smoke test dari Samuel. Deployment publik menunggu bukti izin, daftar pihak berwenang, pemeriksaan akses, dan approval rilis. Periksa akun Git yang dipakai layanan dan pastikan GitHub App Render hanya diberi akses ke repository privat yang diperlukan. [GitHub dan Render](https://render.com/docs/git-provider).
 
 ## Build dari paket privat
 
