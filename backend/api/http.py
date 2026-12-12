@@ -420,8 +420,12 @@ def _read_summary_filters(query):
     return filters
 
 
-def _build_holdout_evaluation(manifest):
-    """Build verified holdout-only evaluation payload; never falls back to warehouse rows."""
+def _build_holdout_evaluation(manifest, *, include_individual=False):
+    """Build verified holdout-only evaluation payload; never falls back to warehouse rows.
+
+    Public callers receive privacy-safe aggregates only (`include_individual=False`).
+    Individual pseudonymous holdout rows require explicit admin authorization.
+    """
     holdout_rel = str(manifest.get("holdout_artifact") or "models/artifacts/holdout_predictions.csv")
     holdout_path = os.path.abspath(os.path.join(BASE_DIR, holdout_rel))
     models_root = os.path.abspath(MODEL_DIR)
@@ -436,7 +440,12 @@ def _build_holdout_evaluation(manifest):
             raise FileNotFoundError(
                 "File grouped split resmi (data/split_ids_ablation.csv) tidak ditemukan."
             )
-        return load_holdout_payload(holdout_path, GROUPED_SPLIT_PATH, manifest), None
+        return load_holdout_payload(
+            holdout_path,
+            GROUPED_SPLIT_PATH,
+            manifest,
+            include_individual=include_individual,
+        ), None
     except Exception as exc:
         LOGGER.warning("Evaluasi holdout Tab 9 tidak tersedia atau gagal verifikasi: %s", exc)
         return None, str(exc)
@@ -448,7 +457,9 @@ def get_full_analytics_payload():
     manifest = read_model_manifest()
     all_models = bundle["all_models"]
     metrics = bundle["metrics"]
-    evaluation, evaluation_error = _build_holdout_evaluation(manifest)
+    evaluation, evaluation_error = _build_holdout_evaluation(
+        manifest, include_individual=False
+    )
     evaluation_protocol = bundle.get("evaluation_protocol") or manifest.get("evaluation_protocol")
 
     with connection() as conn:
@@ -1087,6 +1098,45 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                 except Exception:
                     pass
                 self._send_json(get_storytelling_insights(df_s))
+            except Exception as exc:
+                self._send_api_exception(exc)
+            return
+
+        if path == "/api/evaluation/holdout":
+            if not ADMIN_API_KEY:
+                self._send_json(
+                    {
+                        "status": "error",
+                        "message": "Evaluasi holdout individual dibatasi izin data: set TOBAKOST_ADMIN_API_KEY.",
+                    },
+                    HTTPStatus.SERVICE_UNAVAILABLE,
+                )
+                return
+            if self.headers.get("X-API-Key") != ADMIN_API_KEY:
+                self._send_json(
+                    {
+                        "status": "error",
+                        "message": "API key admin diperlukan untuk mengakses evaluasi holdout individual.",
+                    },
+                    HTTPStatus.UNAUTHORIZED,
+                )
+                return
+            try:
+                manifest = read_model_manifest()
+                evaluation, evaluation_error = _build_holdout_evaluation(
+                    manifest, include_individual=True
+                )
+                if evaluation is None:
+                    self._send_json(
+                        {
+                            "status": "error",
+                            "message": evaluation_error
+                            or "Artefak evaluasi holdout tidak tersedia.",
+                        },
+                        HTTPStatus.SERVICE_UNAVAILABLE,
+                    )
+                    return
+                self._send_json({"status": "ok", "evaluation": evaluation})
             except Exception as exc:
                 self._send_api_exception(exc)
             return

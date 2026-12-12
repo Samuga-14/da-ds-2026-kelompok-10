@@ -295,13 +295,12 @@
           console.error('Kohort accepted aktif tidak tersedia atau tidak valid; panel analisis disembunyikan.', issue44Error);
         }
         populateGlobalFilterOptions();
-        const bestAlgorithm = fresh.best_algorithm || Object.entries(fresh.metrics || {})
-          .sort((a, b) => a[1].MAE - b[1].MAE)[0]?.[0];
+        const bestAlgorithm = fresh.best_algorithm || null;
         if (bestAlgorithm) {
           const selector = document.getElementById('predAlgo');
           Array.from(selector.options).forEach(option => {
             option.textContent = option.value === bestAlgorithm
-              ? `${option.value} · Terbaik berdasarkan MAE`
+              ? `${option.value} · Terbaik berdasarkan CV MAE`
               : option.value;
           });
           selector.value = bestAlgorithm;
@@ -2812,15 +2811,27 @@ async function recalcFairnessAndSim() {
         : null;
       const emptyEl = document.getElementById('tab9EvaluationEmpty');
       const titleEl = document.getElementById('tab9ActualVsPredTitle');
+      const residualTitleEl = document.getElementById('tab9ResidualTitle');
       const errorTbody = document.querySelector('#tableErrorAnalysis tbody');
 
       const scatterTraces = view ? [
         {
           ...view.traces[0],
-          marker: { color: '#10b981', size: 8, opacity: 0.82 }
+          marker: { color: '#10b981', size: 10, opacity: 0.88 }
         },
         {
           ...view.traces[1],
+          line: { color: '#f59e0b', dash: 'dash', width: 2 }
+        }
+      ] : [];
+
+      const residualTraces = view && Array.isArray(view.residualTraces) ? [
+        {
+          ...view.residualTraces[0],
+          marker: { color: '#38bdf8', size: 10, opacity: 0.88 }
+        },
+        {
+          ...view.residualTraces[1],
           line: { color: '#f59e0b', dash: 'dash', width: 2 }
         }
       ] : [];
@@ -2835,12 +2846,21 @@ async function recalcFairnessAndSim() {
         if (titleEl) {
           titleEl.textContent = 'Harga Aktual vs Prediksi Holdout (Belum Tersedia)';
         }
+        if (residualTitleEl) {
+          residualTitleEl.textContent = 'Residual Plot Holdout (Belum Tersedia)';
+        }
       } else {
         if (emptyEl) {
           emptyEl.classList.add('hidden');
         }
+        const scopeLabel = view.mode === 'aggregate_public'
+          ? `${view.binCount} kelompok agregat, n = ${view.n}`
+          : `n = ${view.n}`;
         if (titleEl) {
-          titleEl.textContent = `Harga Aktual vs Prediksi Holdout — ${view.name} (n = ${view.n})`;
+          titleEl.textContent = `Harga Aktual vs Prediksi Holdout — ${view.name} (${scopeLabel})`;
+        }
+        if (residualTitleEl) {
+          residualTitleEl.textContent = `Residual Plot Holdout — ${view.name} (${scopeLabel})`;
         }
       }
 
@@ -2849,15 +2869,37 @@ async function recalcFairnessAndSim() {
         yaxis: { title: view ? `Prediksi ${view.name} (Rp/Bln)` : 'Harga Prediksi Holdout (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
       }), PLOTLY_CONFIG);
 
+      Plotly.react('plotResidualHoldout', residualTraces, baseDarkLayout({
+        xaxis: { title: view ? `Prediksi ${view.name} (Rp/Bln)` : 'Harga Prediksi Holdout (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' },
+        yaxis: { title: 'Residual (Aktual - Prediksi, Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
+      }), PLOTLY_CONFIG);
+
       if (errorTbody) {
-        errorTbody.innerHTML = view ? view.worst.map(r => `
-          <tr>
-            <td class="font-mono text-white">${esc(r.case)}</td>
-            <td>${fmtRp(r.actual_rp)}</td>
-            <td>${fmtRp(r.predicted_rp)}</td>
-            <td class="${r.residual_rp >= 0 ? 'text-amber-300' : 'text-rose-400'} font-semibold">${r.residual_rp >= 0 ? '+' : ''}${fmtRp(r.residual_rp)}</td>
-          </tr>
-        `).join('') : '';
+        if (!view) {
+          errorTbody.innerHTML = '';
+        } else if (view.mode === 'aggregate_public') {
+          errorTbody.innerHTML = view.bins.map(b => `
+            <tr>
+              <td class="font-medium text-white">${esc(b.bin_label)}</td>
+              <td>${b.n}</td>
+              <td>${fmtRp(b.actual_mean_rp)}</td>
+              <td>${fmtRp(b.predicted_mean_rp)}</td>
+              <td class="${b.residual_mean_rp >= 0 ? 'text-amber-300' : 'text-rose-400'} font-semibold">${b.residual_mean_rp >= 0 ? '+' : ''}${fmtRp(b.residual_mean_rp)}</td>
+              <td>${fmtRp(b.abs_error_mean_rp)}</td>
+            </tr>
+          `).join('');
+        } else {
+          errorTbody.innerHTML = view.worst.map(r => `
+            <tr>
+              <td class="font-mono text-white">${esc(r.case)}</td>
+              <td>1</td>
+              <td>${fmtRp(r.actual_rp)}</td>
+              <td>${fmtRp(r.predicted_rp)}</td>
+              <td class="${r.residual_rp >= 0 ? 'text-amber-300' : 'text-rose-400'} font-semibold">${r.residual_rp >= 0 ? '+' : ''}${fmtRp(r.residual_rp)}</td>
+              <td>${fmtRp(Math.abs(r.residual_rp))}</td>
+            </tr>
+          `).join('');
+        }
       }
     }
 

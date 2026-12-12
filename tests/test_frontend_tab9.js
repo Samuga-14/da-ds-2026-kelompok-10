@@ -67,11 +67,71 @@ function createTab9Context() {
   return { context, elements, plotCalls };
 }
 
-test('evaluationView uses holdout only, true diagonal, signed residual, and rejects fallback', () => {
+test('evaluationView supports privacy-safe aggregate bins, residual traces, and rejects small bins or fallback', () => {
+  const aggregatePayload = {
+    records: [{ harga_bulanan_norm: 999999, nama_kost: 'RAHASIA' }],
+    evaluation: {
+      scope: 'holdout_only',
+      privacy_mode: 'aggregate_public',
+      min_bin_size: 5,
+      n_test: 12,
+      best_algorithm: 'Gradient Boosting (Tuned)',
+      aggregates_by_model: {
+        'Gradient Boosting (Tuned)': {
+          n_test: 12,
+          actual_vs_pred_bins: [
+            {
+              bin_index: 1,
+              bin_label: 'Kelompok 1 (n=6)',
+              n: 6,
+              actual_mean_rp: 520000,
+              predicted_mean_rp: 500000,
+              residual_mean_rp: 20000,
+              residual_median_rp: 18000,
+              abs_error_mean_rp: 35000
+            },
+            {
+              bin_index: 2,
+              bin_label: 'Kelompok 2 (n=6)',
+              n: 6,
+              actual_mean_rp: 810000,
+              predicted_mean_rp: 840000,
+              residual_mean_rp: -30000,
+              residual_median_rp: -25000,
+              abs_error_mean_rp: 55000
+            }
+          ]
+        }
+      }
+    }
+  };
+
+  const view = evaluationView(aggregatePayload);
+  assert.equal(view.mode, 'aggregate_public');
+  assert.equal(view.n, 12);
+  assert.equal(view.binCount, 2);
+  assert.deepEqual(view.traces[1].x, view.traces[1].y);
+  assert.equal(view.residualTraces.length, 2);
+  assert.deepEqual(view.residualTraces[0].y, [20000, -30000]);
+  assert.deepEqual(view.residualTraces[1].y, [0, 0]);
+  assert.equal(view.bins[0].bin_label, 'Kelompok 2 (n=6)');
+
+  // Reject bins below minimum k-anonymity threshold
+  const smallBinPayload = structuredClone(aggregatePayload);
+  smallBinPayload.evaluation.n_test = 9;
+  smallBinPayload.evaluation.aggregates_by_model['Gradient Boosting (Tuned)'].actual_vs_pred_bins[0].n = 3;
+  assert.equal(evaluationView(smallBinPayload), null);
+
+  // Never fall back to warehouse rows
+  assert.equal(evaluationView({ records: [{}] }), null);
+});
+
+test('evaluationView also supports authorized individual payload with residual trace', () => {
   const data = {
     records: [{ harga_bulanan_norm: 999999 }],
     evaluation: {
       scope: 'holdout_only',
+      privacy_mode: 'individual_authorized',
       n_test: 2,
       best_algorithm: 'Gradient Boosting (Tuned)',
       by_model: {
@@ -83,13 +143,14 @@ test('evaluationView uses holdout only, true diagonal, signed residual, and reje
     }
   };
   const view = evaluationView(data);
+  assert.equal(view.mode, 'individual_authorized');
   assert.equal(view.n, 2);
   assert.deepEqual(view.traces[1].x, view.traces[1].y);
+  assert.equal(view.residualTraces.length, 2);
   assert.equal(view.worst[0].case, 'TEST_001');
-  assert.equal(evaluationView({ records: [{}] }), null);
 });
 
-test('Tab 9 HTML loads evaluation helper before app.js and exposes CV MAE and sibling Model Card', () => {
+test('Tab 9 HTML loads evaluation helper before app.js and exposes residual plot, CV MAE, and sibling Model Card', () => {
   const helperIdx = html.indexOf('/frontend/js/model_evaluation_helpers.js');
   const appIdx = html.indexOf('/frontend/js/app.js');
   assert.ok(helperIdx > 0 && appIdx > helperIdx, 'model_evaluation_helpers.js must load before app.js');
@@ -104,6 +165,9 @@ test('Tab 9 HTML loads evaluation helper before app.js and exposes CV MAE and si
     'plotFeatureImportance',
     'tab9ActualVsPredTitle',
     'plotActualVsPred',
+    'tab9ResidualTitle',
+    'plotResidualHoldout',
+    'tab9ErrorPrivacyNote',
     'tableErrorAnalysis',
     'modelCardProtocol',
     'modelCardBestMetrics',
@@ -120,18 +184,18 @@ test('Tab 9 HTML loads evaluation helper before app.js and exposes CV MAE and si
   );
 });
 
-test('renderTab9 renders verified holdout traces, anonymized top-8 errors, CV winner, and ignores filters', () => {
+test('renderTab9 renders aggregate Actual vs Predicted, Residual Plot, and privacy-safe group table without PII', () => {
   const { context, elements, plotCalls } = createTab9Context();
-  const holdoutRows = Array.from({ length: 10 }, (_, idx) => {
-    const actual = 600000 + idx * 50000;
-    const residual = (idx % 2 === 0 ? 1 : -1) * (idx + 1) * 15000;
-    return {
-      case: `TEST_${String(idx + 1).padStart(3, '0')}`,
-      actual_rp: actual,
-      predicted_rp: actual - residual,
-      residual_rp: residual
-    };
-  });
+  const bins = Array.from({ length: 5 }, (_, idx) => ({
+    bin_index: idx + 1,
+    bin_label: `Kelompok ${idx + 1} (n=6)`,
+    n: 6,
+    actual_mean_rp: 550000 + idx * 70000,
+    predicted_mean_rp: 540000 + idx * 65000,
+    residual_mean_rp: (idx % 2 === 0 ? 1 : -1) * (10000 + idx * 5000),
+    residual_median_rp: 8000,
+    abs_error_mean_rp: 30000 + idx * 12000
+  }));
 
   context.testPayload = {
     best_algorithm: 'Gradient Boosting (Tuned)',
@@ -167,10 +231,16 @@ test('renderTab9 renders verified holdout traces, anonymized top-8 errors, CV wi
     },
     evaluation: {
       scope: 'holdout_only',
-      n_test: 10,
+      privacy_mode: 'aggregate_public',
+      individual_access_restricted: true,
+      min_bin_size: 5,
+      n_test: 30,
       best_algorithm: 'Gradient Boosting (Tuned)',
-      by_model: {
-        'Gradient Boosting (Tuned)': holdoutRows
+      aggregates_by_model: {
+        'Gradient Boosting (Tuned)': {
+          n_test: 30,
+          actual_vs_pred_bins: bins
+        }
       }
     },
     evaluation_error: null,
@@ -185,23 +255,36 @@ test('renderTab9 renders verified holdout traces, anonymized top-8 errors, CV wi
 
   assert.equal(elements.get('tab9EvaluationEmpty').classList.contains('hidden'), true);
   assert.match(elements.get('modelCardBestMetrics').textContent, /Gradient Boosting \(Tuned\)/);
-  assert.match(elements.get('modelCardBestMetrics').textContent, /CV MAE/);
   assert.match(elements.get('#tableMetricsML tbody').innerHTML, /Terbaik berdasarkan CV MAE/);
-  assert.match(elements.get('tab9ActualVsPredTitle').textContent, /Gradient Boosting \(Tuned\) \(n = 10\)/);
+  assert.match(
+    elements.get('tab9ActualVsPredTitle').textContent,
+    /5 kelompok agregat, n = 30/
+  );
+  assert.match(
+    elements.get('tab9ResidualTitle').textContent,
+    /Residual Plot Holdout — Gradient Boosting \(Tuned\)/
+  );
 
   const scatterCall = plotCalls.find(c => c.id === 'plotActualVsPred');
   assert.ok(scatterCall);
   assert.equal(scatterCall.data.length, 2);
-  assert.equal(scatterCall.data[0].x.length, 10);
+  assert.equal(scatterCall.data[0].x.length, 5);
+
+  const residualCall = plotCalls.find(c => c.id === 'plotResidualHoldout');
+  assert.ok(residualCall, 'plotResidualHoldout must be rendered');
+  assert.equal(residualCall.data.length, 2);
+  assert.equal(residualCall.data[0].x.length, 5);
+  assert.deepEqual(Array.from(residualCall.data[1].y), [0, 0]);
 
   const errorHtml = elements.get('#tableErrorAnalysis tbody').innerHTML;
-  assert.equal((errorHtml.match(/<tr>/g) || []).length, 8);
-  assert.match(errorHtml, /TEST_010/);
+  assert.equal((errorHtml.match(/<tr>/g) || []).length, 5);
+  assert.match(errorHtml, /Kelompok 5 \(n=6\)/);
   assert.doesNotMatch(errorHtml, /RAHASIA_PII/);
   assert.doesNotMatch(errorHtml, /KOST_9999/);
+  assert.doesNotMatch(errorHtml, /TEST_001/);
 });
 
-test('renderTab9 displays degraded empty state when evaluation artifact is missing and never falls back to records', () => {
+test('renderTab9 clears both scatter and residual plots in degraded state and never falls back to records', () => {
   const { context, elements, plotCalls } = createTab9Context();
   context.testPayload = {
     best_algorithm: 'Gradient Boosting (Tuned)',
@@ -231,8 +314,14 @@ test('renderTab9 displays degraded empty state when evaluation artifact is missi
   const emptyEl = elements.get('tab9EvaluationEmpty');
   assert.equal(emptyEl.classList.contains('hidden'), false);
   assert.match(emptyEl.textContent, /Holdout artifact hash mismatch/);
+
   const scatterCall = plotCalls.find(c => c.id === 'plotActualVsPred');
   assert.ok(scatterCall);
   assert.deepEqual(Array.from(scatterCall.data), []);
+
+  const residualCall = plotCalls.find(c => c.id === 'plotResidualHoldout');
+  assert.ok(residualCall);
+  assert.deepEqual(Array.from(residualCall.data), []);
+
   assert.equal(elements.get('#tableErrorAnalysis tbody').innerHTML, '');
 });

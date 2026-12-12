@@ -891,31 +891,36 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">Peringkat Kepentingan Variabel (Feature Importance % - Random Forest)</h3>
-          <div id="plotFeatureImportance" class="plot-box"></div>
-        </div>
-        <div class="card-dark">
-          <h3 id="tab9ActualVsPredTitle" class="text-base font-semibold text-white mb-2">Harga Aktual vs Prediksi Holdout (Model Terpilih CV)</h3>
+          <h3 id="tab9ActualVsPredTitle" class="text-base font-semibold text-white mb-2">Harga Aktual vs Prediksi Holdout — Agregat Kelompok (Model Terpilih CV)</h3>
           <div id="plotActualVsPred" class="plot-box"></div>
         </div>
+        <div class="card-dark">
+          <h3 id="tab9ResidualTitle" class="text-base font-semibold text-white mb-2">Residual Plot Holdout — Agregat Kelompok (Prediksi vs Residual)</h3>
+          <div id="plotResidualHoldout" class="plot-box"></div>
+        </div>
+      </div>
+
+      <div class="card-dark">
+        <h3 class="text-base font-semibold text-white mb-2">Peringkat Kepentingan Variabel (Feature Importance % - Random Forest)</h3>
+        <div id="plotFeatureImportance" class="plot-box"></div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-3">Error Analysis: 8 Residual Holdout Terbesar (Model Terpilih CV)</h3>
-          <p class="text-sm text-slate-400 mb-3">
-            Residual dihitung dari harga aktual dikurangi harga prediksi pada holdout resmi (label pseudonim tanpa nama kos).
-            Residual positif berarti prediksi lebih rendah dari harga aktual,
-            sedangkan residual negatif berarti prediksi lebih tinggi dari harga aktual.
+          <h3 class="text-base font-semibold text-white mb-3">Error Analysis Holdout: Ringkasan Agregat per Kelompok Prediksi (Privasi Publik)</h3>
+          <p id="tab9ErrorPrivacyNote" class="text-sm text-slate-400 mb-3">
+            Untuk mencegah pencocokan ulang dengan rekaman bernama, tampilan publik menyajikan agregat kelompok holdout (minimal 5 observasi per kelompok). Evaluasi kasus individual dibatasi sesuai izin data (endpoint admin).
           </p>
           <div class="overflow-x-auto">
             <table id="tableErrorAnalysis">
               <thead>
                 <tr>
-                  <th>Kasus Holdout</th>
-                  <th>Aktual</th>
-                  <th>Prediksi</th>
-                  <th>Residual</th>
+                  <th>Kelompok Holdout</th>
+                  <th>n</th>
+                  <th>Rata-rata Aktual</th>
+                  <th>Rata-rata Prediksi</th>
+                  <th>Rata-rata Residual</th>
+                  <th>MAE Kelompok</th>
                 </tr>
               </thead>
               <tbody></tbody>
