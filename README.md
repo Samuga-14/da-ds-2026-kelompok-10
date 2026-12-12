@@ -165,11 +165,10 @@ dinonaktifkan, bukan dibuka tanpa perlindungan.
 
 ## Saat mengganti dummy data dengan data riil
 
-Letakkan file sumber di `data/raw/` atau set path eksplisit:
+Letakkan CSV survei yang sudah disetujui di `data/raw/`, lalu gunakan pipeline survei canonical.
 
 ```powershell
-$env:TOBAKOST_SOURCE_CSV = "D:\data-riil\survey-kos.csv"
-python etl/run_etl_star_schema.py
+python etl/run_survey_star_schema.py --source "data/raw/survey-kos.csv"
 python models/train_models.py
 python server.py
 ```

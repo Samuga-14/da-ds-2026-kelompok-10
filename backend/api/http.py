@@ -46,7 +46,6 @@ from server_config import (
     HOST,
     ADMIN_API_KEY,
     MODEL_PKL_PATH,
-    NORMALIZE_SCRIPT_PATH,
     PORT,
     SURVEY_QUALITY_PATH,
     SURVEY_STAGING_PATH,
@@ -71,9 +70,7 @@ def ensure_database():
     """Ensure the SQLite warehouse exists without retraining models implicitly."""
     if not os.path.exists(DB_PATH):
         print("[INIT] Membangun SQLite Star Schema Data Warehouse...")
-        if os.path.exists(NORMALIZE_SCRIPT_PATH):
-            subprocess.run([sys.executable, NORMALIZE_SCRIPT_PATH], check=True, cwd=BASE_DIR)
-        subprocess.run([sys.executable, ETL_SCRIPT_PATH], check=True, cwd=BASE_DIR)
+        subprocess.run([sys.executable, ETL_SCRIPT_PATH, "--full"], check=True, cwd=BASE_DIR)
 
 
 def read_model_manifest():
@@ -1134,9 +1131,7 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
 
         if parsed.path == "/api/run-etl":
             try:
-                if os.path.exists(NORMALIZE_SCRIPT_PATH):
-                    subprocess.run([sys.executable, NORMALIZE_SCRIPT_PATH], check=True, cwd=BASE_DIR)
-                subprocess.run([sys.executable, ETL_SCRIPT_PATH], check=True, cwd=BASE_DIR)
+                subprocess.run([sys.executable, ETL_SCRIPT_PATH, "--full"], check=True, cwd=BASE_DIR)
                 subprocess.run([sys.executable, TRAIN_SCRIPT_PATH], check=True, cwd=BASE_DIR)
                 global MODEL_BUNDLE
                 MODEL_BUNDLE = None
