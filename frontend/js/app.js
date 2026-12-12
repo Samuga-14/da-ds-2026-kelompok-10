@@ -2748,25 +2748,54 @@ async function recalcFairnessAndSim() {
 
     function renderTab9() {
       const m = APP_PAYLOAD.metrics || {};
-      const bestAlgorithm = APP_PAYLOAD.best_algorithm || Object.entries(m)
-        .sort((a, b) => a[1].MAE - b[1].MAE)[0]?.[0];
-      const bestMetrics = m[bestAlgorithm];
-      document.getElementById('modelCardBestMetrics').textContent = bestMetrics
-        ? `Performa terbaik berdasarkan MAE test set: ${bestAlgorithm} (R² ${bestMetrics.R2}, MAE ${fmtRp(bestMetrics.MAE)}, RMSE ${fmtRp(bestMetrics.RMSE)}, MAPE ${bestMetrics.MAPE}%).`
-        : 'Performa terbaik berdasarkan MAE test set: metrik belum tersedia.';
-      document.getElementById('modelCardVersion').textContent = APP_PAYLOAD.model_version
-        ? `Runtime model: scikit-learn ${APP_PAYLOAD.model_version}.`
-        : 'Runtime model: versi belum tersedia dari API.';
+      const protocol = APP_PAYLOAD.evaluation_protocol || {};
+      const bestAlgorithm = APP_PAYLOAD.best_algorithm || null;
+      const bestMetrics = bestAlgorithm ? m[bestAlgorithm] : null;
+      const fmtDecimal = (value, digits) => Number.isFinite(Number(value))
+        ? Number(value).toFixed(digits)
+        : '—';
+      const esc = value => String(value ?? '').replace(
+        /[&<>"']/g,
+        ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])
+      );
+
+      const bestMetricsEl = document.getElementById('modelCardBestMetrics');
+      if (bestMetricsEl) {
+        bestMetricsEl.textContent = bestMetrics
+          ? `Model terpilih berdasarkan CV MAE 5-fold: ${bestAlgorithm} (CV MAE ${fmtRp(bestMetrics.CV_MAE_5Fold)}, Holdout R² ${fmtDecimal(bestMetrics.R2, 4)}, MAE ${fmtRp(bestMetrics.MAE)}, RMSE ${fmtRp(bestMetrics.RMSE)}, MAPE ${fmtDecimal(bestMetrics.MAPE, 2)}%).`
+          : 'Model terpilih berdasarkan CV MAE 5-fold: metrik belum tersedia.';
+      }
+
+      const versionEl = document.getElementById('modelCardVersion');
+      if (versionEl) {
+        versionEl.textContent = APP_PAYLOAD.model_version
+          ? `Runtime model: scikit-learn ${APP_PAYLOAD.model_version}.`
+          : 'Runtime model: versi belum tersedia dari API.';
+      }
+
+      const protocolEl = document.getElementById('modelCardProtocol');
+      if (protocolEl && protocol.n_rows) {
+        protocolEl.textContent = `Sumber & Protokol Data: ${protocol.n_rows} data siap model (${protocol.n_train} latih ${protocol.cv_folds || 5}-fold CV / ${protocol.n_test} holdout uji, unit split ${protocol.split_unit || 'property_group'}, seleksi ${protocol.selection || 'minimum_mean_training_cv_mae'}).`;
+      }
+
+      const limitationsEl = document.getElementById('modelCardLimitations');
+      if (limitationsEl && protocol.limitations) {
+        limitationsEl.textContent = `Batasan Penggunaan: ${protocol.limitations}`;
+      }
+
       const tbody = document.querySelector('#tableMetricsML tbody');
-      tbody.innerHTML = Object.entries(m).map(([name, val]) => `
-        <tr>
-          <td class="font-semibold text-white">${name}${name === bestAlgorithm ? ' · Terbaik berdasarkan MAE' : ''}</td>
-          <td class="text-emerald-400 font-bold">${val.R2}</td>
-          <td>${fmtRp(val.MAE)}</td>
-          <td>${fmtRp(val.RMSE)}</td>
-          <td>${val.MAPE}%</td>
-        </tr>
-      `).join('');
+      if (tbody) {
+        tbody.innerHTML = Object.entries(m).map(([name, val]) => `
+          <tr>
+            <td class="font-semibold text-white">${esc(name)}${name === bestAlgorithm ? ' · Terbaik berdasarkan CV MAE' : ''}</td>
+            <td class="text-sky-300 font-semibold">${Number.isFinite(Number(val.CV_MAE_5Fold)) ? fmtRp(val.CV_MAE_5Fold) : '—'}</td>
+            <td class="text-emerald-400 font-bold">${fmtDecimal(val.R2, 4)}</td>
+            <td>${fmtRp(val.MAE)}</td>
+            <td>${fmtRp(val.RMSE)}</td>
+            <td>${fmtDecimal(val.MAPE, 2)}%</td>
+          </tr>
+        `).join('');
+      }
 
       const fi = [...(APP_PAYLOAD.feature_importance || [])].reverse();
       Plotly.react('plotFeatureImportance', [{
@@ -2777,40 +2806,59 @@ async function recalcFairnessAndSim() {
         marker: { color: '#3b82f6' }
       }], baseDarkLayout({ margin: { t: 20, r: 20, b: 40, l: 190 }, xaxis: { title: 'Kontribusi Kepentingan (%)', gridcolor: '#e2e8f0' } }), PLOTLY_CONFIG);
 
-      const sampleTest = FILTERED_RECORDS.slice(0, 120);
-      const actualVsPredTraces = sampleTest.length ? [
+      const helper = typeof TobaKostEvaluation !== 'undefined' ? TobaKostEvaluation : null;
+      const view = helper && typeof helper.evaluationView === 'function'
+        ? helper.evaluationView(APP_PAYLOAD)
+        : null;
+      const emptyEl = document.getElementById('tab9EvaluationEmpty');
+      const titleEl = document.getElementById('tab9ActualVsPredTitle');
+      const errorTbody = document.querySelector('#tableErrorAnalysis tbody');
+
+      const scatterTraces = view ? [
         {
-          x: sampleTest.map(r => r.harga_bulanan_norm),
-          y: sampleTest.map(r => r.pred_ridge),
-          text: sampleTest.map(r => `${r.id_kost} - ${r.nama_kost}`),
-          mode: 'markers',
-          name: 'Prediksi Ridge Tuned',
+          ...view.traces[0],
           marker: { color: '#10b981', size: 8, opacity: 0.82 }
         },
         {
-          x: [Math.min(...sampleTest.map(r => r.harga_bulanan_norm)), Math.max(...sampleTest.map(r => r.harga_bulanan_norm))],
-          y: [Math.min(...sampleTest.map(r => r.harga_bulanan_norm)), Math.max(...sampleTest.map(r => r.harga_bulanan_norm))],
-          mode: 'lines',
-          name: 'Garis Ideal (Y = Y_hat)',
+          ...view.traces[1],
           line: { color: '#f59e0b', dash: 'dash', width: 2 }
         }
       ] : [];
-      Plotly.react('plotActualVsPred', actualVsPredTraces, baseDarkLayout({
-        xaxis: { title: 'Harga Aktual (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' },
-        yaxis: { title: 'Harga Prediksi ML (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
+
+      if (!view) {
+        if (emptyEl) {
+          emptyEl.textContent = APP_PAYLOAD.evaluation_error
+            ? `Evaluasi holdout belum tersedia (${APP_PAYLOAD.evaluation_error}). Grafik dan error analysis tidak menggunakan data terfilter.`
+            : 'Artefak evaluasi holdout resmi belum tersedia atau gagal verifikasi integritas. Grafik dan error analysis tidak menggunakan data terfilter.';
+          emptyEl.classList.remove('hidden');
+        }
+        if (titleEl) {
+          titleEl.textContent = 'Harga Aktual vs Prediksi Holdout (Belum Tersedia)';
+        }
+      } else {
+        if (emptyEl) {
+          emptyEl.classList.add('hidden');
+        }
+        if (titleEl) {
+          titleEl.textContent = `Harga Aktual vs Prediksi Holdout — ${view.name} (n = ${view.n})`;
+        }
+      }
+
+      Plotly.react('plotActualVsPred', scatterTraces, baseDarkLayout({
+        xaxis: { title: 'Harga Aktual Holdout (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' },
+        yaxis: { title: view ? `Prediksi ${view.name} (Rp/Bln)` : 'Harga Prediksi Holdout (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
       }), PLOTLY_CONFIG);
 
-      const worst = [...FILTERED_RECORDS].sort((a, b) => b.abs_error - a.abs_error).slice(0, 8);
-      document.querySelector('#tableErrorAnalysis tbody').innerHTML = worst.map(r => `
-        <tr>
-          <td>${r.id_kost}</td>
-          <td class="font-medium text-white">${r.nama_kost}</td>
-          <td>${r.kecamatan}</td>
-          <td>${fmtRp(r.harga_bulanan_norm)}</td>
-          <td>${fmtRp(r.pred_rf)}</td>
-          <td class="text-rose-400 font-semibold">${fmtRp(r.selisih_rp)}</td>
-        </tr>
-      `).join('');
+      if (errorTbody) {
+        errorTbody.innerHTML = view ? view.worst.map(r => `
+          <tr>
+            <td class="font-mono text-white">${esc(r.case)}</td>
+            <td>${fmtRp(r.actual_rp)}</td>
+            <td>${fmtRp(r.predicted_rp)}</td>
+            <td class="${r.residual_rp >= 0 ? 'text-amber-300' : 'text-rose-400'} font-semibold">${r.residual_rp >= 0 ? '+' : ''}${fmtRp(r.residual_rp)}</td>
+          </tr>
+        `).join('') : '';
+      }
     }
 
     function renderTab10() {

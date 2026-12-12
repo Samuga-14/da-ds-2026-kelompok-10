@@ -28,6 +28,7 @@ import pandas as pd
 import sklearn
 
 from models.features import FEATURE_COLS, add_derived_features, add_model_features, build_feature_frame
+from models.holdout_payload import load_holdout_payload
 from services.analytics_service import (
     FACILITY_FILTERS,
     SIMULATABLE_FACILITIES,
@@ -56,6 +57,7 @@ LOGGER = logging.getLogger("tobakost")
 MODEL_BUNDLE = None
 MODEL_DIR = os.path.join(BASE_DIR, "models")
 REGISTRY_MANIFEST_PATH = os.path.join(MODEL_DIR, "registry", "model_manifest.json")
+GROUPED_SPLIT_PATH = os.path.join(BASE_DIR, "data", "split_ids_ablation.csv")
 MANIFEST_REQUIRED_KEYS = ("model_artifact", "features", "best_algorithm", "sklearn_version")
 
 
@@ -418,11 +420,36 @@ def _read_summary_filters(query):
     return filters
 
 
+def _build_holdout_evaluation(manifest):
+    """Build verified holdout-only evaluation payload; never falls back to warehouse rows."""
+    holdout_rel = str(manifest.get("holdout_artifact") or "models/artifacts/holdout_predictions.csv")
+    holdout_path = os.path.abspath(os.path.join(BASE_DIR, holdout_rel))
+    models_root = os.path.abspath(MODEL_DIR)
+    try:
+        if os.path.commonpath([holdout_path, models_root]) != models_root:
+            raise ValueError("Lokasi artefak holdout berada di luar folder models/.")
+        if not os.path.isfile(holdout_path):
+            raise FileNotFoundError(
+                f"Artefak prediksi holdout tidak ditemukan: {holdout_rel}"
+            )
+        if not os.path.isfile(GROUPED_SPLIT_PATH):
+            raise FileNotFoundError(
+                "File grouped split resmi (data/split_ids_ablation.csv) tidak ditemukan."
+            )
+        return load_holdout_payload(holdout_path, GROUPED_SPLIT_PATH, manifest), None
+    except Exception as exc:
+        LOGGER.warning("Evaluasi holdout Tab 9 tidak tersedia atau gagal verifikasi: %s", exc)
+        return None, str(exc)
+
+
 def get_full_analytics_payload():
     """Mengambil seluruh data dari SQLite Star Schema + prediksi ML untuk Frontend."""
     bundle = load_model_bundle()
+    manifest = read_model_manifest()
     all_models = bundle["all_models"]
     metrics = bundle["metrics"]
+    evaluation, evaluation_error = _build_holdout_evaluation(manifest)
+    evaluation_protocol = bundle.get("evaluation_protocol") or manifest.get("evaluation_protocol")
 
     with connection() as conn:
         df = pd.read_sql_query(
@@ -456,6 +483,9 @@ def get_full_analytics_payload():
         "model_version": bundle["sklearn_version"],
         "metrics": metrics,
         "feature_importance": feature_importance(rf_model),
+        "evaluation": evaluation,
+        "evaluation_error": evaluation_error,
+        "evaluation_protocol": evaluation_protocol,
         "star_schema": tables_info,
         "survey_eda": survey_eda,
         "storytelling": storytelling,
@@ -943,6 +973,10 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
             ),
             "/frontend/js/services/api.js": (
                 os.path.join(BASE_DIR, "frontend", "js", "services", "api.js"),
+                "text/javascript; charset=utf-8",
+            ),
+            "/frontend/js/model_evaluation_helpers.js": (
+                os.path.join(BASE_DIR, "frontend", "js", "model_evaluation_helpers.js"),
                 "text/javascript; charset=utf-8",
             ),
             "/frontend/js/app.js": (
