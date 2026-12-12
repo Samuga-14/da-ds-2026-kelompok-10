@@ -459,6 +459,18 @@
     let SUMMARY_FILTER_TIMER = null;
     let SUMMARY_REQUEST_ID = 0;
 
+    function publicDashboard() {
+      return CURRENT_DATA_SOURCE === 'api' && APP_PAYLOAD?.row_access_restricted === true;
+    }
+
+    function publishedDistricts() {
+      const districts = APP_PAYLOAD?.survey_eda?.kecamatan;
+      if (!publicDashboard() || !Array.isArray(districts)) return [];
+      return districts.filter(row => row && typeof row.label === 'string' && row.label
+        && Number.isSafeInteger(row.count) && row.count >= 10
+        && Number.isFinite(row.median) && row.median > 0);
+    }
+
     function populateFilterSelect(selectId, values, allLabel) {
       const select = document.getElementById(selectId);
       if (!select) return;
@@ -481,8 +493,10 @@
     }
 
     function populateGlobalFilterOptions() {
-      const districts = [...new Set(ALL_RECORDS
-        .map(row => String(row.kecamatan || '').trim())
+      const isPublic = publicDashboard();
+      const districtNames = isPublic ? publishedDistricts().map(row => row.label)
+        : ALL_RECORDS.map(row => String(row.kecamatan || '').trim());
+      const districts = [...new Set(districtNames
         .filter(Boolean))]
         .sort((a, b) => a.localeCompare(b, 'id'));
       const years = [...new Set(ALL_RECORDS
@@ -497,9 +511,18 @@
       populateFilterSelect('filterKecamatan', districts, `Semua Kecamatan (${districts.length} Kecamatan)`);
       populateFilterSelect('filterTahun', years, 'Semua Tahun');
       populateFilterSelect('filterStatusPenyewa', tenantStatuses, 'Semua Status Penyewa');
+      const scopeNote = document.getElementById('publicFilterScope');
+      if (scopeNote) scopeNote.classList.toggle('hidden', !isPublic);
+      ['filterKategori', 'filterStatusPenyewa', 'filterJenisKos', 'filterPeriode',
+        'filterTahun', 'filterHargaMin', 'filterHargaMax', 'filterFasilitas'
+      ].forEach(id => {
+        const input = document.getElementById(id);
+        if (input) input.disabled = isPublic;
+      });
     }
 
     function getSummaryFilters() {
+      if (publicDashboard()) return {};
       const filters = {};
       const filterControls = [
         ['kecamatan', 'filterKecamatan'],
@@ -543,6 +566,23 @@
         const element = document.getElementById(id);
         if (element) element.textContent = text;
       };
+      if (publicDashboard()) {
+        const published = publishedDistricts();
+        const modelReady = APP_PAYLOAD?.survey_eda?.quality?.model_ready;
+        const selected = document.getElementById('filterKecamatan')?.value;
+        const focus = published.find(row => row.label === selected);
+        const areaMedian = focus?.median ?? chartMedian(published.map(row => row.median));
+        setText('kpiSubDesa', Number.isSafeInteger(modelReady)
+          ? formatKpiCount(modelReady) + ' observasi siap model sebagai pembanding'
+          : 'Jumlah observasi siap model belum tersedia');
+        setText('kpiUniqueBaseline', published.length
+          ? formatKpiCount(published.reduce((sum, row) => sum + row.count, 0)) + ' observasi di kecamatan terpublikasi'
+          : 'Agregat kecamatan belum tersedia');
+        setText('kpiDistrictBaseline', published.length + ' dari ' + ALL_16_KECAMATAN_TOBA.length + ' kecamatan memiliki agregat publik');
+        setText('kpiMedianBaseline', areaMedian === null ? 'Agregat tarif kecamatan belum tersedia'
+          : (focus ? 'Median ' + focus.label : 'Median antar-kecamatan terpublikasi') + ': ' + fmtRp(areaMedian));
+        return;
+      }
       const benchmarkText = (count, total, label) => total
         ? formatKpiCount(count) + ' dari ' + formatKpiCount(total) + ' ' + label + ' dalam survei'
         : 'Menunggu data pembanding';
@@ -738,9 +778,9 @@
       };
       FILTERED_RECORDS = ALL_RECORDS.filter(r => matchesGlobalFilters(r, filters));
 
-      const countLabel = CURRENT_DATA_SOURCE === 'api' ? String(FILTERED_RECORDS.length) : '—';
+      const countLabel = CURRENT_DATA_SOURCE === 'api' && !publicDashboard() ? String(FILTERED_RECORDS.length) : '—';
       document.getElementById('filteredCount').textContent = countLabel;
-      document.getElementById('totalCount').textContent = CURRENT_DATA_SOURCE === 'api'
+      document.getElementById('totalCount').textContent = CURRENT_DATA_SOURCE === 'api' && !publicDashboard()
         ? String(ALL_RECORDS.length)
         : '—';
 
@@ -853,7 +893,48 @@
       });
     }
 
+    let publicDistrictPlot = null;
+
+    function renderPublicDistrictTreemap() {
+      const card = document.getElementById('publicDistrictChart');
+      if (!card) return;
+      const isPublic = publicDashboard();
+      card.classList.toggle('hidden', !isPublic);
+      if (!isPublic) return;
+      const districts = publishedDistricts();
+      if (!setPlotEmptyState('plotPublicDistrictTree', 'plotPublicDistrictTreeEmpty',
+        districts.length ? '' : 'Agregat kecamatan belum tersedia.')) return;
+
+      const filter = document.getElementById('filterKecamatan');
+      const plot = Plotly.react('plotPublicDistrictTree', [{
+        type: 'treemap',
+        ids: ['toba', ...districts.map(row => row.label)],
+        labels: ['Kabupaten Toba', ...districts.map(row => row.label)],
+        parents: ['', ...districts.map(() => 'toba')],
+        values: [districts.reduce((sum, row) => sum + row.count, 0), ...districts.map(row => row.count)],
+        branchvalues: 'total',
+        marker: { colors: ['#dbeafe', ...districts.map(row => row.label === filter?.value ? '#0f766e' : '#2563eb')] },
+        textinfo: 'label+value',
+        hovertemplate: '<b>%{label}</b><br>%{value} observasi terpublikasi<extra></extra>'
+      }], baseDarkLayout({ margin: { t: 12, r: 8, b: 12, l: 8 } }), PLOTLY_CONFIG);
+      plot?.then?.(chart => {
+        if (chart === publicDistrictPlot || typeof chart.on !== 'function') return;
+        publicDistrictPlot = chart;
+        chart.on('plotly_treemapclick', event => {
+          const point = event.points?.[0];
+          const id = point?.id ?? point?.label;
+          if (!filter || !id) return;
+          if (id === 'toba' || Array.from(filter.options).some(option => option.value === id)) {
+            filter.value = filter.value === id || id === 'toba' ? 'ALL' : id;
+            applyGlobalFilter();
+          }
+          return false;
+        });
+      });
+    }
+
     function renderTab1() {
+      renderPublicDistrictTreemap();
       const rows = FILTERED_RECORDS;
       const validPriceRows = rows.filter(r => positiveFiniteNumber(r.harga_bulanan_norm) !== null);
       const prices = validPriceRows.map(r => positiveFiniteNumber(r.harga_bulanan_norm));
@@ -873,7 +954,7 @@
       const setHtml = (id, html) => { document.getElementById(id).innerHTML = html; };
       const dataAvailable = CURRENT_DATA_SOURCE === 'api';
       const unitCount = countUniqueUnits(rows);
-      const districtCount = countDistricts(rows);
+      const districtCount = publicDashboard() ? publishedDistricts().length : countDistricts(rows);
       document.getElementById('kpiTotalUnit').textContent = dataAvailable ? formatKpiCount(rows.length) + ' Unit' : '\u2014';
       document.getElementById('kpiTotalKos').textContent = dataAvailable ? formatKpiCount(unitCount) + ' unit' : '\u2014';
       document.getElementById('kpiKecamatanCount').textContent = dataAvailable ? formatKpiCount(districtCount) : '\u2014';
@@ -905,6 +986,11 @@
         : years.length
           ? `Periode mulai sewa dalam data: ${Math.min(...years)}–${Math.max(...years)} · ${rows.length} sampel setelah filter`
           : `Tidak ada data periode untuk filter ini · ${rows.length} sampel`;
+      if (publicDashboard()) {
+        setHtml('kpiMeanCtx', 'Statistik kabupaten dari ringkasan publik tetap.');
+        setHtml('kpiMedianCtx', 'Tarif publik dibulatkan.');
+        document.getElementById('periodCakupan').textContent = 'Mode agregat publik. Cakupan rinci hanya tersedia untuk pengguna berizin.';
+      }
       const kecList = ALL_16_KECAMATAN_TOBA;
       const activeKecs = kecList.filter(k => validPriceRows.some(r => r.kecamatan === k));
       const meanByKec = activeKecs.map(k => Math.round(mean(validPriceRows.filter(r => r.kecamatan === k).map(r => positiveFiniteNumber(r.harga_bulanan_norm)))));
@@ -2074,11 +2160,17 @@
       try {
         const boundaries = await loadMapBoundaries();
         if (renderId !== mapRenderId || tab?.classList.contains('hidden')) return;
-        const metric = MAP_METRICS[document.getElementById('mapMetric').value] || MAP_METRICS.harga;
+        const isPublic = publicDashboard();
+        const metricControl = document.getElementById('mapMetric');
+        if (isPublic) metricControl.value = 'harga';
+        metricControl.disabled = isPublic;
+        const metric = MAP_METRICS[metricControl.value] || MAP_METRICS.harga;
         const allRows = CURRENT_DATA_SOURCE === 'api' ? ALL_RECORDS : [];
         const filteredRows = CURRENT_DATA_SOURCE === 'api' ? FILTERED_RECORDS : [];
-        const summaries = summarizeMapDistricts(filteredRows, metric);
-        const cuts = mapQuantileCuts(summarizeMapDistricts(allRows, metric));
+        const summaries = isPublic
+          ? new Map(publishedDistricts().map(row => [normalizeLabel(row.label), { count: row.count, value: row.median }]))
+          : summarizeMapDistricts(filteredRows, metric);
+        const cuts = mapQuantileCuts(isPublic ? summaries : summarizeMapDistricts(allRows, metric));
         const selectedDistrict = normalizeLabel(document.getElementById('filterKecamatan').value);
         let selectedBounds = null;
 
@@ -2116,9 +2208,25 @@
             const detail = document.createElement('div');
             const title = document.createElement('strong');
             title.textContent = name;
-            const valueText = summary.value === null ? 'Tidak ada data' : metric.format(summary.value);
-            detail.append(title, document.createElement('br'), metric.label + ': ' + valueText,
-              document.createElement('br'), summary.count + ' observasi survei');
+            const valueText = summary.value === null ? 'Agregat tidak tersedia' : metric.format(summary.value);
+            detail.append(title, document.createElement('br'), metric.label + ': ' + valueText);
+            if (!isPublic || summary.value !== null) {
+              detail.append(document.createElement('br'), summary.count + ' observasi survei');
+            }
+            if (isPublic && summary.value !== null) {
+              const focusButton = document.createElement('button');
+              focusButton.type = 'button';
+              focusButton.textContent = 'Sorot ' + name;
+              focusButton.className = 'text-blue-700 underline';
+              focusButton.addEventListener('click', () => {
+                const filter = document.getElementById('filterKecamatan');
+                const option = Array.from(filter.options).find(item => normalizeLabel(item.value) === key);
+                if (!option) return;
+                filter.value = option.value;
+                applyGlobalFilter();
+              });
+              detail.append(document.createElement('br'), focusButton);
+            }
             layer.bindPopup(detail);
           }
         }).addTo(LEAFLET_MAP);
@@ -2129,7 +2237,9 @@
         }
 
         renderMapLegend(metric, cuts, [...summaries.values()].some(summary => summary.value !== null));
-        status.textContent = CURRENT_DATA_SOURCE === 'api'
+        status.textContent = isPublic
+          ? summaries.size + ' kecamatan memiliki median terpublikasi. Warna abu-abu menandai agregat yang tidak tersedia.'
+          : CURRENT_DATA_SOURCE === 'api'
           ? filteredRows.length + ' observasi setelah filter.'
           : 'Data survei belum tersedia. Peta hanya menampilkan batas kecamatan.';
       } catch (error) {
@@ -2234,7 +2344,7 @@
         const populated = ISSUE30_DISTANCE_TIERS.map(tier =>
           rows.find(row => row.classification === tier.key)
         ).filter(row =>
-          row && Number(row.n) > 0 &&
+          row && Number(row.n) >= (publicDashboard() ? 10 : 1) &&
           row.median !== null && row.median !== undefined &&
           row.q1 !== null && row.q1 !== undefined &&
           row.q3 !== null && row.q3 !== undefined &&
@@ -2269,24 +2379,92 @@
         };
       }).filter(Boolean);
 
+      if (publicDashboard()) renderPublicDistanceCoverage(report);
+      const explanation = document.getElementById('distanceTierExplanation');
+      if (explanation) {
+        explanation.textContent = publicDashboard()
+          ? 'Tiap panel memakai skala yang sama dalam ribu rupiah. Garis menunjukkan rentang kuartil tarif.'
+          : 'Batang menunjukkan median tarif dan garis menunjukkan rentang kuartil. Klik nama fasilitas pada legenda untuk menyaring grafik.';
+      }
       if (setPlotEmptyState(
         'plotIssue30DistanceTiers',
         'plotIssue30DistanceTiersEmpty',
         tierTraces.length ? '' : 'Tidak tersedia data median tarif berdasarkan klasifikasi jarak.'
       )) {
-        Plotly.react('plotIssue30DistanceTiers', tierTraces, baseDarkLayout({
+        const config = publicDashboard() ? publicDistancePanels(tierTraces) : { traces: tierTraces, layout: {
           barmode: 'group',
           margin: { t: 20, r: 20, b: 105, l: 80 },
           legend: { orientation: 'h', y: -0.32, x: 0 },
           xaxis: { title: 'Klasifikasi jarak', categoryorder: 'array', categoryarray: ISSUE30_DISTANCE_TIERS.map(tier => tier.label) },
           yaxis: { title: 'Median tarif bulanan (ribu Rp)', rangemode: 'tozero' },
           hovermode: 'closest'
-        }), PLOTLY_CONFIG);
+        } };
+        document.getElementById('plotIssue30DistanceTiers').style.height = config.layout.height
+          ? config.layout.height + 'px' : '';
+        Plotly.react('plotIssue30DistanceTiers', config.traces, baseDarkLayout(config.layout), PLOTLY_CONFIG);
       }
     }
 
+    function renderPublicDistanceCoverage(report) {
+      const counts = ISSUE30_DISTANCE_SPECS.map(spec => {
+        const rows = report.tier_statistics[spec.key] || [];
+        return ISSUE30_DISTANCE_TIERS.map(tier => {
+          const count = rows.find(row => row.classification === tier.key)?.n;
+          return Number.isSafeInteger(count) && count >= 10 ? count : null;
+        });
+      });
+      if (!setPlotEmptyState('plotHeatmapKorelasi', 'plotHeatmapKorelasiEmpty',
+        counts.some(row => row.some(count => count !== null)) ? '' : 'Cakupan kelas jarak belum tersedia.')) return;
+      renderDistanceHeatmap({
+        type: 'heatmap',
+        x: ISSUE30_DISTANCE_TIERS.map(tier => tier.label),
+        y: ISSUE30_DISTANCE_SPECS.map(spec => spec.label),
+        z: counts,
+        colorscale: 'Blues',
+        hoverongaps: false,
+        colorbar: { title: 'n' },
+        hovertemplate: '%{y}<br>%{x}<br>%{z} observasi<extra></extra>'
+      }, {
+        margin: { t: 15, l: 125, r: 18, b: 95 },
+        xaxis: { tickangle: -35, automargin: true },
+        yaxis: { automargin: true }
+      });
+    }
+
+    function renderDistanceHeatmap(trace, layout) {
+      Plotly.react('plotHeatmapKorelasi', [trace], baseDarkLayout(layout), PLOTLY_CONFIG);
+    }
+
+    function publicDistancePanels(tierTraces) {
+      const columns = typeof matchMedia === 'function' && matchMedia('(max-width: 720px)').matches ? 1 : 2;
+      const rows = Math.ceil(tierTraces.length / columns);
+      const layout = {
+        grid: { rows, columns, pattern: 'independent', ygap: 0.32 },
+        height: rows * 178 + 40,
+        margin: { t: 40, l: 45, r: 6, b: 70 },
+        showlegend: false,
+        annotations: [],
+      };
+      const labels = ISSUE30_DISTANCE_TIERS.map(tier => tier.label);
+      const traces = tierTraces.map((trace, i) => {
+        const suffix = i === 0 ? '' : String(i + 1);
+        layout['xaxis' + suffix] = { categoryorder: 'array', categoryarray: labels, tickangle: -22, tickfont: { size: 9 } };
+        layout['yaxis' + suffix] = i === 0 ? { rangemode: 'tozero' } : { matches: 'y' };
+        layout.annotations.push({ x: 0, y: 1, xref: 'x' + suffix + ' domain', yref: 'y' + suffix + ' domain',
+          text: trace.name, xanchor: 'left', yshift: 12, showarrow: false, font: { size: 10 } });
+        return { ...trace, xaxis: 'x' + suffix, yaxis: 'y' + suffix };
+      });
+      return { traces, layout };
+    }
+
     function loadIssue30DistanceReport() {
-      if (ISSUE30_DISTANCE_REPORT_PROMISE) return ISSUE30_DISTANCE_REPORT_PROMISE;
+      if (ISSUE30_DISTANCE_REPORT_PROMISE) {
+        if (!publicDashboard()) return ISSUE30_DISTANCE_REPORT_PROMISE;
+        return ISSUE30_DISTANCE_REPORT_PROMISE.then(report => {
+          if (report) renderIssue30DistanceCharts(report);
+          return report;
+        });
+      }
       if (typeof fetch !== 'function') {
         ['Spearman', 'DistanceTiers'].forEach(name => {
           setPlotEmptyState(
@@ -2310,9 +2488,16 @@
           if (!response.ok) throw new Error(`Ringkasan analisis jarak merespons HTTP ${response.status}.`);
           return response.json();
         })
-        .then(renderIssue30DistanceCharts)
+        .then(report => {
+          renderIssue30DistanceCharts(report);
+          return report;
+        })
         .catch(error => {
           console.error('Visualisasi analisis jarak gagal dimuat.', error);
+          if (publicDashboard()) {
+            setPlotEmptyState('plotHeatmapKorelasi', 'plotHeatmapKorelasiEmpty',
+              'Ringkasan cakupan jarak tidak dapat dimuat.');
+          }
           ['Spearman', 'DistanceTiers'].forEach(name => {
             setPlotEmptyState(
               `plotIssue30${name}`,
@@ -2326,6 +2511,10 @@
 
     function renderTab4() {
       const rows = FILTERED_RECORDS;
+      const heatmapTitle = document.getElementById('mapHeatmapTitle');
+      if (heatmapTitle) heatmapTitle.textContent = publicDashboard()
+        ? 'Heatmap cakupan observasi menurut kelas jarak'
+        : 'Heatmap Matriks Korelasi Pearson (r) Antar Variabel Numerik';
       const vars = [
         { key: 'harga_bulanan_norm', label: 'Harga Bulanan' },
         { key: 'skor_kelengkapan_fasilitas', label: 'Skor Fasilitas' },
@@ -2341,12 +2530,12 @@
       );
       const hasCorrelations = zMatrix.some(row => row.some(value => value !== null));
 
-      if (setPlotEmptyState(
+      if (!publicDashboard() && setPlotEmptyState(
         'plotHeatmapKorelasi',
         'plotHeatmapKorelasiEmpty',
         hasCorrelations ? '' : 'Tidak tersedia cukup pasangan data numerik valid untuk menghitung korelasi.'
       )) {
-        Plotly.react('plotHeatmapKorelasi', [{
+        renderDistanceHeatmap({
           z: zMatrix,
           x: vars.map(v => v.label),
           y: vars.map(v => v.label),
@@ -2358,7 +2547,7 @@
           text: zMatrix.map(row => row.map(value => value === null ? '' : value.toFixed(2))),
           texttemplate: '%{text}',
           hovertemplate: '%{y} vs %{x}: <b>r = %{z:.2f}</b><extra></extra>'
-        }], baseDarkLayout({ margin: { t: 20, r: 20, b: 80, l: 100 } }), PLOTLY_CONFIG);
+        }, { margin: { t: 20, r: 20, b: 80, l: 100 } });
       }
 
       const scatterRows = rows
@@ -2436,6 +2625,12 @@
     function runKostFinder() {
       const budget = Number(document.getElementById('sliderBudget').value);
       document.getElementById('labelBudgetVal').textContent = fmtRp(budget);
+      if (publicDashboard()) {
+        document.getElementById('kostTypeSummary').textContent = 'Kos Finder memerlukan akses data per unit.';
+        document.getElementById('finderResultCount').textContent = 'Daftar unit tidak tersedia pada mode publik.';
+        document.querySelector('#tableFinder tbody').replaceChildren();
+        return;
+      }
       const finderDistricts = [...new Set(ALL_RECORDS
         .map(row => String(row.kecamatan || '').trim())
         .filter(Boolean))]
@@ -2528,6 +2723,10 @@
         { label: 'Jarak Masuk Jalan Raya Utama (m)', key: 'jarak_ke_jalan_raya_m' }
       ];
       const tbody = document.querySelector('#tableStatDeskriptif tbody');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6">Statistik per unit tidak tersedia pada tampilan ini.</td></tr>';
+        return;
+      }
       tbody.innerHTML = cols.map(c => {
         const vals = rows.map(r => Number(r[c.key] || 0));
         const f = (v) => c.isRp ? fmtRp(v) : v.toFixed(2);
