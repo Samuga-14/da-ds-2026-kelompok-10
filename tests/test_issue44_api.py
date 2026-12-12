@@ -1,5 +1,6 @@
 import json
 import sqlite3
+import tempfile
 import threading
 import unittest
 from collections import Counter
@@ -22,6 +23,7 @@ class ActiveAcceptedDataApiTest(unittest.TestCase):
         cls.thread = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
         cls.thread.start()
         cls.url = f"http://127.0.0.1:{cls.httpd.server_port}/api/issue44/data"
+        cls.analytics_url = f"http://127.0.0.1:{cls.httpd.server_port}/api/data"
 
     @classmethod
     def tearDownClass(cls):
@@ -35,6 +37,31 @@ class ActiveAcceptedDataApiTest(unittest.TestCase):
                 return response.status, json.loads(response.read())
         except HTTPError as error:
             return error.code, json.loads(error.read())
+
+    def test_analytics_endpoint_loads_with_the_active_staging_csv(self):
+        try:
+            with urlopen(self.analytics_url) as response:
+                status, payload = response.status, json.loads(response.read())
+        except HTTPError as error:
+            status, payload = error.code, json.loads(error.read())
+
+        self.assertEqual(status, 200, payload)
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual(payload["total_records"], 557)
+        self.assertEqual(payload["survey_eda"]["quality"]["accepted_rows"], 557)
+
+    def test_staging_reader_supports_semicolon_delimited_csv(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "staging.csv"
+            path.write_text(
+                "accepted_for_analysis;harga_bulanan_norm\n1;500000\n",
+                encoding="utf-8",
+            )
+
+            staging = server._read_survey_staging_csv(path)
+
+        self.assertEqual(staging.loc[0, "accepted_for_analysis"], 1)
+        self.assertEqual(staging.loc[0, "harga_bulanan_norm"], 500000)
 
     def test_endpoint_returns_the_complete_active_accepted_cohort(self):
         status, payload = self.get_active_data()
@@ -59,7 +86,7 @@ class ActiveAcceptedDataApiTest(unittest.TestCase):
         raw_name = Path(manifest["raw_path"]).name
         raw_path = Path(server.BASE_DIR) / "data" / "raw" / raw_name
         raw = pd.read_csv(raw_path)
-        staging = pd.read_csv(staging_path)
+        staging = pd.read_csv(staging_path, sep=None, engine="python")
         accepted = pd.to_numeric(staging["accepted_for_analysis"]).eq(1)
         rejected = pd.to_numeric(staging["accepted_for_analysis"]).eq(0)
 
@@ -85,7 +112,7 @@ class ActiveAcceptedDataApiTest(unittest.TestCase):
     def test_warehouse_records_match_accepted_staging_rows_without_duplicates(self):
         status, payload = self.get_active_data()
         self.assertEqual(status, 200)
-        staging = pd.read_csv(server.SURVEY_STAGING_PATH)
+        staging = pd.read_csv(server.SURVEY_STAGING_PATH, sep=None, engine="python")
         accepted = staging.loc[staging["accepted_for_analysis"].eq(1)]
         records = pd.DataFrame(payload["records"])
         fields = [

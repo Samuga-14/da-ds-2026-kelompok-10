@@ -425,7 +425,9 @@ def _plot_ac_mapping(raw: pd.DataFrame, staging: pd.DataFrame) -> Path:
 
 def run_quality_eda() -> dict:
     """Rebuild canonical survey data, generate interactive figures, and return audit metrics."""
-    raw_path = PROJECT_ROOT / "data" / "raw" / "data_fix.csv"
+    preferred_raw = PROJECT_ROOT / "data" / "raw" / "SurveyKosTobaNew.csv"
+    legacy_raw = PROJECT_ROOT / "data" / "raw" / "data_fix.csv"
+    raw_path = preferred_raw if preferred_raw.exists() else legacy_raw
     if not raw_path.exists():
         raise FileNotFoundError(f"Dataset survei tidak ditemukan: {raw_path}")
 

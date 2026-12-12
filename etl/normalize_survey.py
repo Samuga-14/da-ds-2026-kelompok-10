@@ -22,7 +22,7 @@ Key preprocessing & logical cleaning steps:
      `jarak_fasilitas_kesehatan_m`, `jarak_tempat_ibadah_m`, `jarak_pusat_kota_m`), `0` m is treated as a missing
      placeholder (`NaN`) and imputed with the same-kecamatan median (whereas `0` m for `jarak_jalan_raya_m` is valid).
 4. Room Floor (`jumlah_lantai` & `kategori_lantai`):
-   - Maps `'bawah tanah'` -> `1`, caps floors `> 5` (e.g. `9`) to numeric `4` with label `'4 - 5'`.
+   - Maps `'bawah tanah'` -> `1`, caps floors `> 5` (e.g. `9`) to numeric `4` with pure numeric label `'4'` (avoids Excel auto-converting `'4 - 5'` into a date).
 5. Rent Price (`harga_sewa` & `harga_bulanan_norm`):
    - Strips thousand separators (`750.000` -> `750000`), scales shorthand entries (`7` Per Tahun -> `7000000`,
      `250`/`500`/`700`/`900` -> `250000`–`900000`, `10000`/`60000`/`70000` -> `100000`–`700000`).
@@ -45,6 +45,7 @@ Key preprocessing & logical cleaning steps:
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import json
 import re
 from pathlib import Path
@@ -289,7 +290,7 @@ def classify_distance_meters(meters: float) -> str:
 
 
 def parse_floor(value) -> tuple[float, str]:
-    """Normalize floor: 'bawah tanah' -> 1, > 5 -> numeric 4 with category '4 - 5'."""
+    """Normalize floor: 'bawah tanah' -> 1, >= 4 or > 5 -> numeric 4 with label '4' (date-safe in Excel)."""
     if pd.isna(value):
         return np.nan, "Tidak Diketahui"
     raw = text_value(value).lower()
@@ -300,10 +301,8 @@ def parse_floor(value) -> tuple[float, str]:
     val = numeric_value(raw)
     if pd.isna(val) or val < 1:
         return 1.0, "1"
-    if val > 5:
-        return 4.0, "4 - 5"
     if val >= 4:
-        return float(int(round(val))), "4 - 5"
+        return 4.0, "4"
     return float(int(round(val))), str(int(round(val)))
 
 
@@ -451,7 +450,7 @@ def normalize_bathroom_type(value: str) -> str:
     return "luar"
 
 
-def normalize_survey(raw_path: Path = RAW_PATH):
+def _normalize_survey(raw_path: Path, *, for_evaluation: bool):
     df = pd.read_csv(raw_path)
     raw_count = len(df)
 
@@ -531,9 +530,13 @@ def normalize_survey(raw_path: Path = RAW_PATH):
     canonical["tujuan_utama"] = [item[0] for item in parsed_campus]
     canonical["jarak_kampus_sekolah_tempatkerja_m"] = [item[1] for item in parsed_campus]
 
+    if for_evaluation:
+        observed_status = canonical["status_penyewa"].copy()
+
     # Rule-based + Group-Mode Imputation for status_penyewa & tujuan_utama (eliminate 'Tidak Disebutkan')
     def _group_mode(series: pd.Series, invalid: str = "Tidak Disebutkan") -> str | None:
-        valid_vals = series[series.ne(invalid) & series.ne("")]
+        valid_vals = series.dropna()
+        valid_vals = valid_vals[valid_vals.ne(invalid) & valid_vals.ne("")]
         if valid_vals.empty:
             return None
         return str(valid_vals.mode().iloc[0])
@@ -548,9 +551,30 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         "Kampus IT Del": "Mahasiswa",
         "Kampus": "Mahasiswa",
     }
-    status_by_kos = canonical.groupby("nama_kost")["status_penyewa"].apply(_group_mode).to_dict()
-    status_by_desa = canonical.groupby("desa_kelurahan")["status_penyewa"].apply(_group_mode).to_dict()
-    status_by_kec = canonical.groupby("kecamatan")["status_penyewa"].apply(_group_mode).to_dict()
+    status_by_kos = {
+        key: value
+        for key, value in canonical.groupby("nama_kost")["status_penyewa"]
+        .apply(_group_mode)
+        .to_dict()
+        .items()
+        if pd.notna(value)
+    }
+    status_by_desa = {
+        key: value
+        for key, value in canonical.groupby("desa_kelurahan")["status_penyewa"]
+        .apply(_group_mode)
+        .to_dict()
+        .items()
+        if pd.notna(value)
+    }
+    status_by_kec = {
+        key: value
+        for key, value in canonical.groupby("kecamatan")["status_penyewa"]
+        .apply(_group_mode)
+        .to_dict()
+        .items()
+        if pd.notna(value)
+    }
     global_status_mode = _group_mode(canonical["status_penyewa"]) or "Pekerja"
 
     for idx in canonical.index[canonical["status_penyewa"].eq("Tidak Disebutkan")]:
@@ -565,9 +589,30 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         canonical.at[idx, "status_penyewa"] = inferred
 
     # 2. Impute tujuan_utama from status_penyewa, then mode(nama_kost) -> mode(desa) -> mode(kecamatan)
-    tujuan_by_kos = canonical.groupby("nama_kost")["tujuan_utama"].apply(_group_mode).to_dict()
-    tujuan_by_desa = canonical.groupby("desa_kelurahan")["tujuan_utama"].apply(_group_mode).to_dict()
-    tujuan_by_kec = canonical.groupby("kecamatan")["tujuan_utama"].apply(_group_mode).to_dict()
+    tujuan_by_kos = {
+        key: value
+        for key, value in canonical.groupby("nama_kost")["tujuan_utama"]
+        .apply(_group_mode)
+        .to_dict()
+        .items()
+        if pd.notna(value)
+    }
+    tujuan_by_desa = {
+        key: value
+        for key, value in canonical.groupby("desa_kelurahan")["tujuan_utama"]
+        .apply(_group_mode)
+        .to_dict()
+        .items()
+        if pd.notna(value)
+    }
+    tujuan_by_kec = {
+        key: value
+        for key, value in canonical.groupby("kecamatan")["tujuan_utama"]
+        .apply(_group_mode)
+        .to_dict()
+        .items()
+        if pd.notna(value)
+    }
     global_tujuan_mode = _group_mode(canonical["tujuan_utama"]) or "Kantor"
 
     for idx in canonical.index[canonical["tujuan_utama"].eq("Tidak Disebutkan")]:
@@ -617,6 +662,10 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         "jarak_pusat_kota_m",
         "jarak_jalan_raya_m",
     ]
+    if for_evaluation:
+        observed_inputs = canonical[distance_cols_m].copy()
+        observed_inputs["status_penyewa"] = observed_status
+
     for col_m in distance_cols_m:
         global_med = canonical[col_m].median()
         canonical[col_m] = (
@@ -848,7 +897,7 @@ def normalize_survey(raw_path: Path = RAW_PATH):
     # Drop explicit non-kos entries first, then deduplicate identical kos room records (keep='first') (#87)
     dropped_non_kos_count = int(is_non_kos.sum())
     if dropped_non_kos_count > 0:
-        canonical = canonical.loc[~is_non_kos].copy().reset_index(drop=True)
+        canonical = canonical.loc[~is_non_kos].copy()
 
     dedup_key = [
         "nama_kost",
@@ -860,7 +909,7 @@ def normalize_survey(raw_path: Path = RAW_PATH):
     is_dup_kos = canonical.duplicated(subset=dedup_key, keep="first")
     dropped_kos_duplicate_count = int(is_dup_kos.sum())
     if dropped_kos_duplicate_count > 0:
-        canonical = canonical.loc[~is_dup_kos].copy().reset_index(drop=True)
+        canonical = canonical.loc[~is_dup_kos].copy()
 
     # Post-deduplication duplicate flags (0 remaining duplicates in clean staging)
     canonical["exact_duplicate"] = canonical.duplicated(keep=False).astype(int)
@@ -899,13 +948,22 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         & canonical["duplicate_logis"].eq(0)
     ).astype(int)
 
+    if for_evaluation:
+        observed_inputs = observed_inputs.loc[canonical.index].reset_index(drop=True)
+        return canonical.reset_index(drop=True), observed_inputs
+
+    canonical = canonical.reset_index(drop=True)
     STAGING_DIR.mkdir(parents=True, exist_ok=True)
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     canonical.to_csv(STAGING_PATH, index=False)
 
+    serialized_staging = pd.read_csv(STAGING_PATH)
     missing_after = {
         column: int(count)
-        for column, count in canonical.isna().sum().sort_values(ascending=False).items()
+        for column, count in serialized_staging.isna()
+        .sum()
+        .sort_values(ascending=False)
+        .items()
         if count
     }
     report = {
@@ -937,7 +995,7 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         "quality_dimensions_before_after": {
             "completeness": {
                 "raw_missing_cells": raw_missing_cells,
-                "staging_missing_cells": int(canonical.isna().sum().sum()),
+                "staging_missing_cells": int(serialized_staging.isna().sum().sum()),
             },
             "validity": {
                 "valid_numeric_rows": int(valid_numeric.sum()),
@@ -959,10 +1017,35 @@ def normalize_survey(raw_path: Path = RAW_PATH):
         },
         "missing_cells_by_column": missing_after,
         "rejection_counts": canonical["rejection_reason"].value_counts().to_dict(),
+        "etl_execution": {
+            "status": "ok",
+            "pipeline": "normalize_survey",
+            "executed_at_utc": datetime.now(timezone.utc).isoformat(),
+            "steps": [
+                {"step": "extract_raw_csv", "status": "ok", "rows": raw_count},
+                {"step": "normalize_and_deduplicate", "status": "ok", "rows": len(canonical)},
+                {
+                    "step": "quality_gate_validation",
+                    "status": "ok",
+                    "accepted_for_analysis": int(canonical["accepted_for_analysis"].sum()),
+                    "model_ready": int(canonical["model_ready"].sum()),
+                },
+            ],
+        },
     }
     REPORT_PATH.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
     return canonical, report
+
+
+def normalize_survey(raw_path: Path = RAW_PATH):
+    """Write the staging dataset and quality report used by the existing ETL."""
+    return _normalize_survey(raw_path, for_evaluation=False)
+
+
+def read_evaluation_survey(raw_path: Path = RAW_PATH):
+    """Return canonical rows and observed inputs before dataset-wide imputation."""
+    return _normalize_survey(raw_path, for_evaluation=True)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,8 @@
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import pandas as pd
 
@@ -26,6 +28,7 @@ from normalize_survey import (
     unify_kos_names_by_kecamatan,
     normalize_survey,
 )
+import normalize_survey as normalize_survey_module
 from models.mlr_hedonic import COEFFICIENTS_OUTPUT_PATH, fit_mlr_hedonic
 
 
@@ -46,7 +49,8 @@ class SurveyNormalizationTests(unittest.TestCase):
 
     def test_parse_floor_maps_basement_and_high_floors(self):
         self.assertEqual(parse_floor("bawah tanah"), (1.0, "1"))
-        self.assertEqual(parse_floor("9"), (4.0, "4 - 5"))
+        self.assertEqual(parse_floor("9"), (4.0, "4"))
+        self.assertEqual(parse_floor("4"), (4.0, "4"))
         self.assertEqual(parse_floor("2"), (2.0, "2"))
 
     def test_parse_rent_price_scales_shorthand_and_strips_dots(self):
@@ -102,7 +106,23 @@ class SurveyNormalizationTests(unittest.TestCase):
         self.assertEqual(unified.iloc[4], "Kos Tanpa Nama")
 
     def test_real_survey_normalization_and_binary_expansion(self):
-        canonical, report = normalize_survey(RAW_PATH)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            with (
+                patch.object(normalize_survey_module, "STAGING_DIR", root),
+                patch.object(normalize_survey_module, "REPORT_DIR", root),
+                patch.object(
+                    normalize_survey_module,
+                    "STAGING_PATH",
+                    root / "survey_clean_v1.csv",
+                ),
+                patch.object(
+                    normalize_survey_module,
+                    "REPORT_PATH",
+                    root / "survey_quality_v1.json",
+                ),
+            ):
+                canonical, report = normalize_survey(RAW_PATH)
 
         self.assertEqual(report["raw_rows"], 594)
         self.assertEqual(report["staging_rows"], len(canonical))
@@ -141,6 +161,9 @@ class SurveyNormalizationTests(unittest.TestCase):
             (canonical[["penyewa_mahasiswa", "penyewa_pekerja", "penyewa_pelajar", "penyewa_keluarga"]].sum(axis=1) == 1).all()
         )
         self.assertEqual(int(canonical.isna().sum().sum()), 0)
+        self.assertEqual(
+            report["missing_cells_by_column"], {"rejection_reason": 557}
+        )
         self.assertNotIn("CCTV Saja", canonical["keamanan_kos"].unique())
         self.assertNotIn("Tidak Disebutkan", canonical["tujuan_utama"].unique())
         self.assertNotIn("Tidak Disebutkan", canonical["status_penyewa"].unique())

@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TobaKost Analytics & ML â€” Arsitektur Paket A (Plotly.js Edition)</title>
+  <title>TobaKost | Pasar Kos Kabupaten Toba</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -13,7 +13,7 @@
 <body class="flex min-h-screen">
 
   <!-- SIDEBAR NAVIGASI & FILTER GLOBAL -->
-  <aside id="appSidebar" class="app-sidebar flex-shrink-0 flex flex-col justify-between p-4 sticky top-0 h-screen overflow-y-auto">
+  <aside id="appSidebar" class="app-sidebar flex-shrink-0 flex flex-col justify-between p-4 h-screen overflow-y-auto">
     <div>
       <div class="mb-4 pb-4 border-b border-slate-800">
         <div class="brand-copy min-w-0">
@@ -57,6 +57,12 @@
             <option value="putri">Putri</option>
             <option value="putra">Putra</option>
             <option value="campur">Campur</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-slate-300 block mb-1">Status Penyewa</label>
+          <select id="filterStatusPenyewa" class="input-dark" onchange="applyGlobalFilter()">
+            <option value="ALL">Semua Status Penyewa</option>
           </select>
         </div>
         <div>
@@ -169,17 +175,17 @@
           </select>
         </div>
         <div class="text-xs text-slate-400 pt-1">
-          Cocok dengan filter: <span id="filteredCount" class="font-bold text-blue-400">600</span> / <span id="totalCount">600</span> sampel
+          Cocok dengan filter: <span id="filteredCount" class="font-bold text-blue-400">—</span> / <span id="totalCount">—</span> sampel
         </div>
         <div class="text-[11px] leading-relaxed text-slate-500">
-          Sumber data: <span id="dataSourceText">Memuat snapshot lokal...</span>
+          Sumber data: <span id="dataSourceText">Memuat data warehouse...</span>
         </div>
         <button class="filter-reset w-full" type="button" onclick="resetGlobalFilter()">Reset semua filter</button>
       </div>
     </div>
 
     <div class="sidebar-footer text-[11px] text-slate-500 pt-4 border-t border-slate-800">
-      Proyek Terintegrasi DA & DS â€” IT Del
+      Proyek Terintegrasi DA & DS &mdash; IT Del
     </div>
   </aside>
 
@@ -189,18 +195,17 @@
   <main class="flex-1 p-6 overflow-y-auto space-y-6">
     <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
       <div class="flex items-center gap-3">
-        <button class="mobile-menu-btn" type="button" aria-label="Buka navigasi" onclick="toggleMobileSidebar()">â˜°</button>
-        <button class="collapse-btn" type="button" aria-label="Ciutkan atau lebarkan navigasi" onclick="toggleSidebar()">â˜°</button>
+        <button class="mobile-menu-btn" type="button" aria-label="Buka navigasi" onclick="toggleMobileSidebar()"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <button class="collapse-btn" type="button" aria-label="Ciutkan atau lebarkan navigasi" onclick="toggleSidebar()"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
         <div>
-          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">TobaKost Analytics & ML</div>
-          <div class="text-sm font-semibold text-slate-700">Analitik pasar hunian Kabupaten Toba</div>
+          <div class="text-sm font-semibold text-slate-700">TobaKost</div>
+          <div class="text-xs text-slate-500">Survei hunian kos Kabupaten Toba</div>
         </div>
       </div>
-      <div class="hidden sm:block text-xs text-slate-500">Status sumber data ditampilkan di panel navigasi</div>
     </div>
     <div id="apiLoadingNotice" class="api-notice api-notice-loading hidden" role="status" aria-live="polite">
       <span class="api-spinner" aria-hidden="true"></span>
-      <span>Memeriksa API data terbaru. Dashboard tetap dapat digunakan dengan snapshot lokal.</span>
+      <span>Memuat data survei dari warehouse.</span>
     </div>
     <div id="apiFallbackNotice" class="api-notice hidden" role="alert" aria-live="assertive"></div>
     <div id="summaryApiError" class="api-notice api-notice-error hidden" role="alert" aria-live="assertive"></div>
@@ -209,9 +214,7 @@
     <section id="tab1" class="tab-section space-y-6">
       <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
         <div>
-          <div class="text-sm font-semibold text-blue-600 mb-1">OVERVIEW PASAR</div>
-          <h2 class="text-2xl font-bold text-white">Dashboard Ringkasan Data</h2>
-          <p class="text-sm text-slate-400 mt-1">Gambaran tarif, fasilitas, dan karakteristik hunian kos di Kabupaten Toba.</p>
+          <h2 class="text-2xl font-bold text-white">Pasar Kos Kabupaten Toba</h2>
           <p id="periodCakupan" class="text-xs text-slate-500 mt-2">Cakupan periode berdasarkan data survei.</p>
         </div>
         <button class="filter-reset self-start lg:self-auto" type="button" onclick="resetGlobalFilter()">Reset filter</button>
@@ -219,31 +222,68 @@
 
       <div id="overviewKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="kpi-card">
-          <span class="metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-7h6v7"/></svg></span>
           <div class="kpi-label">Jumlah observasi</div>
           <div class="kpi-value" id="kpiTotalUnit">—</div>
-          <div class="kpi-ctx" id="kpiSubDesa">Jumlah baris data pada filter aktif.</div>
+          <div class="kpi-ctx kpi-benchmark" id="kpiSubDesa">Menunggu data pembanding</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Jumlah unit kos unik</div>
           <div class="kpi-value" id="kpiTotalKos">—</div>
-          <div class="kpi-ctx">Dihitung dari kode unit kos yang berbeda.</div>
+          <div class="kpi-ctx kpi-benchmark" id="kpiUniqueBaseline">Menunggu data pembanding</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Jumlah kecamatan terdata</div>
           <div class="kpi-value" id="kpiKecamatanCount">—</div>
-          <div class="kpi-ctx">Kecamatan unik pada data terfilter.</div>
+          <div class="kpi-ctx kpi-benchmark" id="kpiDistrictBaseline">Menunggu data pembanding</div>
         </div>
         <div class="kpi-card">
-          <span class="metric-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/></svg></span>
           <div class="kpi-label">Median tarif sewa</div>
           <div class="kpi-value" id="kpiMedianHarga">—</div>
+          <div class="kpi-ctx kpi-benchmark" id="kpiMedianBaseline">Menunggu data pembanding</div>
           <div class="kpi-ctx" id="kpiMedianCtx"></div>
           <div class="kpi-ctx mt-2">Rata-rata ekuivalen: <span id="kpiMeanHarga">—</span></div>
           <div class="kpi-ctx" id="kpiMeanCtx"></div>
         </div>
       </div>
       <div id="summaryEmptyState" class="chart-empty-state hidden" role="status" aria-live="polite"></div>
+
+      <div class="card-dark">
+        <div class="mb-4">
+          <h3 class="text-base font-semibold text-white">Harga berdasarkan status penyewa dan kecamatan</h3>
+          <p class="text-xs text-slate-400 mt-1">Gunakan filter Status Penyewa untuk membandingkan semua status atau Mahasiswa. Hover menampilkan jumlah observasi; penanda abu-abu berarti n &lt; 5.</p>
+        </div>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div>
+            <h4 class="text-sm font-semibold text-slate-700 mb-1">Median harga sewa bulanan</h4>
+            <div id="plotStatusMedian" class="plot-box"></div>
+            <div id="plotStatusMedianEmpty" class="chart-empty-state hidden" role="status"></div>
+          </div>
+          <div>
+            <h4 class="text-sm font-semibold text-slate-700 mb-1">Rata-rata harga sewa bulanan</h4>
+            <div id="plotStatusMean" class="plot-box"></div>
+            <div id="plotStatusMeanEmpty" class="chart-empty-state hidden" role="status"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-dark">
+        <div class="mb-4">
+          <h3 class="text-base font-semibold text-white">Harga berdasarkan kategori penghuni dan kecamatan</h3>
+          <p class="text-xs text-slate-400 mt-1">Statistik dihitung dari record API accepted yang sedang terfilter. Hover menampilkan jumlah observasi; penanda abu-abu berarti n &lt; 5.</p>
+        </div>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div>
+            <h4 class="text-sm font-semibold text-slate-700 mb-1">Median harga sewa bulanan</h4>
+            <div id="plotKategoriKecamatanMedian" class="plot-box"></div>
+            <div id="plotKategoriKecamatanMedianEmpty" class="chart-empty-state hidden" role="status"></div>
+          </div>
+          <div>
+            <h4 class="text-sm font-semibold text-slate-700 mb-1">Rata-rata harga sewa bulanan</h4>
+            <div id="plotKategoriKecamatanMean" class="plot-box"></div>
+            <div id="plotKategoriKecamatanMeanEmpty" class="chart-empty-state hidden" role="status"></div>
+          </div>
+        </div>
+      </div>
 
       <div id="issue44GeographyUnavailable" class="chart-empty-state" role="status" aria-live="polite">
         Analisis Issue #44 menunggu verifikasi dataset dari API.
@@ -255,6 +295,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div id="issue44KecamatanChart" class="card-dark hidden">
           <h3 class="text-base font-semibold text-white mb-2">Rata-rata dan Median Tarif per Kecamatan</h3>
+          <p class="text-xs text-slate-500 mb-2">Klik batang untuk menyaring dashboard menurut kecamatan. Klik lagi untuk melepas filter.</p>
           <div id="plotKecamatanBar" class="plot-box"></div>
           <div id="plotKecamatanBarEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
@@ -338,7 +379,7 @@
       </div>
 
       <div class="card-dark">
-        <h3 class="text-base font-semibold text-white mb-2">Tren Kenaikan Tarif Sewa Berdasarkan Tahun Mulai Menyewa (2023 - 2026)</h3>
+        <h3 class="text-base font-semibold text-white mb-2">Rata-rata Tarif Menurut Tahun Mulai Sewa</h3>
         <div id="plotTahunSewa" style="width:100%; height:320px;"></div>
         <div id="plotTahunSewaEmpty" class="chart-empty-state hidden" role="status"></div>
       </div>
@@ -425,50 +466,39 @@
 
     <!-- HALAMAN 4 -->
     <section id="tab4" class="tab-section hidden space-y-6">
-            <div>
+      <div>
         <h2 class="text-2xl font-bold text-white">Pemetaan Geospasial dan Aksesibilitas</h2>
-        <p class="text-sm text-slate-400 mt-1">Peta menunjukkan pola tarif, fasilitas, aksesibilitas, dan sebaran unit secara spasial. Grafik korelasi merangkum hubungan antarvariabel numerik.</p>
+        <p class="text-sm text-slate-400 mt-1">Bandingkan ringkasan survei antarkecamatan dan lihat hubungan antara jarak dan tarif kos.</p>
       </div>
 
       <div class="card-dark">
         <div class="flex flex-wrap justify-between items-end gap-4 mb-3">
           <div class="min-w-0">
-            <h3 class="text-base font-semibold text-white">Peta Geospasial & Choropleth Zona Tarif Sewa Kos Kabupaten Toba</h3>
-            <p class="text-xs text-slate-400 mt-1">Pilih mode visualisasi peta: Choropleth Kecamatan, Choropleth Desa/Kelurahan, Gabungan Choropleth + Titik Kos, atau Sebaran Titik Unit.</p>
+            <h3 class="text-base font-semibold text-white">Peta Tarif Sewa dan Aksesibilitas per Kecamatan</h3>
+            <p class="text-xs text-slate-400 mt-1">Klik kecamatan untuk melihat statistik dan jumlah observasi survei. Warna mengikuti filter aktif.</p>
           </div>
-          <div class="flex flex-wrap gap-3">
-            <div class="map-control" style="min-width: 240px;">
-              <label for="mapMode">Mode Diagram Peta</label>
-              <select id="mapMode" class="input-dark" onchange="initOrUpdateMap()">
-                <option value="desa_titik" selected>Mode 2: Choropleth Desa/Kelurahan + Titik Kos</option>
-                <option value="desa">Mode 2: Choropleth Zona Desa / Kelurahan (29 Sub-Wilayah)</option>
-                <option value="gabungan">Mode 1: Choropleth Kecamatan + Titik Kos</option>
-                <option value="kecamatan">Mode 1: Choropleth Zona Kecamatan (6 Wilayah)</option>
-                <option value="titik">Sebaran Titik Unit Kos (Point Map)</option>
-              </select>
-            </div>
-            <div class="map-control" style="min-width: 240px;">
-              <label for="mapMetric">Metrik Warna Choropleth</label>
-              <select id="mapMetric" class="input-dark" onchange="initOrUpdateMap()">
-                <option value="harga">Rata-rata Tarif Bulanan (Rp)</option>
-                <option value="skor">Rata-rata Skor Fasilitas</option>
-                <option value="aks">Rata-rata Indeks Aksesibilitas</option>
-                <option value="jarak">Rata-rata Jarak ke Kampus/Kantor (km)</option>
-              </select>
-            </div>
+          <div class="map-control" style="min-width: 240px;">
+            <label for="mapMetric">Metrik warna peta</label>
+            <select id="mapMetric" class="input-dark" onchange="initOrUpdateMap()">
+              <option value="harga">Median Tarif Bulanan (Rp)</option>
+              <option value="skor">Rata-rata Skor Fasilitas</option>
+              <option value="aks">Rata-rata Indeks Aksesibilitas</option>
+              <option value="jarak">Rata-rata Jarak ke Kampus/Kantor (km)</option>
+            </select>
           </div>
         </div>
 
         <div class="map-legend-row">
           <div id="mapLegend" class="map-legend-items"></div>
-          <span>Klik area poligon atau titik kos di peta untuk melihat detail statistik &amp; prediksi ML</span>
+          <span>Skala warna merujuk pada data survei sebelum filter.</span>
         </div>
 
-        <div id="mapSpasial"></div>
-        <div id="mapPointLegend" class="map-legend-items" style="margin-top: 8px; font-size: .74rem;"></div>
+        <div id="mapSpasial" class="hidden"></div>
+        <p id="mapStatus" class="text-xs text-slate-500 mt-2" role="status">Memuat batas kecamatan.</p>
+        <p class="text-xs text-slate-500 mt-1">
+          Sumber geometri: <a class="underline" href="https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/BATAS_KECAMATAN_AR/MapServer/0">Badan Informasi Geospasial (BIG), edisi Juni 2026</a>. Batas disederhanakan untuk tampilan dashboard.
+        </p>
       </div>
-
-
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="card-dark">
@@ -523,10 +553,16 @@
         <p class="text-sm text-slate-400 mt-1">Mesin pencari kos untuk mahasiswa dan perantau yang dilengkapi indikator harga wajar Machine Learning.</p>
       </div>
 
-      <div class="card-dark grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+      <div class="card-dark grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
         <div>
-          <label class="text-xs text-slate-300 block mb-1">Batas Anggaran Maksimal (Rp/Bulan): <span id="labelBudgetVal" class="text-blue-400 font-bold">Rp 850.000</span></label>
-          <input type="range" id="sliderBudget" min="400000" max="1250000" step="25000" value="850000" class="w-full" oninput="runKostFinder()" />
+          <label class="text-xs text-slate-300 block mb-1">Batas Anggaran Maksimal (Rp/Bulan): <span id="labelBudgetVal" class="text-blue-400 font-bold">Rp 700.000</span></label>
+          <input type="range" id="sliderBudget" min="400000" max="700000" step="25000" value="700000" class="w-full" oninput="runKostFinder()" />
+        </div>
+        <div>
+          <label for="finderKecamatan" class="text-xs text-slate-300 block mb-1">Kecamatan Kos Finder</label>
+          <select id="finderKecamatan" class="input-dark" onchange="runKostFinder()">
+            <option value="ALL">Semua Kecamatan</option>
+          </select>
         </div>
         <div class="flex items-center space-x-2">
           <input type="checkbox" id="chkKmDalam" class="w-4 h-4" onchange="runKostFinder()" />
@@ -751,8 +787,14 @@
         <div class="card-dark space-y-4">
           <h3 class="text-lg font-bold text-white">A. Evaluasi Kewajaran Harga Kos</h3>
           <div>
-            <label class="text-xs text-slate-300 block mb-1">Pilih Kos dari Database (600 Unit):</label>
-            <select id="evalSelectKos" class="input-dark" onchange="updateEvalKosSelection()"></select>
+            <label class="text-xs text-slate-300 block mb-1">
+              Pilih Kos dari Database (523 Data):
+            </label>
+            <select
+              id="evalSelectKos"
+              class="input-dark"
+              onchange="updateEvalKosSelection()">
+            </select>
           </div>
           <div>
             <label class="text-xs text-slate-300 block mb-1">Harga yang Ditawarkan Pemilik (Rp/Bln):</label>
@@ -771,21 +813,22 @@
           <div class="space-y-2.5 text-sm text-slate-200">
             <label class="flex items-center space-x-2.5 cursor-pointer">
               <input type="checkbox" id="simKmDalam" class="w-4 h-4" checked onchange="recalcFairnessAndSim()" />
-              <span>Upgrade Kamar Mandi Luar ke Dalam + Shower (+Rp 135.000/bln)</span>
+              <span>Upgrade Kamar Mandi Luar ke Dalam + Shower</span>
             </label>
             <label class="flex items-center space-x-2.5 cursor-pointer">
               <input type="checkbox" id="simWifi" class="w-4 h-4" checked onchange="recalcFairnessAndSim()" />
-              <span>Pasang Layanan Wi-Fi Internet (+Rp 48.000/bln)</span>
+              <span>Pasang Layanan Wi-Fi Internet</span>
             </label>
             <label class="flex items-center space-x-2.5 cursor-pointer">
               <input type="checkbox" id="simAc" class="w-4 h-4" onchange="recalcFairnessAndSim()" />
-              <span>Pasang Pendingin Ruangan AC (+Rp 360.000/bln)</span>
+              <span>Pasang Pendingin Ruangan AC</span>
             </label>
             <label class="flex items-center space-x-2.5 cursor-pointer">
               <input type="checkbox" id="simMeja" class="w-4 h-4" onchange="recalcFairnessAndSim()" />
-              <span>Tambah Meja & Kursi Belajar + Dipan (+Rp 35.000/bln)</span>
+              <span>Tambah Meja & Kursi Belajar + Dipan</span>
             </label>
           </div>
+          <div id="simApiError" class="hidden text-sm text-rose-400" role="alert"></div>
           <div class="kpi-card">
             <div class="text-xs text-slate-400">Estimasi Tarif Baru Setelah Upgrade</div>
             <div class="text-2xl font-bold text-white mt-1" id="simNewPrice">Rp 874.471</div>
@@ -800,11 +843,11 @@
     <section id="tab9" class="tab-section hidden space-y-6">
       <div>
         <h2 class="text-2xl font-bold text-white">Modul Evaluasi Komparasi Performa Algoritma Regresi, Error Analysis & Model Card</h2>
-        <p class="text-sm text-slate-400 mt-1">Evaluasi terukur 4 algoritma regresi pada Data Uji (20% = 120 sampel), tingkat kepentingan fitur, analisis residual terbesar, dan dokumentasi Model Card.</p>
+        <p class="text-sm text-slate-400 mt-1">Metrik performa membandingkan empat algoritma pada test set. Grafik prediksi dan error analysis menampilkan data kos yang lolos analisis dan mengikuti filter dashboard.</p>
       </div>
 
       <div class="card-dark">
-        <h3 class="text-base font-semibold text-white mb-3">Tabel Perbandingan Metrik Evaluasi 4 Algoritma Regresi (Test Set n = 120)</h3>
+        <h3 class="text-base font-semibold text-white mb-3">Metrik Empat Model pada Set Uji</h3>
         <div class="overflow-x-auto">
           <table id="tableMetricsML">
             <thead>
@@ -827,14 +870,19 @@
           <div id="plotFeatureImportance" class="plot-box"></div>
         </div>
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-2">Plot Harga Aktual vs Harga Prediksi ML (Garis Diagonal Ideal 45 Derajat)</h3>
+          <h3 class="text-base font-semibold text-white mb-2">Harga Aktual vs Prediksi Ridge Regression pada Data Terfilter</h3>
           <div id="plotActualVsPred" class="plot-box"></div>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="card-dark">
-          <h3 class="text-base font-semibold text-white mb-3">Error Analysis: 8 Unit Kos dengan Selisih Residual Terbesar</h3>
+         <h3 class="text-base font-semibold text-white mb-3">Error Analysis: 8 Unit Kos dengan Error Prediksi Random Forest Terbesar</h3>
+         <p class="text-sm text-slate-400 mb-3">
+           Residual dihitung dari harga aktual dikurangi harga prediksi Random Forest.
+           Residual positif berarti prediksi lebih rendah dari harga aktual,
+           sedangkan residual negatif berarti prediksi lebih tinggi dari harga aktual.
+         </p>
           <div class="overflow-x-auto">
             <table id="tableErrorAnalysis">
               <thead>
@@ -850,17 +898,22 @@
               <tbody></tbody>
             </table>
           </div>
-        </div>
+<div class="card-dark space-y-2 text-xs text-slate-300">
+  <h3 class="text-base font-semibold text-white mb-2">Model Card &mdash; Dokumentasi Standar Model Prediksi</h3>
 
-        <div class="card-dark space-y-2 text-xs text-slate-300">
-          <h3 class="text-base font-semibold text-white mb-2">Model Card â€” Dokumentasi Standar Model Prediksi</h3>
-          <p><strong>Nama & Versi Model:</strong> TobaKost-Regressor v2.0 (Ensemble & Regularized Linear Suite)</p>
-          <p><strong>Sumber Data Latih:</strong> 600 baris data primer survei Google Form kos Kabupaten Toba (480 Train / 120 Test) dari SQLite Star Schema Data Warehouse.</p>
-          <p><strong>Target Prediksi (Y):</strong> Tarif sewa kos bulanan ekuivalen (<code>harga_bulanan_norm</code> dalam Rupiah/bulan).</p>
-          <p id="modelCardBestMetrics"><strong>Performa terbaik berdasarkan MAE test set:</strong> menunggu metrik dari bundle model.</p>
-          <p id="modelCardVersion"><strong>Runtime model:</strong> menunggu status backend.</p>
-          <p><strong>Batasan Penggunaan:</strong> Model dikalibrasi khusus untuk karakteristik pasar kos di Kabupaten Toba dan tidak ditujukan untuk kota metropolitan di luar Toba tanpa pelatihan ulang.</p>
-        </div>
+  <p><strong>Nama &amp; Versi Model:</strong> TobaKost-Regressor v2.0 (Ensemble &amp; Regularized Linear Suite)</p>
+
+  <p><strong>Sumber Data:</strong> Survei Kabupaten Toba, terdiri dari 557 observasi lolos analisis dan 523 data siap model (418 data latih dan 105 data uji).</p>
+
+  <p><strong>Target Prediksi (Y):</strong> Tarif sewa kos bulanan ekuivalen (<code>harga_bulanan_norm</code> dalam Rupiah/bulan).</p>
+
+  <p id="modelCardBestMetrics"><strong>Performa terbaik berdasarkan MAE test set:</strong> menunggu metrik dari bundle model.</p>
+
+  <p id="modelCardVersion"><strong>Runtime model:</strong> menunggu status backend.</p>
+
+  <p><strong>Batasan Penggunaan:</strong> Model dikalibrasi khusus untuk karakteristik pasar kos di Kabupaten Toba dan tidak ditujukan untuk kota metropolitan di luar Toba tanpa pelatihan ulang.</p>
+</div>
+
       </div>
     </section>
 
@@ -868,7 +921,7 @@
     <section id="tab10" class="tab-section hidden space-y-6">
       <div>
         <h2 class="text-2xl font-bold text-white">Pengelolaan & Pemrosesan Data Melalui Pipeline ETL Otomatis (Data Warehouse Skema Bintang)</h2>
-        <p class="text-sm text-slate-400 mt-1">Inspeksi langsung isi tabel Fakta & 4 tabel Dimensi pada SQLite <code>tobakost_warehouse.db</code>, form tambah data kos baru via REST API, dan unduh laporan CSV.</p>
+        <p class="text-sm text-slate-400 mt-1">Inspeksi langsung isi tabel Fakta & 4 tabel Dimensi pada SQLite <code>tobakost_survey_warehouse.db</code>, form tambah data kos baru via REST API, dan unduh laporan CSV.</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-5 gap-3" id="starSchemaCards"></div>
