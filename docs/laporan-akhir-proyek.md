@@ -46,7 +46,7 @@
 
 ---
 
-> **Catatan penyuntingan untuk tim — hapus bagian ini sebelum pengumpulan.** Draf ini telah diselaraskan dengan hasil pelatihan ulang model pada warehouse survei aktif (`594` raw $\rightarrow$ `569` staging $\rightarrow$ `557` accepted $\rightarrow$ `523` model-ready), manifest model (`models/registry/model_manifest.json`), grafik evaluasi (`reports/figures/model_eval/`), logbook mingguan (`reports/weekly/`), serta pengujian API dan unit test otomatis. Hasil evaluasi split berkelompok menunggu finalisasi `#112`/`#133`. Item non-teknis yang masih perlu dilengkapi langsung oleh tim sebelum pengumpulan akhir adalah: nama program studi, URL publik deployment Render setelah diverifikasi aktif, tautan video demo, tangkapan layar tampilan browser tiap halaman aplikasi, catatan hasil uji kegunaan bersama responden, serta persentase kontribusi anggota.
+> **Catatan penyuntingan untuk tim — hapus bagian ini sebelum pengumpulan.** Draf ini telah diselaraskan dengan hasil pelatihan ulang model pada warehouse survei aktif (`594` raw $\rightarrow$ `569` staging $\rightarrow$ `557` accepted $\rightarrow$ `523` model-ready), manifest model (`models/registry/model_manifest.json`), grafik evaluasi (`reports/figures/model_eval/`), logbook mingguan (`reports/weekly/`), serta pengujian API dan unit test otomatis per 12 Desember 2026. Split berkelompok telah diverifikasi, sedangkan metrik training berkelompok dan ablation menunggu `#112`/`#133`. Item non-teknis yang masih perlu dilengkapi langsung oleh tim sebelum pengumpulan akhir adalah: nama program studi, URL publik deployment Render setelah diverifikasi aktif, tautan video demo, tangkapan layar tampilan browser tiap halaman aplikasi, catatan hasil uji kegunaan bersama responden, serta persentase kontribusi anggota.
 
 ## Ringkasan Eksekutif
 
@@ -395,9 +395,9 @@ Fitur model berjumlah 21 dan didefinisikan bersama di `models/features.py` agar 
 
 ### 5.3 Skema Validasi
 
-Eksperimen historis memakai 418 data latih dan 105 data uji acak pada kohort 523, dengan seed 42. Hyperparameter diperiksa lewat validasi silang lima fold pada data latih. Model historis dipilih berdasarkan MAE uji.
+Eksperimen historis memakai 418 data latih dan 105 data uji acak pada kohort 523, dengan seed 42. Hyperparameter diperiksa lewat validasi silang lima fold pada data latih. Model historis dipilih berdasarkan MAE uji. Protokol berikutnya memilih model berdasarkan MAE validasi silang pada data latih.
 
-Audit [#132](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/132) menemukan 45 grup properti yang melintasi dua partisi lama. Split berkelompok menghasilkan 418 latih dan 105 uji dengan nol irisan grup. Lima fold latih masing-masing berisi 84, 84, 84, 83, dan 83 observasi. Imputasi jarak dipelajari dari data latih tiap fold. Hasil training ulang dan ablation menunggu #112/#133.
+Audit [#132](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/132) menemukan 45 grup properti yang melintasi dua partisi lama. PR #135 mengintegrasikan split berkelompok 418 latih dan 105 uji dengan nol irisan ID dan grup. Lima fold latih pada kohort 523 masing-masing berisi 84, 84, 84, 83, dan 83 observasi. Kohort sensitivitas melepaskan batas IQR yang dihitung dari seluruh survei dan menghasilkan 435 latih serta 109 uji dari 544 observasi. Imputasi jarak dipelajari dari data latih tiap fold. [Handoff #112](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/112#issuecomment-7642108210) dan [#133](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/133#issuecomment-7642108897) mencatat prosedur training dan ablation. Metrik berkelompok belum tersedia.
 
 ### 5.4 Eksperimen dan Perbandingan Model
 
@@ -507,7 +507,7 @@ Cuplikan formulir dan keluaran prediksi tersedia pada Lampiran Bukti Tampilan Da
 
 ### 6.4 Pengujian
 
-Pengujian otomatis lengkap dan pemeriksaan *live endpoint* lokal telah dijalankan setelah sinkronisasi model dan kode. Verifikasi browser untuk dashboard dan simulator tercatat pada PR #126 dan #127, sedangkan QA lokal kandidat CP5 mencatat 99 uji Python dan 38 uji JavaScript lulus.
+Pengujian otomatis lengkap dan pemeriksaan *live endpoint* lokal telah dijalankan setelah sinkronisasi model dan kode. Verifikasi browser untuk dashboard dan simulator tercatat pada PR #126 dan #127, QA lokal per 12 Desember 2026 meluluskan 99 uji Python dan 38 uji JavaScript (40 uji pada pembaruan EDA `develop-3`), dan impor/refresh ETL mencatat empat langkah log kualitas berstatus `ok` (557 fact, 523 `model_ready`, integritas SQLite `ok`, nol pelanggaran foreign key).
 
 | Skenario uji | Input/tindakan | Hasil yang diharapkan | Hasil aktual | Status |
 |---|---|---|---|---|
@@ -520,7 +520,7 @@ Pengujian otomatis lengkap dan pemeriksaan *live endpoint* lokal telah dijalanka
 | Prediksi input tidak valid | `POST /api/predict` (`{"luas_kamar_m2": -1}`) | HTTP 400 dengan pesan validasi jelas | HTTP 400, `"Fitur 'luas_kamar_m2' tidak boleh negatif."` | Lulus |
 | Unit test Python & JS | `unittest` (`tests/`) & `node` (`tests/test_frontend_*.js`) | Seluruh test case lulus tanpa error | Seluruh test case Python dan JavaScript lulus (lihat verifikasi akhir) | Lulus |
 
-Hasil ini adalah verifikasi teknis lokal dan bukan pengganti uji kegunaan bersama responden pada browser (`#58` dan `#115`). Sebelum pengumpulan, lengkapi URL publik, tangkapan layar UI browser, dan catatan uji pengguna.
+PR #128 sudah digabung ke `main`, PR #138 memperbarui Tab 9 dan model card di `develop`, dan audit [#22](klasifikasi-harga-wajar.md) mencatat aturan kewajaran harga prototipe. Pada 12 Desember 2026, pemeriksaan endpoint health kandidat Render menghasilkan HTTP 404. Hasil lokal bukan pengganti uji kegunaan bersama responden (`#58` dan `#115`); URL publik, tangkapan layar UI browser, dan catatan uji pengguna masih perlu dilengkapi sebelum pengumpulan.
 
 ### 6.5 Uji Kegunaan dengan Pengguna
 
@@ -618,7 +618,7 @@ Logbook berikut merangkum file mingguan yang tersedia. Beberapa file masih berup
 | 11 | Inisialisasi repositori GitHub (11 Nov 2026), arsitektur Paket A, panduan workflow, & preprocessing/EDA/API awal (`minggu-11.md`) | Terverifikasi melalui commit `eef4c3b`–`d8ea038` dan PR `#4`–`#53` |
 | 12 | Integrasi dataset final `SurveyKosTobaNew.csv`, filter fasilitas, model card, & pengujian endpoint prediksi (`minggu-12.md`) | PR `#77`–`#82`; dataset berkembang hingga snapshot aktif 557 accepted |
 | 13 | Catatan CP2/CP3: PR `#85`, analisis jarak, korelasi, deskriptif, MLR, serta integrasi ETL `#42` (`minggu-13.md`) | Periode dan jam kerja anggota perlu dilengkapi tim |
-| 14 | Finalisasi: sinkronisasi model ML (523 `model_ready`), grafik evaluasi, naskah jurnal, logbook, & laporan akhir (`minggu-14.md`, PR `#118`, `#123`) | Revisi awal mencatat snapshot lama 328/312/260; versi final sudah diselaraskan ke 594/569/557/523 |
+| 14 | Finalisasi: sinkronisasi model ML (523 `model_ready`), grafik evaluasi, naskah jurnal, logbook, & laporan akhir (`minggu-14.md`, PR `#118`, `#123`, audit 12 Des 2026) | Revisi awal mencatat snapshot lama 328/312/260; versi final sudah diselaraskan ke 594/569/557/523 |
 
 Sebelum pengumpulan, lengkapi jam kerja aktual anggota pada logbook jika diwajibkan oleh dosen. Jangan mengubah status historis tanpa bukti.
 
@@ -669,9 +669,9 @@ Atau klik `run_paket_a.bat`. Setelah server berjalan, buka `http://localhost:800
 - [ ] Tambahkan screenshot setiap halaman UI browser yang diminta dari aplikasi yang sudah berjalan tanpa error.
 - [x] Sinkronkan model training, `model_manifest.json`, `metrics_summary.json`, tuning report, dan model yang dipakai endpoint.
 - [x] Perbarui BAB V dan Lampiran C setelah training final serta simpan grafik aktual-vs-prediksi dan residual (`reports/figures/model_eval/`).
-- [x] Jalankan dan catat hasil pengujian endpoint serta suite unit test terbaru.
+- [x] Jalankan dan catat hasil suite pengujian lokal per 12 Desember 2026.
 - [ ] Lakukan uji kegunaan bersama pengguna; isi jumlah responden, tugas, masukan, dan perbaikan berdasarkan catatan asli.
-- [x] Rapikan logbook mingguan (`reports/weekly/minggu-01.md`–`14.md`) dengan catatan histori git yang terverifikasi (lengkapi jam kerja aktual jika diperlukan).
+- [x] Rapikan logbook mingguan (`reports/weekly/minggu-01.md`–`14.md`) dengan tanggal, bukti histori git, dan kontribusi yang dikonfirmasi (lengkapi jam kerja aktual jika diperlukan).
 - [ ] Sepakati persentase kontribusi bersama seluruh anggota.
 - [ ] Konfirmasi izin penggunaan dan publikasi data survei.
 - [ ] Perbarui daftar isi dan nomor halaman setelah laporan dipindahkan/dibuka di Word/Google Docs.
