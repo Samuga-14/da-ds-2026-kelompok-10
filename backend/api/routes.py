@@ -13,4 +13,5 @@ PUBLIC_ROUTES = {
 ADMIN_ROUTES = {
     "create_listing": "POST /api/kos",
     "refresh_pipeline": "POST /api/run-etl",
+    "holdout_individual": "GET /api/evaluation/holdout",
 }

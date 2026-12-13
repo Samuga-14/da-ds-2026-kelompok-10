@@ -1,0 +1,20 @@
+{
+  "split_unit": "property_group",
+  "split_sha256": "85aac09cd2c8c45230d8a1a4c8e50133f9aacdd578a96f9dd679b34fd76100f9",
+  "raw_sha256": "618caa3ce5e75e17d5f50941737b2a9f380f80b2ede650837358be3f7d8b66c2",
+  "source_commit": "80dba22f5eda471d3363773dc1924b97169a0713",
+  "cohort": "historical_iqr_filtered",
+  "selection": "minimum_mean_training_cv_mae",
+  "imputation": "train-fold district median then train-fold global fallback",
+  "n_rows": 523,
+  "n_train": 418,
+  "n_test": 105,
+  "cv_folds": 5,
+  "quick_only": false,
+  "limitations": "Historical 523 selected with survey-wide IQR; sensitivity 544 separate. Same survey period. Group identity proxy.",
+  "versions": {
+    "sklearn": "1.9.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2"
+  }
+}

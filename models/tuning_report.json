@@ -1,108 +1,132 @@
 {
-  "dataset_source": "data\\tobakost_survey_warehouse.db",
+  "dataset_source": "data/tobakost_survey_warehouse.db",
   "model_ready_rows": 523,
   "train_rows": 418,
   "test_rows": 105,
   "cv_folds": 5,
-  "best_algorithm": "Random Forest Regressor (Tuned)",
+  "best_algorithm": "Gradient Boosting (Tuned)",
   "models": {
     "Linear Regression (Baseline)": {
       "best_params": {},
-      "cv_mae_5fold": 85849.0,
+      "cv_mae_5fold": 88253.16302122155,
+      "cv_mae_sd": 7181.164261064228,
       "test_metrics": {
-        "MAE": 82187.0,
-        "RMSE": 112694.0,
-        "MAPE": 15.0,
-        "R2": 0.6171,
-        "CV_MAE_5Fold": 85849.0
+        "MAE": 84659.27548335833,
+        "RMSE": 110174.36002308811,
+        "MAPE": 13.076736920052024,
+        "R2": 0.5399665515212367,
+        "CV_MAE_5Fold": 88253.16302122155
       }
     },
     "Ridge Regression (L2 Tuned)": {
       "best_params": {
-        "alpha": 5.0
+        "ridge__alpha": 5.0
       },
-      "cv_mae_5fold": 85555.0,
+      "cv_mae_5fold": 88224.67310244394,
+      "cv_mae_sd": 7096.249706930844,
       "test_metrics": {
-        "MAE": 82972.0,
-        "RMSE": 113378.0,
-        "MAPE": 15.06,
-        "R2": 0.6125,
-        "CV_MAE_5Fold": 85555.0
+        "MAE": 84625.96109382021,
+        "RMSE": 110057.01864856212,
+        "MAPE": 13.058925408136627,
+        "R2": 0.5409459483774504,
+        "CV_MAE_5Fold": 88224.67310244394
       }
     },
     "Random Forest Regressor (Tuned)": {
       "best_params": {
-        "max_depth": 6,
-        "min_samples_leaf": 1,
-        "min_samples_split": 4,
+        "max_depth": 10,
+        "min_samples_leaf": 2,
+        "min_samples_split": 8,
         "n_estimators": 250
       },
-      "cv_mae_5fold": 78390.0,
+      "cv_mae_5fold": 81915.36704997264,
+      "cv_mae_sd": 3987.1262100763824,
       "test_metrics": {
-        "MAE": 69786.0,
-        "RMSE": 103846.0,
-        "MAPE": 12.52,
-        "R2": 0.6749,
-        "CV_MAE_5Fold": 78390.0
+        "MAE": 71503.5605616781,
+        "RMSE": 89193.37794941128,
+        "MAPE": 10.631338267858636,
+        "R2": 0.6984956650061971,
+        "CV_MAE_5Fold": 81915.36704997264
       }
     },
-    "Gradient Boosting / XGBoost (Tuned)": {
+    "Gradient Boosting (Tuned)": {
       "best_params": {
-        "learning_rate": 0.08,
-        "max_depth": 4,
+        "learning_rate": 0.05,
+        "max_depth": 3,
         "n_estimators": 100,
         "subsample": 0.8
       },
-      "cv_mae_5fold": 74413.0,
+      "cv_mae_5fold": 80620.95694635836,
+      "cv_mae_sd": 4781.124667574555,
       "test_metrics": {
-        "MAE": 70935.0,
-        "RMSE": 105331.0,
-        "MAPE": 12.18,
-        "R2": 0.6655,
-        "CV_MAE_5Fold": 74413.0
+        "MAE": 74756.3151705494,
+        "RMSE": 92337.92934239388,
+        "MAPE": 11.223793846084357,
+        "R2": 0.6768615781414484,
+        "CV_MAE_5Fold": 80620.95694635836
       }
     }
   },
   "top_feature_importances_rf": [
     {
       "feature": "skor_kelengkapan_fasilitas",
-      "importance": 0.6195
+      "importance": 0.5704329528737833
     },
     {
       "feature": "luas_kamar_m2",
-      "importance": 0.1639
-    },
-    {
-      "feature": "jarak_krusial_km",
-      "importance": 0.036
+      "importance": 0.16561019946808167
     },
     {
       "feature": "indeks_aksesibilitas_lokasi",
-      "importance": 0.0313
+      "importance": 0.04388501879849046
+    },
+    {
+      "feature": "jarak_krusial_km",
+      "importance": 0.035771599822345256
     },
     {
       "feature": "jarak_ke_kampus_kantor_sekolah_terdekat_km",
-      "importance": 0.0262
+      "importance": 0.030562505134642322
     },
     {
       "feature": "jarak_ke_jalan_raya_m",
-      "importance": 0.0245
-    },
-    {
-      "feature": "is_tahunan",
-      "importance": 0.0223
+      "importance": 0.02975016543636811
     },
     {
       "feature": "jarak_ke_pasar_km",
-      "importance": 0.0193
+      "importance": 0.02690592767522058
     },
     {
-      "feature": "keamanan_penjaga",
-      "importance": 0.0095
+      "feature": "is_tahunan",
+      "importance": 0.0187101431160895
     },
     {
-      "feature": "ada_tv",
-      "importance": 0.009
+      "feature": "keamanan_cctv",
+      "importance": 0.01001834974603933
+    },
+    {
+      "feature": "jumlah_lantai",
+      "importance": 0.00931198216485165
     }
-  ]
+  ],
+  "evaluation_protocol": {
+    "split_unit": "property_group",
+    "split_sha256": "85aac09cd2c8c45230d8a1a4c8e50133f9aacdd578a96f9dd679b34fd76100f9",
+    "raw_sha256": "618caa3ce5e75e17d5f50941737b2a9f380f80b2ede650837358be3f7d8b66c2",
+    "source_commit": "80dba22f5eda471d3363773dc1924b97169a0713",
+    "cohort": "historical_iqr_filtered",
+    "selection": "minimum_mean_training_cv_mae",
+    "imputation": "train-fold district median then train-fold global fallback",
+    "n_rows": 523,
+    "n_train": 418,
+    "n_test": 105,
+    "cv_folds": 5,
+    "quick_only": false,
+    "limitations": "Historical 523 selected with survey-wide IQR; sensitivity 544 separate. Same survey period. Group identity proxy.",
+    "versions": {
+      "sklearn": "1.9.1",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2"
+    }
+  }
 }

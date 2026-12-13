@@ -28,7 +28,15 @@ class StaticFileSecurityTest(unittest.TestCase):
         report_figures = cls.root / "reports" / "figures" / "issue-30"
         report_figures.mkdir(parents=True)
         (report_figures / "ringkasan_jarak_meter.json").write_text(
-            json.dumps({"accepted_n": 557, "spearman_correlations": []}),
+            json.dumps({
+                "accepted_n": 557,
+                "spearman_correlations": [],
+                "tier_statistics": {"jarak": [
+                    {"classification": "a", "n": 536, "median": 500_123, "q1": 450_123, "q3": 600_123, "min": 300_123},
+                    {"classification": "b", "n": 20, "median": 700_123, "q1": 650_123, "q3": 750_123},
+                    {"classification": "c", "n": 1, "median": 711_111, "q1": 711_111, "q3": 711_111},
+                ]},
+            }),
             encoding="utf-8",
         )
         (report_figures / "unpublished.png").write_bytes(b"not-public")
@@ -71,9 +79,11 @@ class StaticFileSecurityTest(unittest.TestCase):
             patcher.stop()
         cls.temp_dir.cleanup()
 
-    def request(self, path, method="GET", payload=None):
+    def request(self, path, method="GET", payload=None, api_key=None):
         data = None if payload is None else json.dumps(payload).encode("utf-8")
         headers = {} if data is None else {"Content-Type": "application/json"}
+        if api_key is not None:
+            headers["X-API-Key"] = api_key
         request = Request(
             self.base_url + path,
             data=data,
@@ -115,12 +125,20 @@ class StaticFileSecurityTest(unittest.TestCase):
                 self.assertEqual(headers.get_content_type(), content_type)
 
     def test_distance_report_summary_is_served_as_json(self):
-        status, body, headers = self.request(
-            "/reports/figures/issue-30/ringkasan_jarak_meter.json"
-        )
+        path = "/reports/figures/issue-30/ringkasan_jarak_meter.json"
+        with mock.patch.object(server, "ADMIN_API_KEY", "test-admin"):
+            status, body, headers = self.request(path)
+            admin_status, admin_body, _ = self.request(path, api_key="test-admin")
         self.assertEqual(status, 200)
         self.assertEqual(headers.get_content_type(), "application/json")
-        self.assertEqual(json.loads(body)["accepted_n"], 557)
+        self.assertEqual(headers.get("Cache-Control"), "no-store")
+        report = json.loads(body)
+        self.assertEqual(report["accepted_n"], 557)
+        self.assertEqual(report["tier_statistics"]["jarak"], [
+            {"classification": "a", "n": 536, "median": 500_000, "q1": 450_000, "q3": 600_000},
+        ])
+        self.assertEqual(admin_status, 200)
+        self.assertEqual(len(json.loads(admin_body)["tier_statistics"]["jarak"]), 3)
 
     def test_unlisted_report_assets_are_not_served(self):
         status, _, _ = self.request("/reports/figures/issue-30/unpublished.png")
@@ -197,7 +215,7 @@ class StaticFileSecurityTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body), {"status": "ok"})
 
-        with mock.patch.object(server, "get_price_summary", return_value={"status": "ok"}):
+        with mock.patch.object(server, "_public_price_summary", return_value={"status": "ok"}):
             status, body, _ = self.request("/api/summary")
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body), {"status": "ok"})
@@ -248,7 +266,7 @@ class StaticFileSecurityTest(unittest.TestCase):
                 "load_model_bundle",
                 side_effect=server.ModelUnavailableError("test model unavailable"),
             ),
-            mock.patch.object(server, "get_storytelling_insights", return_value={"status": "ok"}),
+            mock.patch.object(server, "public_storytelling", return_value={"status": "ok"}),
         ):
             status, body, _ = self.request("/api/storytelling")
         self.assertEqual(status, 200)
@@ -323,8 +341,7 @@ class StaticFileSecurityTest(unittest.TestCase):
                     self.assertEqual(json.loads(response.read())["status"], "ok")
 
             with (
-                mock.patch.object(server, "NORMALIZE_SCRIPT_PATH", str(self.root / "missing-normalizer.py")),
-                mock.patch.object(server.subprocess, "run"),
+                mock.patch.object(server.subprocess, "run") as subprocess_run,
                 mock.patch.object(
                     server,
                     "load_model_bundle",
@@ -345,6 +362,10 @@ class StaticFileSecurityTest(unittest.TestCase):
                 with urlopen(request) as response:
                     self.assertEqual(response.status, 200)
                     self.assertEqual(json.loads(response.read())["status"], "ok")
+                self.assertEqual(subprocess_run.call_args_list, [
+                    mock.call([server.sys.executable, server.ETL_SCRIPT_PATH, "--full"], check=True, cwd=server.BASE_DIR),
+                    mock.call([server.sys.executable, server.TRAIN_SCRIPT_PATH], check=True, cwd=server.BASE_DIR),
+                ])
 
     def test_unknown_post_route_remains_not_found(self):
         status, body, _ = self.request("/api/not-a-route", method="POST", payload={})

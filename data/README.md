@@ -19,10 +19,13 @@ Folder ini menyimpan sumber data mentah (`raw/`), data hasil pembersihan & norma
 ## Cara Menjalankan Pipeline Data Survei (Reproducible)
 
 ```powershell
-python etl/normalize_survey.py
-python etl/run_survey_star_schema.py
+python etl/run_survey_star_schema.py --full
 python -m unittest discover -s tests -v
 ```
+
+Untuk mengimpor CSV survei lokal dengan skema yang sama, letakkan file di `data/raw/` lalu jalankan `python etl/run_survey_star_schema.py --source "data/raw/survei.csv"`. ETL membaca CSV sumber, membentuk staging dan log kualitas, lalu memvalidasi integritas SQLite, kunci asing, serta jumlah fact sebelum menerbitkan warehouse.
+
+`POST /api/run-etl` memakai sumber survei baku dan melatih ulang model yang dipakai aplikasi. `POST /api/kos` menambah baris ke SQLite untuk pengujian admin. Baris tambahan perlu disimpan pada sumber survei yang dikelola sebelum refresh karena pembangunan ulang mengganti isi warehouse. Kedua operasi membutuhkan header `X-API-Key` yang cocok dengan `TOBAKOST_ADMIN_API_KEY`. Tab Warehouse menyediakan ekspor CSV dari baris dashboard yang sudah difilter melalui akses baca publik.
 
 ## Dokumentasi Terkait
 - [docs/data-dictionary.md](../docs/data-dictionary.md) — Kamus data lengkap seluruh kolom staging, satuan, dan aturan normalisasi.

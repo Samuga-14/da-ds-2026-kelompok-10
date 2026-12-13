@@ -1,7 +1,13 @@
 {
   "formula": "Y = B0 + B1*X1 + B2*X2 + ... + Bk*Xk + e",
   "target": "harga_bulanan_norm",
-  "dataset_path": "data\\staging\\survey_clean_v1.csv",
+  "dataset_path": "data/staging/survey_clean_v1.csv",
+  "evaluation_protocol": {
+    "split_unit": "row",
+    "test_size": 0.2,
+    "random_state": 42,
+    "imputation": "preprocessed_staging"
+  },
   "model_ready_rows": 523,
   "train_rows": 418,
   "test_rows": 105,

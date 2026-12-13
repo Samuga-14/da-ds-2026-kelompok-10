@@ -18,4 +18,10 @@ ETL_SCRIPT_PATH = os.path.join(BASE_DIR, "etl", "run_survey_star_schema.py")
 TRAIN_SCRIPT_PATH = os.path.join(BASE_DIR, "models", "train_models.py")
 HOST = os.getenv("TOBAKOST_HOST", "127.0.0.1")
 PORT = int(os.getenv("PORT", os.getenv("TOBAKOST_PORT", "8000")))
+PUBLIC_LISTINGS_PATH = os.getenv("TOBAKOST_PUBLIC_LISTINGS_PATH", "").strip()
 ADMIN_API_KEY = os.getenv("TOBAKOST_ADMIN_API_KEY", "")
+ALLOW_PUBLIC_ROW_DATA = os.getenv("TOBAKOST_ALLOW_PUBLIC_ROW_DATA", "").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+}
