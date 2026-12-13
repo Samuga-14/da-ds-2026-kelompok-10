@@ -25,6 +25,9 @@ function createDashboard() {
     predJarakJalan: '100'
   };
   const document = {
+    createElement() {
+      return { textContent: '', append(...children) { this.children = children; } };
+    },
     getElementById(id) {
       if (!elements.has(id)) {
         const classes = new Set(['hidden']);
@@ -42,7 +45,7 @@ function createDashboard() {
               return classes.has(name);
             }
           },
-          replaceChildren() {}
+          replaceChildren(...children) { this.children = children; }
         });
       }
       return elements.get(id);
@@ -112,4 +115,29 @@ test('prediction API errors remain visible after loading ends', async () => {
   assert.equal(elements.get('predictionLoading').classList.contains('hidden'), true);
   assert.equal(elements.get('predictionError').classList.contains('hidden'), false);
   assert.match(elements.get('predictionError').textContent, /server offline/);
+});
+
+test('MLR display label preserves the prediction API identifier', async () => {
+  const { context, elements } = createDashboard();
+  const algorithm = 'Linear Regression (Baseline)';
+  const label = 'Multiple Linear Regression (MLR)';
+  assert.ok(html.includes(`<option value="${algorithm}">${label}</option>`));
+  context.document.getElementById('predAlgo').value = algorithm;
+  context.TobaKostApi = {
+    async predict(payload) {
+      assert.equal(payload.algorithm, algorithm);
+      return {
+        ok: true,
+        json: async () => ({
+          ...predictionResponse(700000),
+          selected_algorithm: algorithm,
+          all_predictions: { [algorithm]: 700000 }
+        })
+      };
+    }
+  };
+
+  await context.runPredictionCalculator();
+  assert.equal(elements.get('outSelectedAlgoLabel').textContent, `Hasil Prediksi Algoritma Pilihan (${label})`);
+  assert.equal(elements.get('outAllAlgoList').children[0].children[0].textContent, label);
 });
