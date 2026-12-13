@@ -1,0 +1,6443 @@
+{
+  "schema": "tobakost-public-listings-v1",
+  "listings": [
+    {
+      "id": "LST-20AB12713D91B11E",
+      "title": "Kos Lubis",
+      "kecamatan": "Balige",
+      "monthly_rp": 583333,
+      "area_m2": 6.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-96AF523FE01DB268",
+      "title": "Kos Citra",
+      "kecamatan": "Balige",
+      "monthly_rp": 666667,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B1ABEC22DA008481",
+      "title": "Kost LH 13",
+      "kecamatan": "Balige",
+      "monthly_rp": 166667,
+      "area_m2": 18.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E5D98D69BFD6172D",
+      "title": "Kost LH 13",
+      "kecamatan": "Balige",
+      "monthly_rp": 900000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5F64CC50BC5B0168",
+      "title": "Ben Ethan Kos",
+      "kecamatan": "Balige",
+      "monthly_rp": 750000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-09FF0E22917800D0",
+      "title": "Kost Putri Hijau",
+      "kecamatan": "Balige",
+      "monthly_rp": 600000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7B94F15449F69E74",
+      "title": "Toshima Kost",
+      "kecamatan": "Balige",
+      "monthly_rp": 650000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2CF225360B27095E",
+      "title": "Kos Tanpa Nama",
+      "kecamatan": "Balige",
+      "monthly_rp": 333333,
+      "area_m2": 20.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A18771B2A721A1F8",
+      "title": "Kost Pranjos",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B9F99FE03A9DD2B1",
+      "title": "Elnathan",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 24.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A9A7632ABD6EA613",
+      "title": "Kos Nababan",
+      "kecamatan": "Balige",
+      "monthly_rp": 666667,
+      "area_m2": 30.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5F5C19C2CA72A9E4",
+      "title": "Ruth Manalu",
+      "kecamatan": "Balige",
+      "monthly_rp": 541667,
+      "area_m2": 12.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-719FFAA7B9EE13A6",
+      "title": "Kost Panggabean",
+      "kecamatan": "Balige",
+      "monthly_rp": 440000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4BCF66EBF7904565",
+      "title": "Martha Naibaho",
+      "kecamatan": "Balige",
+      "monthly_rp": 250000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F4A5A0538D0EFD83",
+      "title": "Kos Batu Ginting",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 600000,
+      "area_m2": 25.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-990CEC6D8C789F1E",
+      "title": "Kos GKPI Tanding",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 666667,
+      "area_m2": 35.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B1C36A19B7160F50",
+      "title": "Kos Anugerah",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 500000,
+      "area_m2": 16.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-FF54D9936BC27DCF",
+      "title": "Kos Pane",
+      "kecamatan": "Borbor",
+      "monthly_rp": 500000,
+      "area_m2": 6.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-78FED4B2DD34E6BC",
+      "title": "Martha Naibaho",
+      "kecamatan": "Balige",
+      "monthly_rp": 225000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-780465203EB761D0",
+      "title": "Kos Anugerah",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 500000,
+      "area_m2": 12.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-BAEBB59ABFAA1578",
+      "title": "Kos Anugerah",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 500000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-233F36FB3017E8D5",
+      "title": "Ranap Kost",
+      "kecamatan": "Balige",
+      "monthly_rp": 500000,
+      "area_m2": 12.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E69C7CF95A830172",
+      "title": "Kost Naomi",
+      "kecamatan": "Balige",
+      "monthly_rp": 475000,
+      "area_m2": 6.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-CA81E1D3CAD86C11",
+      "title": "Kos Marimar",
+      "kecamatan": "Balige",
+      "monthly_rp": 1000000,
+      "area_m2": 5.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-9C5954679B14C77F",
+      "title": "Mega Kost",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-286D5C53DBFAAEF7",
+      "title": "Mega Kost",
+      "kecamatan": "Balige",
+      "monthly_rp": 900000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C1932E20654B0C0B",
+      "title": "Rumah",
+      "kecamatan": "Sigumpar",
+      "monthly_rp": 500000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-6C7D7C08CBA35ED3",
+      "title": "Generasi",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 15.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-6F1E0FCFF6450474",
+      "title": "Pondok Kana",
+      "kecamatan": "Balige",
+      "monthly_rp": 1250000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D9280835AE771579",
+      "title": "Kontrakan Boru Torus",
+      "kecamatan": "Balige",
+      "monthly_rp": 416667,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2CEEA6F28913F890",
+      "title": "Jln Sibuean Lorong Ll",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 666667,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-AE450C27AA7F2140",
+      "title": "Kontrakan",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 666667,
+      "area_m2": 18.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-6B9C37572E6225C0",
+      "title": "Kost Horatio",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 500000,
+      "area_m2": 7.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-DCC2EF094E118457",
+      "title": "Sibuea",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 416667,
+      "area_m2": 12.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-6206FE993EB18F3D",
+      "title": "Kost Horatio",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 200000,
+      "area_m2": 4.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C27B469F8B6CC3B8",
+      "title": "Kos Lian Pangaribuan",
+      "kecamatan": "Porsea",
+      "monthly_rp": 600000,
+      "area_m2": 6.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5C74ACF4553618F0",
+      "title": "Kos Lian Pangaribuan",
+      "kecamatan": "Porsea",
+      "monthly_rp": 600000,
+      "area_m2": 6.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2790929F7DCEA005",
+      "title": "Kos Simatupang",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 700000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F6D60B9B76C284E6",
+      "title": "Rumah Milik Masyarakat Setempat",
+      "kecamatan": "Silaen",
+      "monthly_rp": 400000,
+      "area_m2": 4.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-28983E3672FFF091",
+      "title": "Baho Kos",
+      "kecamatan": "Balige",
+      "monthly_rp": 600000,
+      "area_m2": 14.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5AB34202A0C9EA36",
+      "title": "Luket Kos",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 650000,
+      "area_m2": 16.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-271A76178EFF531F",
+      "title": "Setia Nauli Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 15.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5035B31FBAC38CCF",
+      "title": "Kost Pak Tarigan",
+      "kecamatan": "Balige",
+      "monthly_rp": 600000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0052984D52273EB1",
+      "title": "Kost Setia",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F7444CCD8474042D",
+      "title": "Bornok Kos",
+      "kecamatan": "Balige",
+      "monthly_rp": 650000,
+      "area_m2": 17.5,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-770524947061AA4E",
+      "title": "Kost Gang Setia",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 7.5,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0A6EBA9CA0193779",
+      "title": "Permata",
+      "kecamatan": "Porsea",
+      "monthly_rp": 700000,
+      "area_m2": 7.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-DA867F12E5AEBB4D",
+      "title": "Kos Bagas",
+      "kecamatan": "Balige",
+      "monthly_rp": 750000,
+      "area_m2": 25.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7E0F20F5599E64CF",
+      "title": "Kos Bagas",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 12.25,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-40143D7B387A1F89",
+      "title": "Kos Tanpa Nama",
+      "kecamatan": "Silaen",
+      "monthly_rp": 600000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-BCDC756B3F9489F4",
+      "title": "Kost Pranjos",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-664204B6D6886012",
+      "title": "Kos Siagian",
+      "kecamatan": "Balige",
+      "monthly_rp": 490000,
+      "area_m2": 6.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-54E3282C851913A3",
+      "title": "Elnathan",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D5947221A8AD4B87",
+      "title": "Kost Op. Miduk",
+      "kecamatan": "Balige",
+      "monthly_rp": 600000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-DD573325CB801885",
+      "title": "Bulan Siahaan",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 12.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-43C8CCCFF0EC3B5B",
+      "title": "Kos Claudia",
+      "kecamatan": "Balige",
+      "monthly_rp": 600000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0B5C7B0694991AA6",
+      "title": "Bulan Siahaan",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 12.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0115EABED05FBFE6",
+      "title": "Marcel Kos",
+      "kecamatan": "Balige",
+      "monthly_rp": 500000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0922871B1A583751",
+      "title": "Kos Claudia",
+      "kecamatan": "Balige",
+      "monthly_rp": 600000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2FDD4067187F2691",
+      "title": "Naseventy Kost",
+      "kecamatan": "Balige",
+      "monthly_rp": 416667,
+      "area_m2": 16.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D1CF8F8C037F559B",
+      "title": "Etha Kos",
+      "kecamatan": "Balige",
+      "monthly_rp": 1200000,
+      "area_m2": 6.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E719678335C715E8",
+      "title": "Kos Antony",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 500000,
+      "area_m2": 12.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-03F5B23E6E020FB0",
+      "title": "Abu Abu Kost",
+      "kecamatan": "Balige",
+      "monthly_rp": 1000000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C4023C8E1F3B4255",
+      "title": "Mega Kost",
+      "kecamatan": "Balige",
+      "monthly_rp": 450000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-509352972AAE0E33",
+      "title": "Astri Kost",
+      "kecamatan": "Siantar Narumonda",
+      "monthly_rp": 600000,
+      "area_m2": 8.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-116C127DF964FBC8",
+      "title": "Bulan Siahaan",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 16.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-6EAAEE781A863798",
+      "title": "Ratu Crista",
+      "kecamatan": "Balige",
+      "monthly_rp": 750000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D8A74C9F83C6DC68",
+      "title": "Jo-El Kost & Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 800000,
+      "area_m2": 30.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-BFB6D72754E9DD8F",
+      "title": "Kost Saragi",
+      "kecamatan": "Balige",
+      "monthly_rp": 583333,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F8193A8378D4A583",
+      "title": "Kos Pangombusan Indah",
+      "kecamatan": "Parmaksian",
+      "monthly_rp": 750000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-DD2D86BD4892A21A",
+      "title": "Kos Sinaga Lumban Julu",
+      "kecamatan": "Lumban Julu",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-BA75DD0AAFB38CC1",
+      "title": "Pondok Dalihan Natolu",
+      "kecamatan": "Silaen",
+      "monthly_rp": 583333,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-3FE3100946EAB83A",
+      "title": "Oasis Kost",
+      "kecamatan": "Balige",
+      "monthly_rp": 900000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C1A448953D00BB91",
+      "title": "Pondok Borbor Asri",
+      "kecamatan": "Borbor",
+      "monthly_rp": 650000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-8076D1BF72A58C9E",
+      "title": "Kos Inang Sitorus",
+      "kecamatan": "Bonatua Lunasi",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7145D52C2939258E",
+      "title": "Kost Putri Sirait",
+      "kecamatan": "Porsea",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-AF0494C18ECE1450",
+      "title": "Razes Kost & Homestay",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 1500000,
+      "area_m2": 16.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-BD20D1E312B00448",
+      "title": "Wisma Karyawan Toba",
+      "kecamatan": "Parmaksian",
+      "monthly_rp": 666667,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-46822DAFFE0C5809",
+      "title": "Pondok Dalihan Natolu",
+      "kecamatan": "Silaen",
+      "monthly_rp": 550000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0050C674FBB279A7",
+      "title": "Kos Inang Simatupang",
+      "kecamatan": "Sigumpar",
+      "monthly_rp": 550000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-40B0503C511B5F7F",
+      "title": "Kost Putra Tampubolon",
+      "kecamatan": "Tampahan",
+      "monthly_rp": 650000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E38AFC2C8922768A",
+      "title": "Kos Putri Simanjuntak",
+      "kecamatan": "Tampahan",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-548C3FB2C259FD55",
+      "title": "Griya Tampahan View",
+      "kecamatan": "Tampahan",
+      "monthly_rp": 666667,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F8A1EF6BECEB7F2F",
+      "title": "Kos Putri Butarbutar",
+      "kecamatan": "Parmaksian",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-9A918EA24871D853",
+      "title": "Kost Horatio",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 850000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4BCA5B1F645C3014",
+      "title": "Kos Inang Hasibuan",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 583333,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F46BA2AEB359CB77",
+      "title": "Kos Namboru Manurung",
+      "kecamatan": "Porsea",
+      "monthly_rp": 550000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-46D05DAEA361DC22",
+      "title": "Kos Namboru Silalahi",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 650000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-821B0B0CE699AB6C",
+      "title": "Kos Inang Tambunan",
+      "kecamatan": "Siantar Narumonda",
+      "monthly_rp": 550000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2743203DA481FA74",
+      "title": "Oasis Kost",
+      "kecamatan": "Balige",
+      "monthly_rp": 850000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-6F0F5A50F648A076",
+      "title": "Kost Putri Lubis",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 650000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B8D76BA623A29606",
+      "title": "Kos Bapak Pane",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 500000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E6A6E41324581EDB",
+      "title": "Kost Putri Pasaribu",
+      "kecamatan": "Borbor",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-3D92D5949CB69E40",
+      "title": "Kos Mami Frans",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 700000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-9812D73197BE4A7F",
+      "title": "Kos Opung Hutapea",
+      "kecamatan": "Silaen",
+      "monthly_rp": 375000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5B6C8977D80A49B0",
+      "title": "Kost Marpaung",
+      "kecamatan": "Parmaksian",
+      "monthly_rp": 550000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-8325C18C4C7C982C",
+      "title": "Wisma Tao Toba",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 1350000,
+      "area_m2": 16.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-EAC06B8163DCEAD4",
+      "title": "Kost Putri Sirait",
+      "kecamatan": "Porsea",
+      "monthly_rp": 550000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-19A0FD63DD002D78",
+      "title": "Oasis Kost",
+      "kecamatan": "Balige",
+      "monthly_rp": 800000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-CF89C3BD6094EDA1",
+      "title": "Kos Bapak Siahaan",
+      "kecamatan": "Siantar Narumonda",
+      "monthly_rp": 650000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C22A760B3F9ACA8A",
+      "title": "Kos Inang Tambunan",
+      "kecamatan": "Siantar Narumonda",
+      "monthly_rp": 450000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-38F1B53774A0E985",
+      "title": "Kos Simanjuntak Porsea",
+      "kecamatan": "Porsea",
+      "monthly_rp": 583333,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0531EAE353EA1E74",
+      "title": "Kos Inang Marpaung",
+      "kecamatan": "Pintu Pohan Meranti",
+      "monthly_rp": 650000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-BDA1D0018F6DF04E",
+      "title": "Razes Kost & Homestay",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 1400000,
+      "area_m2": 16.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A352BFE0A0392D59",
+      "title": "Pondok Asri Porsea",
+      "kecamatan": "Porsea",
+      "monthly_rp": 800000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-AB2AD245F8CE40F8",
+      "title": "Kost Putri Hijau",
+      "kecamatan": "Balige",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C84F900F12BA556F",
+      "title": "Kos Bona Pasogit",
+      "kecamatan": "Lumban Julu",
+      "monthly_rp": 550000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-DE59F6A113609F4A",
+      "title": "Toshima Kost",
+      "kecamatan": "Balige",
+      "monthly_rp": 791667,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-702A45B7201B020F",
+      "title": "Kos Lumban Binanga",
+      "kecamatan": "Uluan",
+      "monthly_rp": 500000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-07EFB2E72C5A5026",
+      "title": "Toshima Kost",
+      "kecamatan": "Balige",
+      "monthly_rp": 800000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-70CB8ED65B12F971",
+      "title": "Kos Namboru Sibarani",
+      "kecamatan": "Silaen",
+      "monthly_rp": 650000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5C5A9C9DB14B6CB4",
+      "title": "Kos Inang Nainggolan",
+      "kecamatan": "Lumban Julu",
+      "monthly_rp": 450000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C9634F3FC1DD1CB3",
+      "title": "Pondok Uluan Asri",
+      "kecamatan": "Uluan",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-21E72A1D6EA16948",
+      "title": "Kos Bapak Tambunan",
+      "kecamatan": "Parmaksian",
+      "monthly_rp": 500000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-AFF427B9605F97E2",
+      "title": "Danau Biru Kost",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 800000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2B2CB97174B01E62",
+      "title": "Kost Putra Situmorang",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 550000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-AE9B2C4DC0F3358F",
+      "title": "Kost Horatio",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 850000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2E58CD3B77E53D49",
+      "title": "Kos Pasar Borbor",
+      "kecamatan": "Borbor",
+      "monthly_rp": 541667,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7D3C9DC47705E546",
+      "title": "Pondok Nassau",
+      "kecamatan": "Nassau",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A289323DCB23E0DD",
+      "title": "Kos Opung Hutapea",
+      "kecamatan": "Silaen",
+      "monthly_rp": 550000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-74A09E832DC0BAFF",
+      "title": "Wisma Gultom",
+      "kecamatan": "Lumban Julu",
+      "monthly_rp": 850000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-667515FC275D2BB9",
+      "title": "Kos Silaen Indah",
+      "kecamatan": "Silaen",
+      "monthly_rp": 550000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-028BBC17385A4E33",
+      "title": "Kos Bapak Pangaribuan",
+      "kecamatan": "Sigumpar",
+      "monthly_rp": 450000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7DD5318BFE308D29",
+      "title": "Pondok Bonatua",
+      "kecamatan": "Bonatua Lunasi",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-8A9A29D3AE2EF335",
+      "title": "Kos Putri Manurung",
+      "kecamatan": "Uluan",
+      "monthly_rp": 550000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-8E084E58165FDD62",
+      "title": "Wisma Habinsaran",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 750000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B7048B91EFE1052F",
+      "title": "Pondok Asri Porsea",
+      "kecamatan": "Porsea",
+      "monthly_rp": 750000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-1AE9B3FC4E910143",
+      "title": "Kost Putri Hijau",
+      "kecamatan": "Balige",
+      "monthly_rp": 650000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C4CDA17BFFD13B36",
+      "title": "Kos Lumban Rau",
+      "kecamatan": "Nassau",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-10C1B1843BA778CE",
+      "title": "Kos Sirait Ajibata",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-54326117B9E595D0",
+      "title": "Kost Putri Siagian",
+      "kecamatan": "Nassau",
+      "monthly_rp": 450000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F6B2EF15E74C0D26",
+      "title": "Mora Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-FB2DE79B1470BE73",
+      "title": "Kos Namboru Nababan",
+      "kecamatan": "Nassau",
+      "monthly_rp": 550000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0DB4A8B0D7E9417B",
+      "title": "Kost Putri Panjaitan",
+      "kecamatan": "Silaen",
+      "monthly_rp": 650000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4E751887DD7BFA0E",
+      "title": "Wisma Siguragura",
+      "kecamatan": "Pintu Pohan Meranti",
+      "monthly_rp": 750000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-EF51D989B0AF9513",
+      "title": "Kos Bapak Siahaan",
+      "kecamatan": "Siantar Narumonda",
+      "monthly_rp": 550000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-DC45B936A0C0636F",
+      "title": "Kost Putri Marpaung",
+      "kecamatan": "Siantar Narumonda",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F1718C947FAC1B90",
+      "title": "Kos Bapak Sinurat",
+      "kecamatan": "Bonatua Lunasi",
+      "monthly_rp": 500000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-967C3C7744206D15",
+      "title": "Kos Mami Frans",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 650000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F6F32914F6BFCC71",
+      "title": "Kos Namboru Pardede",
+      "kecamatan": "Borbor",
+      "monthly_rp": 500000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-522D05F4D713882C",
+      "title": "Kos Siahaan Sigumpar",
+      "kecamatan": "Sigumpar",
+      "monthly_rp": 500000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-575BB8D2EBF21D6C",
+      "title": "Mora Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 650000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-29F5689359F39815",
+      "title": "Wisma Napitupulu",
+      "kecamatan": "Porsea",
+      "monthly_rp": 850000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-01D5CA5959BDE226",
+      "title": "Kos Simanjuntak Porsea",
+      "kecamatan": "Porsea",
+      "monthly_rp": 550000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B085E98B7BB0ABC7",
+      "title": "Griya Parsoburan Indah",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 500000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A01A264A2EC517E8",
+      "title": "Kos Inang Nainggolan",
+      "kecamatan": "Lumban Julu",
+      "monthly_rp": 550000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-3CBA05E525B3F522",
+      "title": "Kos Narumonda Asri",
+      "kecamatan": "Siantar Narumonda",
+      "monthly_rp": 650000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-127A88636CE4F5F1",
+      "title": "Danau Biru Kost",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 750000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A4E90E426CAD91FB",
+      "title": "Kos Bapak Pane",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 550000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A85B529A076C707B",
+      "title": "Kos Opung Simanjuntak",
+      "kecamatan": "Borbor",
+      "monthly_rp": 550000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-AE02395D930DA686",
+      "title": "Kos Bapak Simbolon",
+      "kecamatan": "Nassau",
+      "monthly_rp": 550000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-DDA4F944B383261B",
+      "title": "Permata Kos",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 800000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-070B3597E1918D5F",
+      "title": "Kost Sitorus",
+      "kecamatan": "Sigumpar",
+      "monthly_rp": 650000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-BD3650D7F59B0F24",
+      "title": "Kos Inang Pardede",
+      "kecamatan": "Tampahan",
+      "monthly_rp": 500000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-99ACA9B90A978C53",
+      "title": "Razes Kost & Homestay",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 1400000,
+      "area_m2": 16.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-1EA8E2C5E727A4E1",
+      "title": "Kost Saragi",
+      "kecamatan": "Balige",
+      "monthly_rp": 650000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-8A81BC07216B28B4",
+      "title": "Kos Bapak Sitorus",
+      "kecamatan": "Uluan",
+      "monthly_rp": 550000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2C386A514AE04824",
+      "title": "Kos Lumban Lobu",
+      "kecamatan": "Bonatua Lunasi",
+      "monthly_rp": 550000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-18A7B300617B8A3B",
+      "title": "Kos Narumonda",
+      "kecamatan": "Siantar Narumonda",
+      "monthly_rp": 550000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-12962F794D35050B",
+      "title": "Kost Limbong",
+      "kecamatan": "Balige",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-8A3C260E95A490F6",
+      "title": "Kos Putri Sihombing",
+      "kecamatan": "Pintu Pohan Meranti",
+      "monthly_rp": 550000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-FF2CCFBE518A6DE8",
+      "title": "Wisma Tao Toba",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 1166667,
+      "area_m2": 16.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-8C522CF2294F3C80",
+      "title": "Jo-El Kost & Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 1350000,
+      "area_m2": 20.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-33C3FBB2C8C249BE",
+      "title": "Jo-El Kost & Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 958333,
+      "area_m2": 17.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5A4F1272CA8D318E",
+      "title": "Baho Kos",
+      "kecamatan": "Balige",
+      "monthly_rp": 312500,
+      "area_m2": 10.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A3DFAF6784B3A657",
+      "title": "Kost Jopi",
+      "kecamatan": "Balige",
+      "monthly_rp": 800000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7B500E876103AE41",
+      "title": "Kost Evelyn",
+      "kecamatan": "Balige",
+      "monthly_rp": 812500,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2EC07CE63D1BA798",
+      "title": "Rumah Kost Allegra House",
+      "kecamatan": "Balige",
+      "monthly_rp": 833333,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4D307C0F7F92A108",
+      "title": "Kost Evelyn",
+      "kecamatan": "Balige",
+      "monthly_rp": 850000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-412DA30BDAB4A4CF",
+      "title": "Mora Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 875000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-39F426A551579D68",
+      "title": "Mora Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 479167,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-CAFD5C2E2343C133",
+      "title": "Razes Kost & Homestay",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 1041667,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-BCBD641110C26CF5",
+      "title": "Kost Markus Sianipar",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 525000,
+      "area_m2": 10.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-093E6236A3B4A16E",
+      "title": "Cantika Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 925000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B6F5EBD4E8C3DA3E",
+      "title": "Lia Kost / Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 1025000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-BEF2EB0ADE0EBF88",
+      "title": "Mora Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 725000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E8D7D57198D90CB8",
+      "title": "Permata Kos",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 708333,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4BD4F54BD6EF56C3",
+      "title": "Kost Pak Tarigan",
+      "kecamatan": "Balige",
+      "monthly_rp": 875000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-98A848ED6C862ED6",
+      "title": "Razes Kost & Homestay",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 1395833,
+      "area_m2": 19.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D61F12599148A66E",
+      "title": "Kost Sigalingging",
+      "kecamatan": "Balige",
+      "monthly_rp": 650000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A991C0750F691768",
+      "title": "Kost Horatio",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 950000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-3511114AB75A0BF2",
+      "title": "Kost Pranjos",
+      "kecamatan": "Balige",
+      "monthly_rp": 350000,
+      "area_m2": 8.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-20EF83E02E9066BF",
+      "title": "Kost Evelyn",
+      "kecamatan": "Balige",
+      "monthly_rp": 833333,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C63F946E587D1043",
+      "title": "Permata Kos",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 1025000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-AE5A284F3D4E2EE4",
+      "title": "Jo-El Kost & Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 1208333,
+      "area_m2": 16.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-91B830904AF8DE16",
+      "title": "Kost Jopi",
+      "kecamatan": "Balige",
+      "monthly_rp": 725000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5BE2501FC46918C2",
+      "title": "Rumah Kost Allegra House",
+      "kecamatan": "Balige",
+      "monthly_rp": 1125000,
+      "area_m2": 16.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C3B48E1AE4E96C9E",
+      "title": "Jo-El Kost & Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 1450000,
+      "area_m2": 20.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C774D15973D92C82",
+      "title": "Permata Kos",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 770833,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-41460B97275D03E4",
+      "title": "Kost Horatio",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 791667,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-988FE86941AF44B2",
+      "title": "Cantika Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 1050000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A7A6F674E13BF8F0",
+      "title": "Kos Mami Frans",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 725000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E91307DD17EA63FB",
+      "title": "Mora Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 604167,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A90C7F56A4645C97",
+      "title": "Jo-El Kost & Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 1150000,
+      "area_m2": 20.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C2545B891C6A1F2A",
+      "title": "Kost Pak Tarigan",
+      "kecamatan": "Balige",
+      "monthly_rp": 900000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-DDAABF5563692350",
+      "title": "Baho Kos",
+      "kecamatan": "Balige",
+      "monthly_rp": 450000,
+      "area_m2": 7.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-403703CAC69ED21F",
+      "title": "Kost Markus Sianipar",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 625000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-3354F49F0ED32ABF",
+      "title": "Kost Pranjos",
+      "kecamatan": "Balige",
+      "monthly_rp": 500000,
+      "area_m2": 8.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-9DA88318D69F837E",
+      "title": "Kost Dan Guest House Barus",
+      "kecamatan": "Balige",
+      "monthly_rp": 675000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-AF94611EB8937568",
+      "title": "Kost LH 13",
+      "kecamatan": "Balige",
+      "monthly_rp": 850000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5E95D03006D5571A",
+      "title": "Razes Kost & Homestay",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 1450000,
+      "area_m2": 19.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-DFCE3456FB44CDCF",
+      "title": "Kost Pak Tarigan",
+      "kecamatan": "Balige",
+      "monthly_rp": 850000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D6E25F91C2FC26CB",
+      "title": "Lia Kost / Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 925000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-1DD92D73D8D5D1CC",
+      "title": "Baho Kos",
+      "kecamatan": "Balige",
+      "monthly_rp": 475000,
+      "area_m2": 10.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F39551C4BC605599",
+      "title": "Kost Pranjos",
+      "kecamatan": "Balige",
+      "monthly_rp": 550000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-EDB7724351103660",
+      "title": "Kost Sigalingging",
+      "kecamatan": "Balige",
+      "monthly_rp": 650000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-6D111663C774F074",
+      "title": "Kost Evelyn",
+      "kecamatan": "Balige",
+      "monthly_rp": 850000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-88FC061127B6490B",
+      "title": "Kost Pak Tarigan",
+      "kecamatan": "Balige",
+      "monthly_rp": 975000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-084DF6F8EF62E3F1",
+      "title": "Jo-El Kost & Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 1150000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-757811E7ACA76484",
+      "title": "Kost Dan Guest House Barus",
+      "kecamatan": "Balige",
+      "monthly_rp": 875000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5EBEB0B19183DD88",
+      "title": "Kost Markus Sianipar",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 450000,
+      "area_m2": 10.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D83798DF99D81C56",
+      "title": "Lia Kost / Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 1075000,
+      "area_m2": 14.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-CDFB51843EFC6BBD",
+      "title": "Kost Dan Guest House Barus",
+      "kecamatan": "Balige",
+      "monthly_rp": 825000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5FE6D8C51D6D8A8C",
+      "title": "Kost LH 13",
+      "kecamatan": "Balige",
+      "monthly_rp": 875000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-064304BAAB4225C9",
+      "title": "Kost Evelyn",
+      "kecamatan": "Balige",
+      "monthly_rp": 900000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-DD2D9D6FBCE67564",
+      "title": "Kos Mami Frans",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 800000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-01237D69D1F5B4AC",
+      "title": "Mora Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 775000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-782509A4A632C99E",
+      "title": "Rumah Kost Allegra House",
+      "kecamatan": "Balige",
+      "monthly_rp": 1000000,
+      "area_m2": 12.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-3F42AC19ACDD3A63",
+      "title": "Cantika Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 1250000,
+      "area_m2": 12.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-459ABE3617BBC418",
+      "title": "Kost Tio Artha Uli",
+      "kecamatan": "Balige",
+      "monthly_rp": 825000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-CC5B536316AEF9FA",
+      "title": "Kost Sigalingging",
+      "kecamatan": "Balige",
+      "monthly_rp": 770833,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-9ED9DF711A12E985",
+      "title": "Kost Evelyn",
+      "kecamatan": "Balige",
+      "monthly_rp": 708333,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5E495F1F9DAE6791",
+      "title": "Mora Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 850000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F9E9598B840827AA",
+      "title": "Kost Sigalingging",
+      "kecamatan": "Balige",
+      "monthly_rp": 625000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4B933BEF443BF846",
+      "title": "Kost LH 13",
+      "kecamatan": "Balige",
+      "monthly_rp": 675000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-3ECB46110C1A5C81",
+      "title": "Kost Astri",
+      "kecamatan": "Balige",
+      "monthly_rp": 850000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-39EEF4BF265179F6",
+      "title": "Kost Astri",
+      "kecamatan": "Balige",
+      "monthly_rp": 875000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-6287787BBB9DF5D5",
+      "title": "Kost Dan Guest House Barus",
+      "kecamatan": "Balige",
+      "monthly_rp": 925000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-BB4EBEC3B54E12FF",
+      "title": "Kost Evelyn",
+      "kecamatan": "Balige",
+      "monthly_rp": 800000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-84DF44E459BE36C0",
+      "title": "Kost Horatio",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 725000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-FB9C09DC2E764CC6",
+      "title": "Baho Kos",
+      "kecamatan": "Balige",
+      "monthly_rp": 650000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-58D26853F25443FD",
+      "title": "Kost Pranjos",
+      "kecamatan": "Balige",
+      "monthly_rp": 575000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-04D2B5D9C5E9D419",
+      "title": "Kost Pranjos",
+      "kecamatan": "Balige",
+      "monthly_rp": 575000,
+      "area_m2": 8.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-34C0DA4FD6152193",
+      "title": "Permata Kos",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 850000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4F595436772DAB2E",
+      "title": "Rumah Kost Allegra House",
+      "kecamatan": "Balige",
+      "monthly_rp": 1200000,
+      "area_m2": 12.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-73EA1B68F8861B4E",
+      "title": "Kos Mami Frans",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 750000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D000B6EABABAAF6E",
+      "title": "Lia Kost / Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 800000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-645F4BFC413E3211",
+      "title": "Lia Kost / Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 975000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-10C9C8F695C434DE",
+      "title": "Kost Horatio",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 791667,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-139A43A87797740E",
+      "title": "Cantika Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 750000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-638B2F195585D964",
+      "title": "Razes Kost & Homestay",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 1550000,
+      "area_m2": 19.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-9A2B41BC7EF0CE12",
+      "title": "Kost Pranjos",
+      "kecamatan": "Balige",
+      "monthly_rp": 500000,
+      "area_m2": 10.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2F6DEF68198C67A1",
+      "title": "Kost LH 13",
+      "kecamatan": "Balige",
+      "monthly_rp": 650000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-423973BD300207D8",
+      "title": "Kost Horatio",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 750000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-242DDC352FECB8DA",
+      "title": "Cantika Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 975000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-20D1F2C69131FFD6",
+      "title": "Kost Astri",
+      "kecamatan": "Balige",
+      "monthly_rp": 800000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-81DC0C81C55C2D0A",
+      "title": "Baho Kos",
+      "kecamatan": "Balige",
+      "monthly_rp": 500000,
+      "area_m2": 8.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-372F4FA2CEB50D3F",
+      "title": "Kos Mami Frans",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 775000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A76CE8AE0CDB42C2",
+      "title": "Kost Evelyn",
+      "kecamatan": "Balige",
+      "monthly_rp": 1200000,
+      "area_m2": 13.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0729D27AD6940CA3",
+      "title": "Kost Evelyn",
+      "kecamatan": "Balige",
+      "monthly_rp": 1125000,
+      "area_m2": 13.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-14D3A853853F3EA5",
+      "title": "Kost LH 13",
+      "kecamatan": "Balige",
+      "monthly_rp": 875000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-41B8583483D34680",
+      "title": "Razes Kost & Homestay",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 1050000,
+      "area_m2": 17.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-99A1C970351AB26B",
+      "title": "Kost Pak Tarigan",
+      "kecamatan": "Balige",
+      "monthly_rp": 950000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-FFAA36A97E8ED1C4",
+      "title": "Kost Astri",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 13.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-ED980ADFE9F3A925",
+      "title": "Kost Sigalingging",
+      "kecamatan": "Balige",
+      "monthly_rp": 725000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B7EA3A25486D9079",
+      "title": "Kost Tio Artha Uli",
+      "kecamatan": "Balige",
+      "monthly_rp": 1150000,
+      "area_m2": 13.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-3874BA94D7AAE398",
+      "title": "Cantika Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 875000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7B9471CC8D4B343D",
+      "title": "Kost Pak Tarigan",
+      "kecamatan": "Balige",
+      "monthly_rp": 800000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-8AF647964EDC9BCA",
+      "title": "Kost Pak Tarigan",
+      "kecamatan": "Balige",
+      "monthly_rp": 750000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C398BC1D539852A7",
+      "title": "Kost Astri",
+      "kecamatan": "Balige",
+      "monthly_rp": 675000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-EC488C47D10E6700",
+      "title": "Permata Kos",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 625000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B286680973D1C7A4",
+      "title": "Kos Mami Frans",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 725000,
+      "area_m2": 13.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-452E6B09730CECB1",
+      "title": "Kost Tio Artha Uli",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-26F957F0FAB550B2",
+      "title": "Kos Mami Frans",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 650000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-FE9DE55DA2ACFA0A",
+      "title": "Kost Markus Sianipar",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 600000,
+      "area_m2": 7.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-118BC1D59E4C5B45",
+      "title": "Kost Sigalingging",
+      "kecamatan": "Balige",
+      "monthly_rp": 850000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D48D791473190F69",
+      "title": "Baho Kos",
+      "kecamatan": "Balige",
+      "monthly_rp": 525000,
+      "area_m2": 8.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-ADABD9868471DDFB",
+      "title": "Jo-El Kost & Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 1475000,
+      "area_m2": 19.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7318067C15C0740B",
+      "title": "Mora Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 850000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-008FA77677E66270",
+      "title": "Kost Markus Sianipar",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 375000,
+      "area_m2": 10.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0DC1D96B9490C4D6",
+      "title": "Kost Markus Sianipar",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 475000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F173F9D2E9E2AEDA",
+      "title": "Kost Pak Tarigan",
+      "kecamatan": "Balige",
+      "monthly_rp": 750000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F1BE25AF9021B400",
+      "title": "Kost Tio Artha Uli",
+      "kecamatan": "Balige",
+      "monthly_rp": 900000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-6164F383C2663B02",
+      "title": "Kost Jopi",
+      "kecamatan": "Balige",
+      "monthly_rp": 775000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C01D5D9D3CBC39B3",
+      "title": "Kost LH 13",
+      "kecamatan": "Balige",
+      "monthly_rp": 800000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2FAB1B7B01194C35",
+      "title": "Lia Kost / Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 708333,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-3DDC53F8C7F04C9E",
+      "title": "Cantika Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 825000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7F2336DD1B950931",
+      "title": "Kost Dan Guest House Barus",
+      "kecamatan": "Balige",
+      "monthly_rp": 750000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2B1EBB949EDB1F7B",
+      "title": "Cantika Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 1100000,
+      "area_m2": 14.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7257F6B679E8EB09",
+      "title": "Kost Markus Sianipar",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 475000,
+      "area_m2": 8.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-735DDB75DF7813F6",
+      "title": "Permata Kos",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 825000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-9D1D7E6EAB1042D0",
+      "title": "Cantika Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 875000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-129967D060C3FD3D",
+      "title": "Mora Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 600000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D2EC630CD7560179",
+      "title": "Kos Mami Frans",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 775000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B4B5D7C6802C20FB",
+      "title": "Jo-El Kost & Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 1400000,
+      "area_m2": 17.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-11BD68B004CBEFF9",
+      "title": "Kost Tio Artha Uli",
+      "kecamatan": "Balige",
+      "monthly_rp": 875000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-1F0C22F0B88B51DD",
+      "title": "Kost Pak Tarigan",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-10F8C94CC42EA8FD",
+      "title": "Kost Markus Sianipar",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 550000,
+      "area_m2": 7.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C9950F83356AF9A3",
+      "title": "Cantika Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 975000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C23E2154F05A0FE4",
+      "title": "Kost Jopi",
+      "kecamatan": "Balige",
+      "monthly_rp": 650000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-394B83D752D78482",
+      "title": "Kost Tio Artha Uli",
+      "kecamatan": "Balige",
+      "monthly_rp": 925000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-16EAB1A3028B2EF0",
+      "title": "Rumah Kost Allegra House",
+      "kecamatan": "Balige",
+      "monthly_rp": 975000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B31A35E28380F693",
+      "title": "Kost Tio Artha Uli",
+      "kecamatan": "Balige",
+      "monthly_rp": 900000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-6A648C7018837887",
+      "title": "Lia Kost / Homestay",
+      "kecamatan": "Balige",
+      "monthly_rp": 825000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4B24025B9469EE2C",
+      "title": "Kost Pak Tarigan",
+      "kecamatan": "Balige",
+      "monthly_rp": 975000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-85C771C58617BB7B",
+      "title": "Kos Mami Frans",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 725000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C4CBEE06BE0BD13C",
+      "title": "Kost Dan Guest House Barus",
+      "kecamatan": "Balige",
+      "monthly_rp": 800000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A82C532B41BF3C71",
+      "title": "Kos Lubis",
+      "kecamatan": "Balige",
+      "monthly_rp": 900000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E60DFAE37E9ED4B9",
+      "title": "Kos Lubis",
+      "kecamatan": "Borbor",
+      "monthly_rp": 550000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C5BF43C74B7CF834",
+      "title": "Bulan",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 12.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-624DACDEBFA1FE1F",
+      "title": "Pondok Rukun Damai",
+      "kecamatan": "Balige",
+      "monthly_rp": 425000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-874A3A2FBC08D226",
+      "title": "Griya Harmoni Ajibata",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 700000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C10639CBFD63BC8C",
+      "title": "Kost Dahlia Indah",
+      "kecamatan": "Balige",
+      "monthly_rp": 625000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-174CB21FADB4F9B9",
+      "title": "Griya Elok Sitoluama",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 687500,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-EA3018DE0DC2AB7F",
+      "title": "Pondok Mahasiswa Del",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-ECB0B58D9AC71BAB",
+      "title": "Kost Seruni Residence",
+      "kecamatan": "Balige",
+      "monthly_rp": 825000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F14FCAE241DB4D9C",
+      "title": "Pondok Lestari Balige",
+      "kecamatan": "Balige",
+      "monthly_rp": 750000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-96F1D8876EC7EE20",
+      "title": "Kost Mawar Indah",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 725000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B9E7D73649168A1F",
+      "title": "Griya Sakinah Kost",
+      "kecamatan": "Balige",
+      "monthly_rp": 850000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C1216A7FC5F7B459",
+      "title": "Kost Pelangi Sitoluama",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 750000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E268CC054DBC54B8",
+      "title": "Pondok Karya Porsea",
+      "kecamatan": "Porsea",
+      "monthly_rp": 625000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-62B5FD43ACE5B919",
+      "title": "Griya Patane Residence",
+      "kecamatan": "Porsea",
+      "monthly_rp": 525000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0CEECC947831C46E",
+      "title": "Kost Bintang Kejora",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 675000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-FC4D7C72B753829C",
+      "title": "Pondok Lestari Silaen",
+      "kecamatan": "Silaen",
+      "monthly_rp": 350000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4BBB9B5813AEF236",
+      "title": "Pondok Habinsaran Asri",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 425000,
+      "area_m2": 8.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-71D1E3BB15692104",
+      "title": "Kost Bukit Indah Ajibata",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 700000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A85867B8E91D1F36",
+      "title": "Griya Sigumpar Indah",
+      "kecamatan": "Sigumpar",
+      "monthly_rp": 475000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-FFEA625977DF4C98",
+      "title": "Griya Dermaga Kost",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 725000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A5625111AF8685C1",
+      "title": "Griya Sentosa Del",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 850000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E5D25D1EE3C266EE",
+      "title": "Griya Borbor Indah",
+      "kecamatan": "Borbor",
+      "monthly_rp": 350000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-27CF6343F2DC2DFC",
+      "title": "Griya Prima Balige",
+      "kecamatan": "Balige",
+      "monthly_rp": 687500,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E2405B1F13686203",
+      "title": "Kost Pelangi Sitoluama",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 550000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4E5D7197C36832AA",
+      "title": "Griya Tampahan View",
+      "kecamatan": "Tampahan",
+      "monthly_rp": 687500,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-43EE49EFA0FC3334",
+      "title": "Griya Harapan Kost",
+      "kecamatan": "Balige",
+      "monthly_rp": 875000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E4C368872DD44D60",
+      "title": "D'Sitoluama Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 800000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-FAAAD111D6AB603E",
+      "title": "Kost Azalea Balige",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F6828F2BC5B2C11A",
+      "title": "Griya Toba Residence",
+      "kecamatan": "Balige",
+      "monthly_rp": 950000,
+      "area_m2": 17.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E35DC1D79CA01552",
+      "title": "Pondok Karya Utama",
+      "kecamatan": "Balige",
+      "monthly_rp": 575000,
+      "area_m2": 7.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A2AAC8A89E2D7B93",
+      "title": "Griya Cendekia Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 825000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-9DCD459D63773F7E",
+      "title": "Kost Sakura Balige",
+      "kecamatan": "Balige",
+      "monthly_rp": 900000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-04E477B221108C16",
+      "title": "Kost Sakura Sitoluama",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 800000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-CF7AA1448607B927",
+      "title": "Pondok Rukun Damai",
+      "kecamatan": "Balige",
+      "monthly_rp": 575000,
+      "area_m2": 8.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-85BF280AD0E7D736",
+      "title": "Griya Harmoni Ajibata",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 550000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A8B62D0959C585CC",
+      "title": "Griya Elok Sitoluama",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 666667,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-CF167DCD7AA0C382",
+      "title": "Pondok Mahasiswa Del",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 475000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E66DFDCA839E3188",
+      "title": "Kost Seruni Residence",
+      "kecamatan": "Balige",
+      "monthly_rp": 900000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-79634EB20CBDAEEE",
+      "title": "Pondok Lestari Balige",
+      "kecamatan": "Balige",
+      "monthly_rp": 775000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4F381D99CF0263BD",
+      "title": "Kost Mawar Indah",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 725000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E450BE6F9C1BAC83",
+      "title": "Griya Sakinah Kost",
+      "kecamatan": "Balige",
+      "monthly_rp": 750000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-3FDC1451799DF3ED",
+      "title": "Kost Pelangi Sitoluama",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 800000,
+      "area_m2": 12.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-12567602D7622AEE",
+      "title": "Pondok Karya Porsea",
+      "kecamatan": "Porsea",
+      "monthly_rp": 350000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2F9F016ADF82A9A0",
+      "title": "Griya Patane Residence",
+      "kecamatan": "Porsea",
+      "monthly_rp": 575000,
+      "area_m2": 11.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-39150DEEA0FC2EF5",
+      "title": "Kost Bintang Kejora",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 604167,
+      "area_m2": 11.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-274ED42463BE11D1",
+      "title": "Pondok Lestari Silaen",
+      "kecamatan": "Silaen",
+      "monthly_rp": 675000,
+      "area_m2": 7.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-FBDE9124DCDD88C7",
+      "title": "Pondok Habinsaran Asri",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 300000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-49A56DEA600B0C24",
+      "title": "Kost Bukit Indah Ajibata",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 700000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7FCA1E938468AA79",
+      "title": "Griya Sigumpar Indah",
+      "kecamatan": "Sigumpar",
+      "monthly_rp": 437500,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7394D4E2C03F47A3",
+      "title": "Griya Dermaga Kost",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 875000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-07CFB37CC25206C8",
+      "title": "Griya Sentosa Del",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 750000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-20921F4335458042",
+      "title": "Griya Borbor Indah",
+      "kecamatan": "Borbor",
+      "monthly_rp": 425000,
+      "area_m2": 6.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0A432745D8CB1AD6",
+      "title": "Griya Prima Balige",
+      "kecamatan": "Balige",
+      "monthly_rp": 825000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E3AD4B9B5A75E95D",
+      "title": "Kost Pelangi Sitoluama",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 675000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D68C5D38ABA7B177",
+      "title": "Griya Tampahan View",
+      "kecamatan": "Tampahan",
+      "monthly_rp": 575000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-EA6222F562646DC5",
+      "title": "D'Sitoluama Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 800000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-00CA6775ED4BF986",
+      "title": "Kost Azalea Balige",
+      "kecamatan": "Balige",
+      "monthly_rp": 541667,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0AD2E3C3F6034C1B",
+      "title": "Griya Toba Residence",
+      "kecamatan": "Balige",
+      "monthly_rp": 1350000,
+      "area_m2": 16.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-75522BD03DC36554",
+      "title": "Pondok Karya Utama",
+      "kecamatan": "Balige",
+      "monthly_rp": 475000,
+      "area_m2": 8.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-482C271C832950BB",
+      "title": "Griya Cendekia Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 750000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-FE6B51D94F8A209B",
+      "title": "Kost Sakura Balige",
+      "kecamatan": "Balige",
+      "monthly_rp": 725000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0DAA6FD88B9F3BBC",
+      "title": "Kost Sakura Sitoluama",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 875000,
+      "area_m2": 17.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-306A4EB9A22FB2F2",
+      "title": "Kost Cahaya Baru",
+      "kecamatan": "Balige",
+      "monthly_rp": 725000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5B338B4EFE78B119",
+      "title": "Pondok Citra Mandiri",
+      "kecamatan": "Balige",
+      "monthly_rp": 625000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-8EE8DB2E3FC4F7E8",
+      "title": "Kost Dahlia Indah",
+      "kecamatan": "Balige",
+      "monthly_rp": 625000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4D78A8DACA777E59",
+      "title": "Pondok Melati Porsea",
+      "kecamatan": "Porsea",
+      "monthly_rp": 700000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E5368B2CDC8B9EC1",
+      "title": "Griya Pesona Danau",
+      "kecamatan": "Balige",
+      "monthly_rp": 975000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-DFAF819B781FAE48",
+      "title": "Pondok Sejuk Danau",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 875000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-968EDF49F9D8A7C1",
+      "title": "Griya Flamboyan",
+      "kecamatan": "Balige",
+      "monthly_rp": 550000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E1A49E7865ED0E69",
+      "title": "D'Danau Kost Ajibata",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 687500,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5ECFD598C5C2F6DA",
+      "title": "Pondok Berkah Abadi",
+      "kecamatan": "Balige",
+      "monthly_rp": 575000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A90C354DFD841BCC",
+      "title": "Pondok Arjuna Kost",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 525000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-39EDCD725F093909",
+      "title": "Griya Harmoni Sitoluama",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 775000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-6E87375A4956D895",
+      "title": "Wisma Anggrek Balige",
+      "kecamatan": "Balige",
+      "monthly_rp": 725000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-DFDC7A94ED93E1FD",
+      "title": "Kost Lavender House",
+      "kecamatan": "Balige",
+      "monthly_rp": 775000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-18D237762E98D9E2",
+      "title": "Griya Mulia Sitoluama",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 775000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E32292FA169EF194",
+      "title": "Griya Sitoluama Residence",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 875000,
+      "area_m2": 17.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-902D666E9D54A6E8",
+      "title": "Pondok Mitra Porsea",
+      "kecamatan": "Porsea",
+      "monthly_rp": 750000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-9877C900C0E79219",
+      "title": "Pondok Berkah Abadi",
+      "kecamatan": "Balige",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-DB24FF50F9372A92",
+      "title": "Pondok Lestari Sitoluama",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 675000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-62321A89072CB882",
+      "title": "Pondok Citra Mandiri",
+      "kecamatan": "Balige",
+      "monthly_rp": 675000,
+      "area_m2": 11.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2427BD2C867DA5E1",
+      "title": "Pondok Sejahtera Lumban Julu",
+      "kecamatan": "Lumban Julu",
+      "monthly_rp": 425000,
+      "area_m2": 8.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F72071DA29FAA99D",
+      "title": "Pondok Surya Indah",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E202B0C7EFF77C45",
+      "title": "Griya Parsoburan Indah",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 375000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4A5253FA1E137AB2",
+      "title": "Griya Silaen Asri",
+      "kecamatan": "Silaen",
+      "monthly_rp": 550000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D4270DF1730DA6F9",
+      "title": "Pondok Jaya Mandiri",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 625000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E22B6363D5B24A7C",
+      "title": "Kost Tulip Porsea",
+      "kecamatan": "Porsea",
+      "monthly_rp": 750000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B1E75067AE2755DD",
+      "title": "Griya Borbor Indah",
+      "kecamatan": "Borbor",
+      "monthly_rp": 425000,
+      "area_m2": 8.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-65F434595DA8B478",
+      "title": "Kost Alamanda Toba",
+      "kecamatan": "Balige",
+      "monthly_rp": 875000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-AD282B4C83E9EEF1",
+      "title": "Pondok Mawar Merah",
+      "kecamatan": "Balige",
+      "monthly_rp": 583333,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-22BD12F3E20C8031",
+      "title": "Kost Teratai Putih",
+      "kecamatan": "Balige",
+      "monthly_rp": 666667,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5A3BF6909A2134B9",
+      "title": "Griya Harmoni Sitoluama",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 729167,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F12CD73AF36241EE",
+      "title": "Wisma Anggrek Balige",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-8C172EB9EBAB292D",
+      "title": "Kost Lavender House",
+      "kecamatan": "Balige",
+      "monthly_rp": 750000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-69639130A91E0D1D",
+      "title": "Griya Mulia Sitoluama",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 875000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-13856E5A2B6AD4EF",
+      "title": "Griya Sitoluama Residence",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 925000,
+      "area_m2": 18.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-AC3842CF5E634D76",
+      "title": "Pondok Mitra Porsea",
+      "kecamatan": "Porsea",
+      "monthly_rp": 675000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A984591C5CC9F6EB",
+      "title": "Pondok Berkah Abadi",
+      "kecamatan": "Balige",
+      "monthly_rp": 650000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-10001A5007A72366",
+      "title": "Pondok Lestari Sitoluama",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 825000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D8263C929E229038",
+      "title": "Pondok Citra Mandiri",
+      "kecamatan": "Balige",
+      "monthly_rp": 575000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-003A5FB906C5EAF6",
+      "title": "Pondok Mitra Porsea",
+      "kecamatan": "Porsea",
+      "monthly_rp": 600000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-FF938199548DC425",
+      "title": "Pondok Sejahtera Lumban Julu",
+      "kecamatan": "Lumban Julu",
+      "monthly_rp": 475000,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0CE1BC2B0C5A4547",
+      "title": "Pondok Berkah Abadi",
+      "kecamatan": "Balige",
+      "monthly_rp": 825000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-CDB7DF88ACAD7423",
+      "title": "Pondok Surya Indah",
+      "kecamatan": "Balige",
+      "monthly_rp": 775000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-ED0B5E73F8C6265B",
+      "title": "Pondok Lestari Sitoluama",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 625000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-72A2C834D0E94497",
+      "title": "Griya Parsoburan Indah",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 350000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-42242BA919C67287",
+      "title": "Pondok Citra Mandiri",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0F159E65611BD8B7",
+      "title": "Pondok Sejahtera Lumban Julu",
+      "kecamatan": "Lumban Julu",
+      "monthly_rp": 333333,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2709CDF8D6526771",
+      "title": "Griya Silaen Asri",
+      "kecamatan": "Silaen",
+      "monthly_rp": 675000,
+      "area_m2": 12.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4A73A2FE9DA3DD31",
+      "title": "Pondok Surya Indah",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-72B516135E5F8D52",
+      "title": "Griya Parsoburan Indah",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 312500,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4BDC7E5E2FCEE204",
+      "title": "Pondok Surya Indah",
+      "kecamatan": "Balige",
+      "monthly_rp": 525000,
+      "area_m2": 11.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C86042846455179F",
+      "title": "Griya Parsoburan Indah",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 333333,
+      "area_m2": 8.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-979A6CD7E770DB80",
+      "title": "Griya Silaen Asri",
+      "kecamatan": "Silaen",
+      "monthly_rp": 550000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-53F96C5724328241",
+      "title": "Griya Silaen Asri",
+      "kecamatan": "Silaen",
+      "monthly_rp": 700000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-65A5505A6ACB618A",
+      "title": "Pondok Jaya Mandiri",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 675000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-6F614B5254081C89",
+      "title": "Pondok Jaya Mandiri",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 600000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-17EBEE554623091C",
+      "title": "Kost Tulip Porsea",
+      "kecamatan": "Porsea",
+      "monthly_rp": 750000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-949BE604BBAE9543",
+      "title": "Kost Alamanda Toba",
+      "kecamatan": "Balige",
+      "monthly_rp": 625000,
+      "area_m2": 15.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7CE3D2E7574A351C",
+      "title": "Kost LH 13",
+      "kecamatan": "Balige",
+      "monthly_rp": 166667,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2D374A379A406748",
+      "title": "Kos Tanpa Nama",
+      "kecamatan": "Borbor",
+      "monthly_rp": 250000,
+      "area_m2": 4.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D281939C3D78282B",
+      "title": "Kos Birong",
+      "kecamatan": "Borbor",
+      "monthly_rp": 350000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F227C54597B26012",
+      "title": "Bersama",
+      "kecamatan": "Borbor",
+      "monthly_rp": 400000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-46456428A5E3E6EE",
+      "title": "Kos Pane",
+      "kecamatan": "Borbor",
+      "monthly_rp": 500000,
+      "area_m2": 16.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-AF1A3C9EDFEF866D",
+      "title": "Lumban Sewa",
+      "kecamatan": "Borbor",
+      "monthly_rp": 200000,
+      "area_m2": 16.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-6B1ABDBAD93851ED",
+      "title": "Masta",
+      "kecamatan": "Borbor",
+      "monthly_rp": 700000,
+      "area_m2": 12.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D81F80243438B746",
+      "title": "Keluarga",
+      "kecamatan": "Borbor",
+      "monthly_rp": 300000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-44A2457EB002FC8D",
+      "title": "Masta",
+      "kecamatan": "Borbor",
+      "monthly_rp": 700000,
+      "area_m2": 12.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E0EAC194410537B8",
+      "title": "Ceria",
+      "kecamatan": "Borbor",
+      "monthly_rp": 350000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A5D8DA582475470F",
+      "title": "Kost Saragih",
+      "kecamatan": "Balige",
+      "monthly_rp": 900000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-3EC1E64765E48E7C",
+      "title": "Oppung",
+      "kecamatan": "Borbor",
+      "monthly_rp": 325000,
+      "area_m2": 9.0,
+      "facilities": [],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A7D829367DD86ACB",
+      "title": "Kontrakan Jemz",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 28.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-32DE652AFE627AE5",
+      "title": "Kos Mona",
+      "kecamatan": "Borbor",
+      "monthly_rp": 650000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-12E5E3A4B0908BE8",
+      "title": "Kos Siagian",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 700000,
+      "area_m2": 9.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-EEBB44C428287349",
+      "title": "Kos Ros Saragih",
+      "kecamatan": "Balige",
+      "monthly_rp": 750000,
+      "area_m2": 9.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-39051A2ACD9EE82A",
+      "title": "Mona Nababan",
+      "kecamatan": "Borbor",
+      "monthly_rp": 650000,
+      "area_m2": 16.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-BC7F657F6C555253",
+      "title": "Kos Sarah",
+      "kecamatan": "Silaen",
+      "monthly_rp": 750000,
+      "area_m2": 9.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-485AB7B249B61CF9",
+      "title": "Kos Kembar",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 7.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-328E741C0FF600EC",
+      "title": "Kos Parparean",
+      "kecamatan": "Porsea",
+      "monthly_rp": 625000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-DFE8555760963859",
+      "title": "Kos Simpang Onan",
+      "kecamatan": "Balige",
+      "monthly_rp": 708333,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-AB19B98C3B6D618A",
+      "title": "D'Parna",
+      "kecamatan": "Balige",
+      "monthly_rp": 925000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-88F6481E5819F52E",
+      "title": "Kos Pinggir Danau",
+      "kecamatan": "Balige",
+      "monthly_rp": 850000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-9D8CD8CF3C1BE669",
+      "title": "Kos Dolok Nauli",
+      "kecamatan": "Tampahan",
+      "monthly_rp": 550000,
+      "area_m2": 8.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-BFB6C5654DC74D26",
+      "title": "Kos Lumban Binanga Del",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 600000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-088B1440356AF801",
+      "title": "Kos Huta Gurgur",
+      "kecamatan": "Silaen",
+      "monthly_rp": 450000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C012AD98FA997421",
+      "title": "Kos Pinggir Danau",
+      "kecamatan": "Balige",
+      "monthly_rp": 666667,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-455DD72224199B95",
+      "title": "Kos Naga Timbul",
+      "kecamatan": "Bonatua Lunasi",
+      "monthly_rp": 500000,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-1A3757F4FDB8088C",
+      "title": "Kos Pangombusan",
+      "kecamatan": "Parmaksian",
+      "monthly_rp": 600000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B26A916FA519E6BD",
+      "title": "Kos Pasar Borbor",
+      "kecamatan": "Borbor",
+      "monthly_rp": 375000,
+      "area_m2": 6.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-91C74EFB434F7082",
+      "title": "Kos Patane V",
+      "kecamatan": "Porsea",
+      "monthly_rp": 458333,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-08278EFDDAB45244",
+      "title": "Kos Aruan Laguboti",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 850000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-10042BF520C00EE9",
+      "title": "Kos Narumonda",
+      "kecamatan": "Siantar Narumonda",
+      "monthly_rp": 650000,
+      "area_m2": 11.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E03AC201F1E6CBC9",
+      "title": "Kos Soposurung",
+      "kecamatan": "Balige",
+      "monthly_rp": 875000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0F05BD402C22371E",
+      "title": "Kos Sidulang",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 425000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C1AD7A525EA9A9A6",
+      "title": "Kos Tanding",
+      "kecamatan": "Balige",
+      "monthly_rp": 775000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7B3635C962155116",
+      "title": "Kos Soposurung",
+      "kecamatan": "Balige",
+      "monthly_rp": 750000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7D91E2E6E4837912",
+      "title": "Kos Haunatas",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 375000,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-87E68BB8D3F863E5",
+      "title": "Kos Simaremare",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 725000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E8CEFE08CAB786F7",
+      "title": "Kos Bius Gu Barat",
+      "kecamatan": "Parmaksian",
+      "monthly_rp": 475000,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-3B9762C1CB699F7B",
+      "title": "Kos Parsoburan",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 300000,
+      "area_m2": 8.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-655D9226DC2042A8",
+      "title": "Kos Simpang Silaen",
+      "kecamatan": "Silaen",
+      "monthly_rp": 500000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D5E46304B5CB035B",
+      "title": "Kos Muara Toba",
+      "kecamatan": "Balige",
+      "monthly_rp": 675000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-663F846FA30CE851",
+      "title": "Kos Pardede",
+      "kecamatan": "Balige",
+      "monthly_rp": 625000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-3BE25BC4C10356E4",
+      "title": "Kos Parsaoran",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 800000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-ACE5B6BC5B6079DA",
+      "title": "Kos Lumban Rau Utara",
+      "kecamatan": "Nassau",
+      "monthly_rp": 375000,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-47498C2521791EFE",
+      "title": "Kos Sibarani",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 650000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-044FFC461D85FB8B",
+      "title": "Kos Pelabuhan Ajibata",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 850000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-19027F140171BD7B",
+      "title": "Kos Haunatas",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 500000,
+      "area_m2": 8.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D04B1E31187DF98B",
+      "title": "Kos Pardede",
+      "kecamatan": "Balige",
+      "monthly_rp": 725000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C1609FB7C6076CD1",
+      "title": "Kos Siraja Gorat",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 450000,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B3DB64B395846330",
+      "title": "Kos Simpang Sigumpar",
+      "kecamatan": "Sigumpar",
+      "monthly_rp": 400000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2ACCF93AB4184D57",
+      "title": "Kos Pintu Pohan",
+      "kecamatan": "Pintu Pohan Meranti",
+      "monthly_rp": 525000,
+      "area_m2": 6.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A0F077513E185477",
+      "title": "Kos Silamosik",
+      "kecamatan": "Porsea",
+      "monthly_rp": 500000,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-49D3ABB5FF335E95",
+      "title": "Parna",
+      "kecamatan": "Balige",
+      "monthly_rp": 1175000,
+      "area_m2": 13.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-76F8C8A4ED7392B1",
+      "title": "Kos Bukit Sibaganding",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 675000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B7887D2E5463A468",
+      "title": "Kos Huta Tinggi",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 583333,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-65950400E77289D1",
+      "title": "Kos Sirungkungon",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 550000,
+      "area_m2": 8.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-CBE043A6F510E5FA",
+      "title": "Kos Baru",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 800000,
+      "area_m2": 11.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F9065C5453961CF2",
+      "title": "Kos Pelabuhan Ajibata",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 725000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-9D95EA8C61EF63C1",
+      "title": "Kos Aek Bolon",
+      "kecamatan": "Balige",
+      "monthly_rp": 550000,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2B2B9B65BE180E6F",
+      "title": "Kos Depan Kampus",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 875000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-13BE6F8A8604A0BF",
+      "title": "Kos Siantarasa",
+      "kecamatan": "Nassau",
+      "monthly_rp": 475000,
+      "area_m2": 6.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-EC930B3DF3C01845",
+      "title": "Kos Pintu Bosi",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 650000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2C12592082AB4478",
+      "title": "Kos Pasar Balige",
+      "kecamatan": "Balige",
+      "monthly_rp": 750000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-763CA0E442E354F3",
+      "title": "Kos Janji Matogu",
+      "kecamatan": "Uluan",
+      "monthly_rp": 475000,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-AD4CE94621E785FE",
+      "title": "Kos Lumban Silintong",
+      "kecamatan": "Balige",
+      "monthly_rp": 825000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-AE51BBB21923A85B",
+      "title": "Kos Lumban Rau",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 300000,
+      "area_m2": 6.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0AEAB4CCD50F6E96",
+      "title": "Kos Pintu Bosi",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 600000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-CAF07C62A3F8AA4F",
+      "title": "Kos Sigapiton",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 600000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-56479C2349120723",
+      "title": "Kos Sibolahotang",
+      "kecamatan": "Balige",
+      "monthly_rp": 500000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-D8BBE706BA94C843",
+      "title": "Kos Amborgang",
+      "kecamatan": "Porsea",
+      "monthly_rp": 525000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A1AB9EE040C0923B",
+      "title": "Kos Tanding",
+      "kecamatan": "Balige",
+      "monthly_rp": 875000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-771FE3AFB693DDF5",
+      "title": "Kos Pardinggaran",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 675000,
+      "area_m2": 11.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A76919BB8F87410E",
+      "title": "Kos Jembatan Asahan",
+      "kecamatan": "Porsea",
+      "monthly_rp": 725000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-75D0F31CA6911D62",
+      "title": "Kos Pintu Air",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 708333,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2610AAB4BB14958F",
+      "title": "Kos Sibarani",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 725000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-392F4BFA14C05CB1",
+      "title": "Kos Simpang Porsea",
+      "kecamatan": "Porsea",
+      "monthly_rp": 750000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-76067CFE31DA8CD7",
+      "title": "Kos Toba View",
+      "kecamatan": "Balige",
+      "monthly_rp": 1250000,
+      "area_m2": 15.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E504CEDE3E324B41",
+      "title": "Kos Pardinggaran",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 562500,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A6BED675D5496979",
+      "title": "Kos Jembatan Asahan",
+      "kecamatan": "Porsea",
+      "monthly_rp": 900000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-523A665B80BFD614",
+      "title": "Kos Pintu Air",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 625000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-16DA57D4655D54E5",
+      "title": "Kos Sibarani",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 625000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E5194B56FCFE7B51",
+      "title": "Kos Simpang Porsea",
+      "kecamatan": "Porsea",
+      "monthly_rp": 775000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F57671B5DECF32B4",
+      "title": "Kos Toba View",
+      "kecamatan": "Balige",
+      "monthly_rp": 900000,
+      "area_m2": 14.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C99EDB72FAF3F00F",
+      "title": "Kos Bukit Sibaganding",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 750000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4376202E83451F07",
+      "title": "Kos Gasaribu",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 725000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-F3AADBD317D42668",
+      "title": "Kos Lumban Bagasan",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 575000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-06F044D9DDDF82F6",
+      "title": "Kos Tornagodang",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 325000,
+      "area_m2": 8.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7BF8FDB10D81F0D7",
+      "title": "Kos Sitoluama Baru",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 600000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-AFA7CB0E460DFFBC",
+      "title": "Kos Sigurgur",
+      "kecamatan": "Tampahan",
+      "monthly_rp": 550000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2CA03E8E5D34DFEF",
+      "title": "Kos Parsaoran",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 750000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-CFB21796F44B9BB5",
+      "title": "Kos Sigaol",
+      "kecamatan": "Uluan",
+      "monthly_rp": 350000,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2C0CB90C4A072A03",
+      "title": "Kos Sibuntuon",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 650000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-89ED23D08798518A",
+      "title": "Kos Patane",
+      "kecamatan": "Porsea",
+      "monthly_rp": 675000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-8F127EBA18FBD365",
+      "title": "Kos Bagasan Jaya",
+      "kecamatan": "Balige",
+      "monthly_rp": 600000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-30E2609CD49F2997",
+      "title": "Kos Sibosur",
+      "kecamatan": "Lumban Julu",
+      "monthly_rp": 416667,
+      "area_m2": 7.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-080171ECCC6AD64E",
+      "title": "Kos Motung",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 825000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A70540E5A6524C94",
+      "title": "Kos Bukit Barisan Balige",
+      "kecamatan": "Balige",
+      "monthly_rp": 700000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-EBC52945A85138D5",
+      "title": "Kos Lumban Gurning",
+      "kecamatan": "Porsea",
+      "monthly_rp": 479167,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2C43B8BC13F04A35",
+      "title": "Kos Janji Matogu Indah",
+      "kecamatan": "Borbor",
+      "monthly_rp": 375000,
+      "area_m2": 8.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-BE510455E48F04E9",
+      "title": "Kos Lumban Binanga Uluan",
+      "kecamatan": "Uluan",
+      "monthly_rp": 675000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C0CB6CE0D908E9AA",
+      "title": "Kos Tambunan Balige",
+      "kecamatan": "Balige",
+      "monthly_rp": 725000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-EF89BCB6D583EC81",
+      "title": "Kos Simpang",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 900000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-91EEE2B9F5227BBD",
+      "title": "Kos Simaremare",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 725000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-43D3C7E604C38E2D",
+      "title": "Kos Lumban Bagasan",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 675000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-6356107A09F68A7F",
+      "title": "Kos Tarabunga",
+      "kecamatan": "Balige",
+      "monthly_rp": 575000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-A80023CE8855806F",
+      "title": "Kos Sigurgur",
+      "kecamatan": "Tampahan",
+      "monthly_rp": 750000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4F34B590AFE5A4CD",
+      "title": "Kos Sigapiton",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 600000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B7CF1DE0295E0323",
+      "title": "Kos Sintong Marnipi",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 500000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-EE4C9EFA55B38C32",
+      "title": "Kos Tamba Laguboti",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 900000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-1EA8DE0799FE51F4",
+      "title": "Kos Pardomuan Nauli",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 850000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-186FEC7EEFFB33E6",
+      "title": "Kos Lumban Silintong",
+      "kecamatan": "Balige",
+      "monthly_rp": 750000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-54E80AD9C39DD852",
+      "title": "Kos Narumonda",
+      "kecamatan": "Siantar Narumonda",
+      "monthly_rp": 575000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0DD9AD68CA8F71AD",
+      "title": "Kos Toba View",
+      "kecamatan": "Balige",
+      "monthly_rp": 875000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C6C88C2D74F64612",
+      "title": "Kos Simpang",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 825000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-BCC356E72006A113",
+      "title": "Kos Simpang Pangombusan",
+      "kecamatan": "Parmaksian",
+      "monthly_rp": 625000,
+      "area_m2": 11.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-6DB420B146A37EA3",
+      "title": "Kos Dermaga Tao",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 1050000,
+      "area_m2": 12.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-1DFC9C01A942E118",
+      "title": "Kos Lumban Pea",
+      "kecamatan": "Balige",
+      "monthly_rp": 541667,
+      "area_m2": 7.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-2DC4D0DDF9144331",
+      "title": "Kos Lumban Lobu",
+      "kecamatan": "Bonatua Lunasi",
+      "monthly_rp": 312500,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-568814E94999C340",
+      "title": "Kos Narumonda",
+      "kecamatan": "Siantar Narumonda",
+      "monthly_rp": 725000,
+      "area_m2": 10.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-7635F00F3BC9C41F",
+      "title": "Kos Barat",
+      "kecamatan": "Sigumpar",
+      "monthly_rp": 475000,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-68D90E626F90FDF5",
+      "title": "Kos Simpang Soposurung",
+      "kecamatan": "Balige",
+      "monthly_rp": 925000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-E4F018A7B95EE28A",
+      "title": "Kos Parsoburan Barat",
+      "kecamatan": "Habinsaran",
+      "monthly_rp": 300000,
+      "area_m2": 8.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-91FD7FE6DEFA7210",
+      "title": "Kos Meranti Tengah",
+      "kecamatan": "Pintu Pohan Meranti",
+      "monthly_rp": 458333,
+      "area_m2": 6.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-DFEDD8962E8FD58F",
+      "title": "Kos Simpang",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 825000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-49961ECFC369BEC9",
+      "title": "Kos Simpang Pangombusan",
+      "kecamatan": "Parmaksian",
+      "monthly_rp": 604167,
+      "area_m2": 11.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-C24D24850BA84D83",
+      "title": "Kos Simpang Soposurung",
+      "kecamatan": "Balige",
+      "monthly_rp": 750000,
+      "area_m2": 12.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-BE2417C54DEC7D72",
+      "title": "Kos Ujung Tanduk",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 500000,
+      "area_m2": 7.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0240989874345F9E",
+      "title": "Kos Horsik",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 600000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-B2B9D84BF76452F8",
+      "title": "Kos Gala-Gala",
+      "kecamatan": "Porsea",
+      "monthly_rp": 500000,
+      "area_m2": 9.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-ECB0EAED13FEF9DC",
+      "title": "Kos Tambunan Baru",
+      "kecamatan": "Balige",
+      "monthly_rp": 550000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-489C55E4CE064106",
+      "title": "Kos Pasar Lama Porsea",
+      "kecamatan": "Porsea",
+      "monthly_rp": 750000,
+      "area_m2": 13.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-028807DB7341C5A7",
+      "title": "Kos Pasar Lumban Julu",
+      "kecamatan": "Lumban Julu",
+      "monthly_rp": 525000,
+      "area_m2": 9.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-33D0C281CFCAAE41",
+      "title": "Kos Sibarani Nauli",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 625000,
+      "area_m2": 11.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-61B41AEC68689AD1",
+      "title": "Kos Rianiate Borbor",
+      "kecamatan": "Borbor",
+      "monthly_rp": 270833,
+      "area_m2": 7.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-4660F1C2EAC8ABC9",
+      "title": "Kos Pintu Bosi Atas",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 750000,
+      "area_m2": 8.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-5E1DCCAD0298E099",
+      "title": "Kos Tinggir Nipasir",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 425000,
+      "area_m2": 8.0,
+      "facilities": [
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-14184A4F8B70DD66",
+      "title": "Kos Belakang Kampus",
+      "kecamatan": "Laguboti",
+      "monthly_rp": 625000,
+      "area_m2": 10.0,
+      "facilities": [
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    },
+    {
+      "id": "LST-0846E019504416A6",
+      "title": "Kos Dermaga Tao",
+      "kecamatan": "Ajibata",
+      "monthly_rp": 1350000,
+      "area_m2": 15.0,
+      "facilities": [
+        "ac",
+        "wifi",
+        "km_dalam"
+      ],
+      "approved_for_publication": true
+    }
+  ]
+}
