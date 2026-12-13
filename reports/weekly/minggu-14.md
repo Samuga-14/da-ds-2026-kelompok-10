@@ -67,3 +67,9 @@ Tabel evaluasi dan grafik residual tersedia sebagai bahan bagian Hasil dan Pemba
 Persiapan deployment dan jurnal berjalan paralel. Bukti Render dan analisis diagnostik Intan, termasuk [PR #159](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/159), serta kontribusi EDA, kualitas data, dan dashboard Novsiana tetap tercatat. [Peta tugas final](../../docs/issue-task-map.md).
 
 Preflight kandidat lokal `c8bf9c4` lulus 141 tes Python, 57 tes JavaScript, dan smoke HTTP publik/admin dengan rilis pembanding. Laporan akhir memakai bukti evaluasi berkelompok dan hasil QA yang sudah tercatat. Deploy live dan UAT belum memiliki hasil untuk dilaporkan. [Checklist QA kandidat](../../docs/qa-integrasi-end-to-end-119.md#6-persiapan-samuel-setelah-pr-160) · [draf laporan](../../docs/laporan-akhir-proyek.md).
+
+## 7. Pembaruan pengumpulan · 13 Desember 2026 (WIB)
+
+- Production Render merespons health dan menampilkan 557 listing berizin pada pemeriksaan anonim. Warehouse berisi 557 accepted, 523 siap model, serta empat algoritma. Gradient Boosting (Tuned) tetap referensi produksi.
+- Hotfix LF/CRLF dan katalog sudah terintegrasi lewat #169 dan #171. SHA main baseline saat pemeriksaan adalah `19a9b0a`. [Deployment](https://tobakost-analytics.onrender.com/) · [PR hotfix](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/169) · [PR katalog](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/171)
+- Hasil smoke admin pada production dan rekap sesi UAT 3–5 pengguna belum tercatat pada pemeriksaan ini. Kandidat UI menunggu QA dan review. Tag final menunggu penerimaan. [#42](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/42) · [#115](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/115) · [#119](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/119)
