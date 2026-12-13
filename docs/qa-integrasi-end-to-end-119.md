@@ -116,3 +116,7 @@ Seluruh PR `#149`–`#156` telah **merged** ke `develop` (`a140ba05062a900176df0
 - [ ] **Blocker Deployment `#58` (`render.yaml`):** Baris `buildCommand` pada `render.yaml` saat ini masih menjalankan `train_models.train_and_save()` saat build Render. Perbaikannya ditangani pada tahap deployment `#58` terpisah agar Render memuat artefak produksi tervalidasi dari `models/registry/model_manifest.json` (`grouped-523-503226fc5cc8`) tanpa retraining saat build.
 - [ ] **Keputusan PM `@Samuga-14` pada `#42` & `#22`:** bukti izin/persetujuan responden survei, keputusan visibility repository & penanganan file data terlacak di GitHub, serta persetujuan publikasi dan penerimaan akhir `#22`.
 - [ ] Deployment `#58` + UAT `#115` + jurnal `#90/#114/#59` + laporan akhir/code freeze/merge `main`/tag `v1.0-final` (`#118`, `#119`, `#62`) — ditahan sesuai batas tahap saat ini.
+
+## Status kandidat main
+
+Keputusan PM untuk kandidat deployment. Approval dan integrasi ke main mendahului UAT. Kandidat 069e2df sudah lulus clean build dengan paket produksi, smoke publik/admin, 141 tes Python, dan 57 tes JavaScript. Pemeriksaan akses live #42 dilakukan bersama #58. Finalisasi laporan dan tag menunggu bukti aktual.
