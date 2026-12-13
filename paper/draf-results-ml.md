@@ -1,68 +1,64 @@
-# Hasil (Results) dan Pembahasan (Discussion): Pemodelan Machine Learning
+# Draf Results and Discussion Pemodelan ML (#114)
 
-> **Status draf Issue #114 untuk integrasi.** Naskah ini merangkum hasil eksperimen yang telah tersedia di repository. Tidak ada model yang dilatih ulang; angka ditranskripsikan dari artefak sumber, dan MAE berbobot berpresisi dua desimal dihitung langsung dari nilai CSV sebelum pembulatan. Perbandingan dengan penelitian terdahulu belum dimasukkan; pemilihan target jurnal dan referensinya menunggu kesepakatan Issue #90.
+Draf ini diserahkan ke #59 (naskah induk). Protokol: split grouped per grup properti, kohort primer N = 523 (418 latih, 105 holdout), GroupKFold lima lipatan pada data latih. Analisis sensitivitas memakai kohort N = 544 (435 latih, 109 holdout) tanpa filter IQR harga global. Eksperimen hedonik memakai 40 fitur dan dilaporkan terpisah dari model produksi 21 fitur. Semua nilai dalam Rp per bulan kecuali dinyatakan lain. Sumber tiap tabel tercantum di bawahnya dan dirangkum pada bagian "Jejak sumber".
 
-## Hasil (Results)
+## 1. Kinerja model produksi 21 fitur
 
-### 1. Protokol evaluasi dan pemisahan eksperimen
+Tabel 1 menunjukkan kinerja empat model pada 21 fitur. Gradient Boosting dipilih sebagai model produksi karena memiliki rata-rata CV MAE terendah (Rp80.621 ± 4.781). Random Forest memiliki MAE holdout yang lebih rendah (Rp71.504 dibanding Rp74.756), tetapi holdout bukan dasar pemilihan model. Hasil ini mendukung pemilihan Gradient Boosting menurut CV MAE, bukan klaim bahwa model itu terbaik pada semua metrik holdout. Linear Regression dan Ridge menghasilkan kinerja yang hampir sama dan tertinggal dari kedua model berbasis pohon pada semua metrik (R² holdout 0,5400 dan 0,5409).
 
-Hasil utama model produksi menggunakan 21 fitur dan kohort primer sebanyak 523 observasi `model_ready`. Pembagian berbasis grup properti menghasilkan 418 observasi latih dan 105 holdout. Grup dibentuk dari nama kos ternormalisasi, kecamatan, dan desa/kelurahan. Lima fold `GroupKFold` diterapkan pada data latih, dan pemilihan model dilakukan berdasarkan mean CV MAE sebelum holdout digunakan untuk pelaporan.
+**Tabel 1.** Kinerja empat model pada 21 fitur (N = 523; 418 latih, 105 holdout).
 
-Kohort sensitivitas 544 observasi, dengan 435 data latih dan 109 holdout, dilaporkan terpisah karena tidak menggunakan filter IQR harga global. Hasilnya bukan pengganti kohort produksi primer.
+| Model | CV MAE (rata-rata ± SD) | MAE holdout | RMSE holdout | MAPE holdout (%) | R² holdout |
+|---|---|---|---|---|---|
+| Linear Regression | 88.253 ± 7.181 | 84.659 | 110.174 | 13,08 | 0,5400 |
+| Ridge Regression | 88.225 ± 7.096 | 84.626 | 110.057 | 13,06 | 0,5409 |
+| Random Forest (Tuned) | 81.915 ± 3.987 | 71.504 | 89.193 | 10,63 | 0,6985 |
+| Gradient Boosting (Tuned) | 80.621 ± 4.781 | 74.756 | 92.338 | 11,22 | 0,6769 |
 
-Eksperimen OLS dan Ridge hedonik menggunakan 40 fitur, termasuk 15 dummy kecamatan. Eksperimen ini juga menggunakan 523 observasi dengan split grouped 418/105, tetapi merupakan spesifikasi dan tujuan analisis yang berbeda dari pipeline produksi 21 fitur. Karena itu, metrik kedua eksperimen tidak dibandingkan seolah-olah berasal dari ruang fitur yang sama.
+Sumber: `models/tuning_report.json`, `models/model_card.md`, `reports/experiments/issue-112/README.md`.
 
-Sumber protokol dan hasil: [laporan training #112](../reports/experiments/issue-112/README.md), [laporan MLR #29](../reports/experiments/issue-29/README.md), [laporan MLR terpadu](../docs/laporan-multiple-linear-regression.md), dan [model card](../models/model_card.md).
+Konfigurasi terpilih: Ridge alpha = 5; Random Forest n_estimators = 250, max_depth = 10, min_samples_split = 8, min_samples_leaf = 2; Gradient Boosting n_estimators = 100, learning_rate = 0,05, max_depth = 3, subsample = 0,8. Sumber: `models/tuning_report.json`.
 
-### 2. Hasil model produksi dengan 21 fitur
+## 2. Analisis sensitivitas kohort 544
 
-**Tabel 1. Perbandingan empat model produksi pada kohort primer 523 observasi (418 latih, 105 holdout). CV MAE dihitung pada lima fold grouped di data latih; MAE dan RMSE holdout dalam Rp/bulan.**
+Kohort ini tidak memakai filter IQR harga global (435 latih, 109 holdout). Gradient Boosting kembali memiliki CV MAE terkecil sehingga urutan pemilihan model tidak berubah. Nilai kohort ini tidak digabung dengan Tabel 1 karena definisi kohort dan holdout-nya berbeda.
 
-| Model (21 fitur) | CV MAE mean ± SD (Rp) | Holdout MAE (Rp) | Holdout RMSE (Rp) | Holdout MAPE (%) | Holdout R² |
-|---|---:|---:|---:|---:|---:|
-| Linear Regression (Baseline) | 88.253 ± 7.181 | 84.659 | 110.174 | 13,08 | 0,5400 |
-| Ridge Regression (L2 Tuned) | 88.225 ± 7.096 | 84.626 | 110.057 | 13,06 | 0,5409 |
-| Random Forest Regressor (Tuned) | 81.915 ± 3.987 | 71.504 | 89.193 | 10,63 | 0,6985 |
-| Gradient Boosting (Tuned) | **80.621 ± 4.781** | 74.756 | 92.338 | 11,22 | 0,6769 |
+**Tabel 2.** Kinerja pada kohort sensitivitas (N = 544).
 
-*Sumber: [README eksperimen #112](../reports/experiments/issue-112/README.md), [metrik holdout kohort 523](../reports/experiments/issue-112/cohort-523/metrics.csv), [skor CV kohort 523](../reports/experiments/issue-112/cohort-523/cv_scores.csv), dan [tuning report](../models/tuning_report.json). Nilai CV MAE digunakan untuk pemilihan model; parameter dan protokol lengkap tersedia pada sumber tersebut.*
+| Model | CV MAE | MAE holdout | RMSE holdout | MAPE holdout (%) | R² holdout |
+|---|---|---|---|---|---|
+| Linear Regression | 90.403 | 94.788 | 123.841 | 17,70 | 0,5593 |
+| Ridge Regression | 90.234 | 94.960 | 123.720 | 17,73 | 0,5602 |
+| Random Forest (Tuned) | 86.491 | 93.039 | 132.418 | 17,98 | 0,4962 |
+| Gradient Boosting (Tuned) | 83.408 | 93.683 | 134.393 | 17,91 | 0,4810 |
 
-Gradient Boosting dipilih karena memiliki mean CV MAE terendah di antara empat kandidat. Random Forest memiliki MAE holdout yang lebih rendah daripada Gradient Boosting, tetapi holdout merupakan data pelaporan setelah pemilihan, bukan dasar pemilihan model. Dengan demikian, klaim yang didukung adalah bahwa Gradient Boosting terpilih menurut protokol CV yang ditetapkan; bukan bahwa model tersebut terbaik pada setiap metrik holdout.
+Sumber: `reports/experiments/issue-112/README.md`. README tersebut hanya mencantumkan satu nilai CV MAE per model pada kohort ini sehingga SD antar-lipatan tidak dilaporkan.
 
-**Tabel 2. Analisis sensitivitas empat model pada kohort 544 observasi tanpa filter IQR harga global (435 latih, 109 holdout). MAE dan RMSE dalam Rp/bulan.**
+## 3. Ablation fitur
 
-| Model (21 fitur) | CV MAE (Rp) | Holdout MAE (Rp) | Holdout RMSE (Rp) | Holdout MAPE (%) | Holdout R² |
-|---|---:|---:|---:|---:|---:|
-| Linear Regression (Baseline) | 90.403 | 94.788 | 123.841 | 17,70 | 0,5593 |
-| Ridge Regression (L2 Tuned) | 90.234 | 94.960 | 123.720 | 17,73 | 0,5602 |
-| Random Forest Regressor (Tuned) | 86.491 | 93.039 | 132.418 | 17,98 | 0,4962 |
-| Gradient Boosting (Tuned) | **83.408** | 93.683 | 134.393 | 17,91 | 0,4810 |
+Ablation memakai Random Forest berparameter tetap (n_estimators = 150, max_depth = 6, min_samples_leaf = 2, random_state = 42, n_jobs = 1) dan lima lipatan grouped yang sama pada data latih. Penghilangan blok fasilitas dan skor beriringan dengan kenaikan CV MAE pada kedua kohort. Penghilangan blok jarak dan indeks menghasilkan penurunan kecil pada rata-rata CV MAE pada model dan split yang diuji. Hasil ini menggambarkan sensitivitas model terhadap blok fitur pada konfigurasi tersebut; hasilnya bukan bukti sebab-akibat dan tidak mengubah kontrak fitur produksi.
 
-*Sumber: [README eksperimen #112](../reports/experiments/issue-112/README.md), [metrik holdout kohort 544](../reports/experiments/issue-112/cohort-544/metrics.csv), dan [skor CV kohort 544](../reports/experiments/issue-112/cohort-544/cv_scores.csv). Sumber melaporkan mean CV MAE, tanpa SD antar-fold. Kohort sensitivitas dan holdout-nya berbeda dari Tabel 1.*
+**Tabel 3.** Ablation Random Forest berparameter tetap.
 
-Pada kohort sensitivitas, nilai metrik berbeda dari kohort primer. Hal ini menggarisbawahi pentingnya menyebutkan definisi kohort bersama hasil; kedua tabel tidak boleh digabungkan atau diperlakukan sebagai satu evaluasi.
+| Kohort | Skenario | Jumlah fitur | CV MAE (rata-rata ± SD) | Perubahan vs. lengkap |
+|---|---|---|---|---|
+| 523 | Lengkap | 21 | 82.414 ± 4.590 | 0 |
+| 523 | Tanpa fasilitas dan skor | 8 | 98.446 ± 12.010 | +16.032 |
+| 523 | Tanpa jarak dan indeks | 16 | 80.799 ± 5.111 | −1.615 |
+| 544 | Lengkap | 21 | 87.779 ± 10.063 | 0 |
+| 544 | Tanpa fasilitas dan skor | 8 | 120.551 ± 19.305 | +32.771 |
+| 544 | Tanpa jarak dan indeks | 16 | 84.840 ± 9.241 | −2.939 |
 
-### 3. Ablation fitur dan validasi antar-kecamatan
+Sumber: `reports/experiments/issue-133/README.md`. Nilai RF lengkap pada Tabel 3 (Rp82.414 ± 4.590) berbeda dari RF Tuned pada Tabel 1 (Rp81.915 ± 3.987) karena konfigurasi berbeda: #112 memakai RF Tuned (250 estimator), #133 memakai parameter tetap di atas. Keduanya tidak digabung.
 
-**Tabel 3. Ablation Random Forest berparameter tetap dengan lima fold grouped pada data latih: kohort primer N=523 (418 latih) dan sensitivitas N=544 (435 latih). MAE dalam Rp/bulan; nilai dalam kurung adalah SD antar-fold.**
+## 4. Validasi antar-kecamatan
 
-| Kohort | Skenario | Jumlah fitur | CV MAE mean ± SD (Rp) | Perubahan MAE vs lengkap (Rp) |
-|---|---|---:|---:|---:|
-| 523 (418 latih) | Lengkap | 21 | 82.414 ± 4.590 | 0 |
-| 523 (418 latih) | Tanpa fasilitas dan skor | 8 | 98.446 ± 12.010 | +16.032 |
-| 523 (418 latih) | Tanpa jarak dan indeks | 16 | 80.799 ± 5.111 | −1.615 |
-| 544 (435 latih) | Lengkap | 21 | 87.779 ± 10.063 | 0 |
-| 544 (435 latih) | Tanpa fasilitas dan skor | 8 | 120.551 ± 19.305 | +32.771 |
-| 544 (435 latih) | Tanpa jarak dan indeks | 16 | 84.840 ± 9.241 | −2.939 |
+Validasi leave-one-district-out memakai Random Forest tetap 21 fitur pada bagian latih untuk 16 kecamatan. MAE berbobot (menurut N latih) adalah Rp85.997 pada kohort 523 dan Rp90.106 pada kohort 544. Ukuran kecamatan tidak seimbang dan beberapa kecamatan bersampel sangat kecil sehingga MAE per kecamatan tidak sama presisinya. Validasi ini menahan kecamatan dari satu periode survei; ia tidak menguji periode waktu atau wilayah baru.
 
-*Sumber: [README eksperimen #133](../reports/experiments/issue-133/README.md), [ringkasan ablation kohort 523](../reports/experiments/issue-133/cohort-523/ablation_summary.csv), [fold ablation kohort 523](../reports/experiments/issue-133/cohort-523/ablation_folds.csv), [ringkasan ablation kohort 544](../reports/experiments/issue-133/cohort-544/ablation_summary.csv), dan [fold ablation kohort 544](../reports/experiments/issue-133/cohort-544/ablation_folds.csv). Random Forest berparameter tetap; fold sama dalam setiap skenario dan preprocessing dipelajari dari data latih.*
+**Tabel 4.** Validasi leave-one-district-out (Rp/bulan).
 
-Penghapusan blok fasilitas dan skor menaikkan MAE pada kelima fold di kedua kohort. Penghapusan blok jarak dan indeks menurunkan MAE pada empat dari lima fold di masing-masing kohort, tetapi besar efeknya bervariasi antar-fold. Temuan tersebut berlaku untuk model, parameter, fitur, dan split yang diuji; hasil ini tidak membuktikan bahwa fasilitas atau jarak menyebabkan perubahan harga, dan tidak dengan sendirinya menetapkan perubahan pada kontrak fitur produksi.
-
-**Tabel 4. Validasi leave-one-district-out dengan Random Forest tetap 21 fitur pada bagian latih untuk 16 kecamatan. Konfigurasi: `n_estimators=150`, `max_depth=6`, `min_samples_leaf=2`, `random_state=42`, `n_jobs=1`. N adalah jumlah observasi kecamatan yang ditahan; MAE dalam Rp/bulan.**
-
-| Kecamatan | N 523 | MAE 523 (Rp) | N 544 | MAE 544 (Rp) |
-|---|---:|---:|---:|---:|
+| Kecamatan | N (523) | MAE (523) | N (544) | MAE (544) |
+|---|---|---|---|---|
 | Ajibata | 21 | 53.614 | 20 | 55.951 |
 | Balige | 159 | 99.503 | 172 | 98.810 |
 | Bonatua Lunasi | 6 | 35.392 | 5 | 39.879 |
@@ -79,121 +75,112 @@ Penghapusan blok fasilitas dan skor menaikkan MAE pada kelima fold di kedua koho
 | Silaen | 15 | 71.083 | 16 | 94.331 |
 | Tampahan | 9 | 71.258 | 7 | 97.679 |
 | Uluan | 3 | 47.081 | 7 | 51.113 |
-| **MAE berbobot (total N latih)** | **418** | **85.997** | **435** | **90.106** |
+| **MAE berbobot (total N latih)** | 418 | 85.997 | 435 | 90.106 |
 
-*Sumber: [README eksperimen #133](../reports/experiments/issue-133/README.md), [CSV validasi kohort 523](../reports/experiments/issue-133/cohort-523/district_validation.csv), dan [CSV validasi kohort 544](../reports/experiments/issue-133/cohort-544/district_validation.csv). Setiap kecamatan ditahan utuh dari bagian latih; angka total adalah MAE berbobot.*
+Sumber: `reports/experiments/issue-133/README.md`, `reports/experiments/issue-133/cohort-523/district_validation.csv`, `reports/experiments/issue-133/cohort-544/district_validation.csv`.
 
-Dari nilai asli `n_validation` dan `mae_rp` pada CSV sebelum pembulatan, MAE berbobot adalah Rp85.996,51 (N=418) pada kohort primer dan Rp90.105,84 (N=435) pada kohort sensitivitas; tabel menampilkannya ke Rupiah terdekat. MAE berbeda antar-kecamatan pada validasi ini. Ukuran kelompok tidak seimbang, termasuk beberapa kecamatan dengan N sangat kecil. Evaluasi ini menahan kecamatan dari satu periode survei; hasilnya bukan validasi pada periode waktu baru atau wilayah di luar Kabupaten Toba.
+## 5. Feature importance
 
-### 4. Feature importance model produksi
+Pada Random Forest (Tuned), skor kelengkapan fasilitas memiliki importance tertinggi, disusul luas kamar dan indeks aksesibilitas lokasi. Skor kelengkapan fasilitas adalah gabungan indikator fasilitas dengan bobot yang ditetapkan di awal sehingga nilainya mewakili kelompok fasilitas dan tidak dapat dipisahkan menjadi pengaruh tiap fasilitas. Nilai ini adalah ukuran pembagian impurity (mean decrease in impurity) pada 418 data latih, bukan pengaruh kausal, dan bukan importance dari Gradient Boosting yang menjadi model produksi.
 
-**Tabel 5. Tiga feature importance teratas Random Forest produksi 21 fitur pada kohort primer N=523 (model dilatih pada 418 data latih). Importance dinyatakan sebagai proporsi (%) dan dihitung dengan mean decrease in impurity (`squared_error`).**
+**Tabel 5.** Tiga fitur teratas Random Forest (Tuned), 21 fitur.
 
-| Fitur | Importance (%) |
-|---|---:|
-| Skor kelengkapan fasilitas | 57,04 |
-| Luas kamar (`luas_kamar_m2`) | 16,56 |
-| Indeks aksesibilitas lokasi | 4,39 |
+| Peringkat | Fitur | Importance (%) |
+|---|---|---|
+| 1 | Skor kelengkapan fasilitas | 57,04 |
+| 2 | Luas kamar (m²) | 16,56 |
+| 3 | Indeks aksesibilitas lokasi | 4,39 |
 
-*Sumber: [model card](../models/model_card.md) dan [tuning report](../models/tuning_report.json). Metode: mean decrease in impurity dengan kriteria regresi `squared_error`; estimator yang dirujuk adalah Random Forest Regressor (Tuned), bukan Gradient Boosting.*
+Sumber: `models/model_card.md`, `models/tuning_report.json`.
 
-Pada estimator Random Forest produksi, importance terbesar di antara fitur yang dicatat adalah skor kelengkapan fasilitas, diikuti luas kamar dan indeks aksesibilitas. Importance ini menjelaskan pembagian impurity dalam model; nilainya bukan persentase kontribusi kausal terhadap harga dan bukan slope Rupiah.
+## 6. Eksperimen hedonik 40 fitur
 
-### 5. Eksperimen hedonik OLS dan Ridge dengan 40 fitur
+Eksperimen hedonik memakai 40 fitur (25 fitur inti dan 15 dummy kecamatan, Balige sebagai acuan) pada kohort 523 dengan split grouped 418/105 dan lima lipatan grouped. Ridge memakai StandardScaler yang dipelajari dari data latih pada setiap lipatan; koefisien dikembalikan ke satuan asli fitur. Ridge (alpha = 10) memiliki CV MAE sedikit lebih rendah daripada OLS (Rp78.303 dibanding Rp78.728) dan MAE holdout yang lebih rendah sekitar Rp253. Selisih ini kecil dan berlaku pada holdout yang diamati. Metrik Tabel 6 tidak dibandingkan langsung dengan Tabel 1 karena ruang fitur dan tujuan analisis berbeda: model produksi untuk prediksi, model hedonik untuk menafsirkan asosiasi.
 
-Bagian ini melaporkan eksperimen hedonik #29 secara terpisah dari tabel model produksi. Model menggunakan 40 fitur, split grouped 418/105, serta lima fold grouped pada data latih. Ridge menggunakan StandardScaler yang dipelajari pada data latih tiap fold dan nilai alpha dipilih berdasarkan CV MAE. Koefisien Ridge pada tabel slope dikembalikan ke satuan fitur asal (Rupiah per unit input), bukan dilaporkan sebagai koefisien terstandardisasi.
+**Tabel 6.** Kinerja model hedonik 40 fitur (N = 523; 418 latih, 105 holdout).
 
-**Tabel 6. Perbandingan model hedonik 40 fitur pada kohort 523 (418 latih, 105 holdout). CV MAE menggunakan lima fold grouped; MAE dan RMSE dalam Rp/bulan.**
-
-| Model hedonik | CV MAE (Rp) | Holdout MAE (Rp) | Holdout RMSE (Rp) | Holdout MAPE (%) | Holdout R² |
-|---|---:|---:|---:|---:|---:|
+| Model | CV MAE | MAE holdout | RMSE holdout | MAPE holdout (%) | R² holdout |
+|---|---|---|---|---|---|
 | OLS | 78.727,88 | 74.556,66 | 91.986,50 | 11,03 | 0,6793 |
-| Ridge (`alpha=10`) | **78.302,84** | **74.303,62** | **91.771,73** | **10,99** | **0,6808** |
+| Ridge (alpha = 10) | 78.302,84 | 74.303,62 | 91.771,73 | 10,99 | 0,6808 |
 
-*Sumber: [README eksperimen #29](../reports/experiments/issue-29/README.md), [JSON grouped metrik dan koefisien](../reports/experiments/issue-29/mlr_coefficients_grouped.json), dan [laporan MLR](../docs/laporan-multiple-linear-regression.md). Ridge alpha 10 dipilih berdasarkan CV MAE di antara kandidat hedonik OLS dan Ridge.*
+**Tabel 7.** Contoh slope hedonik: asosiasi per perubahan satu unit dengan prediktor lain tetap (Rp/bulan).
 
-Pada run ini, holdout MAE Ridge sekitar Rp253 lebih rendah daripada OLS. Selisih tersebut hanya mendeskripsikan holdout yang dievaluasi dan tidak membuktikan bahwa keunggulan yang sama akan bertahan pada sampel lain. Metrik pada tabel ini tidak dibandingkan langsung dengan Tabel 1 karena jumlah dan definisi fiturnya berbeda.
-
-**Tabel 7. Contoh slope OLS dan Ridge pada eksperimen hedonik 40 fitur, kohort N=523 (418 latih, 105 holdout). Model dan Ridge alpha dipilih dengan lima fold grouped CV; koefisien fit akhir memakai data latih. Slope menyatakan asosiasi prediksi tarif (Rp/bulan) per satu unit perubahan fitur atau perbandingan kategori.**
-
-| Perubahan fitur | Slope OLS (Rp/bulan) | Slope Ridge (`alpha=10`, Rp/bulan) |
-|---|---:|---:|
-| Luas kamar bertambah 1 m² | +8.364,13 | +8.191,62 |
+| Perubahan | Slope OLS | Slope Ridge (alpha = 10) |
+|---|---|---|
+| Luas kamar +1 m² | +8.364,13 | +8.191,62 |
 | Ada AC dibanding tanpa AC | +219.999,91 | +215.415,44 |
 | Ada Wi-Fi dibanding tanpa Wi-Fi | +66.345,30 | +65.769,84 |
-| Kamar mandi dalam dibanding kategori tanpa kamar mandi dalam | +39.280,58 | +37.822,22 |
+| Kamar mandi dalam dibanding tidak | +39.280,58 | +37.822,22 |
 | Penyewa mahasiswa dibanding pekerja | −18.900,72 | −17.662,00 |
-| Jarak ke jalan raya bertambah 1 meter | −46,31 | −44,91 |
+| Jarak ke jalan raya +1 m | −46,31 | −44,91 |
 
-*Sumber: [README eksperimen #29](../reports/experiments/issue-29/README.md), [JSON grouped metrik dan koefisien](../reports/experiments/issue-29/mlr_coefficients_grouped.json), dan [laporan MLR](../docs/laporan-multiple-linear-regression.md). Slope Ridge dikembalikan ke satuan input asal; keduanya merupakan asosiasi kondisional, bukan efek kausal.*
+Sumber: `reports/experiments/issue-29/README.md`, `docs/laporan-multiple-linear-regression.md`. Koefisien ini menunjukkan asosiasi bersyarat dalam spesifikasi model, bukan perubahan tarif yang disebabkan oleh atribut. Interpretasi kategori mengikuti kategori referensi model. Standar error dan uji signifikansi belum tersedia.
 
-Koefisien menunjukkan asosiasi kondisional dalam model dengan prediktor lain dipertahankan tetap, bukan perubahan tarif yang disebabkan oleh fitur. Interpretasi juga bergantung pada kategori referensi. Indikator fasilitas dan jumlah fasilitas dapat tumpang tindih sehingga koefisien individual perlu dibaca bersama spesifikasi model.
+## 7. Residual holdout agregat
 
-### 6. Analisis residual holdout agregat
+Untuk publikasi, 105 observasi holdout diringkas dalam 10 kelompok berisi 10–11 observasi, dan residual agregat dibulatkan ke Rp5.000. Residual didefinisikan sebagai aktual dikurangi prediksi; residual positif berarti model memprediksi lebih rendah daripada aktual. Pada Gradient Boosting produksi, rata-rata residual holdout adalah sekitar +Rp15.000 dengan simpangan baku sekitar Rp90.000; tujuh dari sepuluh kelompok memiliki residual rata-rata positif. Nilai positif ini menggambarkan kecenderungan memprediksi lebih rendah pada holdout yang diamati dan tidak membuktikan bias pada populasi lain. Grafik agregat tidak mendukung interpretasi kasus individual.
 
-Residual didefinisikan sebagai nilai aktual dikurangi prediksi. Residual positif berarti prediksi lebih rendah daripada aktual; residual negatif berarti prediksi lebih tinggi. Untuk keluaran publik, 105 holdout diringkas menjadi 10 kelompok berisi 10–11 observasi dan nilai Rupiah dibulatkan ke Rp5.000.
+**Tabel 8.** Ringkasan residual holdout agregat (N = 105 per model).
 
-**Tabel 8. Ringkasan residual holdout agregat pada split grouped untuk model produksi 21 fitur dan hedonik 40 fitur. Setiap model memakai N=105; residual diringkas dalam 10 bin berisi 10–11 observasi, dengan mean dan SD dibulatkan ke Rp5.000. MAE, RMSE, dan residual dalam Rp/bulan.**
+| Model dan ruang fitur | MAE holdout | RMSE holdout | Mean residual | SD residual | Kelompok positif tertinggi | Kelompok negatif terendah |
+|---|---|---|---|---|---|---|
+| Gradient Boosting, produksi 21 fitur | 74.756,32 | 92.337,93 | +15.000 | 90.000 | Kelompok 4 (N = 11), +65.000 | Kelompok 1 (N = 11), −20.000 |
+| OLS, hedonik 40 fitur | 74.556,66 | 91.986,50 | +10.000 | 90.000 | Kelompok 8 (N = 10), +70.000 | Kelompok 10 (N = 10), −50.000 |
+| Ridge alpha = 10, hedonik 40 fitur | 74.303,62 | 91.771,73 | +10.000 | 90.000 | Kelompok 8 (N = 10), +70.000 | Kelompok 10 (N = 10), −55.000 |
 
-| Model dan ruang fitur | Holdout MAE (Rp) | Holdout RMSE (Rp) | Mean residual (Rp) | SD residual (Rp) | Kelompok residual positif tertinggi | Kelompok residual negatif terendah |
-|---|---:|---:|---:|---:|---|---|
-| Gradient Boosting, produksi 21 fitur (#112) | 74.756,32 | 92.337,93 | +15.000 | 90.000 | Kelompok 4, N=11, +65.000 | Kelompok 1, N=11, −20.000 |
-| OLS, hedonik 40 fitur (Issue #29; PR #148) | 74.556,66 | 91.986,50 | +10.000 | 90.000 | Kelompok 8, N=10, +70.000 | Kelompok 10, N=10, −50.000 |
-| Ridge `alpha=10`, hedonik 40 fitur (Issue #29; PR #148) | 74.303,62 | 91.771,73 | +10.000 | 90.000 | Kelompok 8, N=10, +70.000 | Kelompok 10, N=10, −55.000 |
+Sumber: `reports/figures/issue-18/grouped/gb_prod_residual_summary_aggregate.json`, `mlr_ols_residual_summary_aggregate.json`, `mlr_ridge_residual_summary_aggregate.json`, `docs/laporan-multiple-linear-regression.md`.
 
-*Sumber: [laporan MLR](../docs/laporan-multiple-linear-regression.md), ringkasan residual [Gradient Boosting produksi](../reports/figures/issue-18/grouped/gb_prod_residual_summary_aggregate.json), [OLS hedonik](../reports/figures/issue-18/grouped/mlr_ols_residual_summary_aggregate.json), [Ridge hedonik](../reports/figures/issue-18/grouped/mlr_ridge_residual_summary_aggregate.json), serta CSV bin residual [GB](../reports/figures/issue-18/grouped/gb_prod_residual_bins_aggregate.csv), [OLS](../reports/figures/issue-18/grouped/mlr_ols_residual_bins_aggregate.csv), dan [Ridge](../reports/figures/issue-18/grouped/mlr_ridge_residual_bins_aggregate.csv). Gambar residual merupakan ringkasan agregat, bukan titik kasus individual.*
+**Gambar yang dipakai** (semua di `reports/figures/issue-18/grouped/`):
 
-Ringkasan ini menggambarkan error pada holdout tertentu. Rata-rata residual yang positif tidak dengan sendirinya menunjukkan bias di luar sampel, dan kelompok residual bukan kategori kewajaran harga.
+- Gambar 1. Aktual dan prediksi Gradient Boosting produksi: `gb_prod_actual_vs_predicted_aggregate.png`
+- Gambar 2. Residual agregat Gradient Boosting produksi: `gb_prod_residual_aggregate.png`
+- Gambar 3. Aktual dan prediksi OLS hedonik: `mlr_ols_actual_vs_predicted_aggregate.png`
+- Gambar 4. Residual agregat OLS hedonik: `mlr_ols_residual_aggregate.png`
+- Gambar 5. Aktual dan prediksi Ridge hedonik: `mlr_ridge_actual_vs_predicted_aggregate.png`
+- Gambar 6. Residual agregat Ridge hedonik: `mlr_ridge_residual_aggregate.png`
 
-#### Gambar hasil evaluasi
+Judul di dalam gambar OLS dan Ridge memakai label generik ("Linear Regression (Baseline)") dan tidak menampilkan jumlah fitur maupun alpha; keterangan gambar harus menyebut "hedonik 40 fitur" agar tidak tertukar dengan model produksi.
 
-**Gambar 1. Tarif aktual dan prediksi Gradient Boosting produksi (21 fitur) pada holdout grouped.** N=105 dalam 10 kelompok; sumbu x adalah rata-rata tarif aktual dan sumbu y rata-rata prediksi (Rp/bulan), dibulatkan ke Rp5.000. Sumber: [run #112](../reports/experiments/issue-112/README.md); [file grafik](../reports/figures/issue-18/grouped/gb_prod_actual_vs_predicted_aggregate.png).
+## 8. Protokol yang tidak boleh dicampur
 
-![Gambar 1. Aktual vs prediksi, Gradient Boosting produksi 21 fitur](../reports/figures/issue-18/grouped/gb_prod_actual_vs_predicted_aggregate.png)
+Laporan MLR menyimpan hasil historis dari split acak 80:20 dengan 40 fitur (misalnya OLS CV MAE Rp73.949,31 dan MAE uji Rp74.982,14; Ridge alpha = 1 CV MAE Rp73.676,97 dan MAE uji Rp74.629,41). Hasil arsip itu terikat pada protokol historisnya dan tidak dipakai untuk menggantikan hasil grouped pada Tabel 1–8. Hasil split acak 21 fitur pada versi lama naskah (Random Forest MAE Rp69.786, R² 0,6749) juga tidak dipakai.
 
-**Gambar 2. Residual agregat Gradient Boosting produksi (21 fitur) pada holdout grouped.** N=105; sumbu x adalah rata-rata prediksi per bin dan sumbu y rata-rata residual aktual−prediksi (Rp/bulan); 10 bin berisi N=10–11, dibulatkan ke Rp5.000. Sumber: [run #112](../reports/experiments/issue-112/README.md), [ringkasan residual](../reports/figures/issue-18/grouped/gb_prod_residual_summary_aggregate.json), [CSV bin](../reports/figures/issue-18/grouped/gb_prod_residual_bins_aggregate.csv).
+## 9. Pembahasan
 
-![Gambar 2. Residual agregat, Gradient Boosting produksi 21 fitur](../reports/figures/issue-18/grouped/gb_prod_residual_aggregate.png)
+Pola pada data Toba sejalan dengan studi terdahulu bahwa fasilitas kamar, terutama AC dan kamar mandi dalam, berhubungan dengan harga sewa yang lebih tinggi [5], [6], dan keunggulan model berbasis pohon atas regresi linear sejalan dengan hasil di Batam [10]. R² holdout Random Forest (0,6985) dan Gradient Boosting (0,6769) berada pada kisaran yang sama dengan R² terbaik studi di Jakarta (0,6333) [5]. Perbandingan ini terbatas karena ruang evaluasinya berbeda: penelitian ini melaporkan R² pada holdout grouped per properti di Kabupaten Toba, sedangkan [5] memakai data, fitur, dan prosedur evaluasi yang berbeda di Jakarta. Selisih kinerja Random Forest dan Gradient Boosting kecil, sehingga pemilihan Gradient Boosting melalui CV MAE tidak boleh dibaca sebagai keunggulan pada setiap metrik. Ablation dan validasi antar-kecamatan menunjukkan bahwa blok fasilitas dan skor paling berkaitan dengan akurasi prediksi, dan bahwa kesalahan prediksi berbeda cukup besar antarkecamatan (misalnya Borbor dan Habinsaran lebih tinggi daripada Ajibata dan Bonatua Lunasi), tetapi ukuran sampel kecamatan yang kecil membatasi kepastian angka per kecamatan.
 
-**Gambar 3. Tarif aktual dan prediksi OLS hedonik (40 fitur) pada holdout grouped.** N=105 dalam 10 kelompok; sumbu x adalah rata-rata tarif aktual dan sumbu y rata-rata prediksi (Rp/bulan), dibulatkan ke Rp5.000. Sumber: [eksperimen Issue #29, diimplementasikan melalui PR #148](../reports/experiments/issue-29/README.md), [JSON grouped metrik](../reports/experiments/issue-29/mlr_coefficients_grouped.json).
+## 10. Keterbatasan
 
-![Gambar 3. Aktual vs prediksi, OLS hedonik 40 fitur](../reports/figures/issue-18/grouped/mlr_ols_actual_vs_predicted_aggregate.png)
+1. Data berasal dari satu periode survei; belum ada validasi temporal maupun eksternal.
+2. Pengelompokan properti memakai proksi nama kos, kecamatan, dan desa/kelurahan sehingga identitas fisik properti yang ambigu belum dapat dipastikan.
+3. Sebaran sampel tidak merata antarkecamatan dan beberapa kecamatan bersampel kecil.
+4. Kohort primer memakai filter IQR harga; analisis tanpa filter dilaporkan terpisah (N = 544).
+5. Hanya 13 unit ber-AC pada data siap model sehingga koefisien dan importance AC kurang stabil.
+6. Harga dilaporkan penghuni, bukan pemilik kos.
+7. Koefisien hedonik, importance, dan ablation menunjukkan asosiasi, bukan sebab-akibat; koefisien belum dilengkapi galat baku dan uji signifikansi.
+8. Residual publik diagregasi demi privasi sehingga kasus individual tidak dapat ditafsirkan dari grafik.
 
-**Gambar 4. Residual agregat OLS hedonik (40 fitur) pada holdout grouped.** N=105; sumbu x adalah rata-rata prediksi per bin dan sumbu y rata-rata residual aktual−prediksi (Rp/bulan); 10 bin berisi N=10–11, dibulatkan ke Rp5.000. Sumber: [eksperimen Issue #29, diimplementasikan melalui PR #148](../reports/experiments/issue-29/README.md), [ringkasan residual](../reports/figures/issue-18/grouped/mlr_ols_residual_summary_aggregate.json), [CSV bin](../reports/figures/issue-18/grouped/mlr_ols_residual_bins_aggregate.csv).
+## 11. Kesimpulan bagian ini
 
-![Gambar 4. Residual agregat, OLS hedonik 40 fitur](../reports/figures/issue-18/grouped/mlr_ols_residual_aggregate.png)
+Pada kohort primer (N = 523; 418 latih, 105 holdout), Gradient Boosting 21 fitur dipilih berdasarkan rata-rata CV MAE terendah (Rp80.621 per bulan), sedangkan Random Forest memiliki MAE holdout lebih rendah (Rp71.504 dibanding Rp74.756). Hasil ini konsisten pada kohort sensitivitas 544 untuk pemilihan berdasarkan CV MAE. Pada eksperimen hedonik 40 fitur, Ridge (alpha = 10) sedikit lebih baik daripada OLS. Hasilnya menggambarkan asosiasi prediktif pada data survei, bukan hubungan sebab-akibat.
 
-**Gambar 5. Tarif aktual dan prediksi Ridge hedonik (`alpha=10`, 40 fitur) pada holdout grouped.** N=105 dalam 10 kelompok; sumbu x adalah rata-rata tarif aktual dan sumbu y rata-rata prediksi (Rp/bulan), dibulatkan ke Rp5.000. Sumber: [eksperimen Issue #29, diimplementasikan melalui PR #148](../reports/experiments/issue-29/README.md), [JSON grouped metrik](../reports/experiments/issue-29/mlr_coefficients_grouped.json).
+## Daftar rujukan yang dipakai di bagian ini
 
-![Gambar 5. Aktual vs prediksi, Ridge hedonik 40 fitur](../reports/figures/issue-18/grouped/mlr_ridge_actual_vs_predicted_aggregate.png)
+[5] Syawaludin and A. B. Sunu W.A., "Perbandingan model ensemble learning dalam memprediksi harga sewa indekos di Jakarta," J. Inform. dan Tek. Elektro Terapan, vol. 13, no. 3S1, pp. 1453–1463, 2025, doi: 10.23960/jitet.v13i3S1.7737.
 
-**Gambar 6. Residual agregat Ridge hedonik (`alpha=10`, 40 fitur) pada holdout grouped.** N=105; sumbu x adalah rata-rata prediksi per bin dan sumbu y rata-rata residual aktual−prediksi (Rp/bulan); 10 bin berisi N=10–11, dibulatkan ke Rp5.000. Sumber: [eksperimen Issue #29, diimplementasikan melalui PR #148](../reports/experiments/issue-29/README.md), [ringkasan residual](../reports/figures/issue-18/grouped/mlr_ridge_residual_summary_aggregate.json), [CSV bin](../reports/figures/issue-18/grouped/mlr_ridge_residual_bins_aggregate.csv).
+[6] H. I. Muntazhar, I. R. Setiawan, and Prajoko, "Analisis faktor penentu harga indekos di Kota Sukabumi menggunakan algoritma random forest regressor," J. Inform. dan Tek. Elektro Terapan, vol. 14, no. 3, 2026, doi: 10.23960/jitet.v14i3.10720.
 
-![Gambar 6. Residual agregat, Ridge hedonik 40 fitur](../reports/figures/issue-18/grouped/mlr_ridge_residual_aggregate.png)
+[10] Y. Christian, Herman, and Jerry, "Rental price prediction of boarding houses in Batam City using linear regression and random forest algorithms," J. Appl. Inform. Comput., vol. 7, no. 2, pp. 263–270, Dec. 2023, doi: 10.30871/jaic.v7i2.6732.
 
-## Pembahasan (Discussion)
+## Jejak sumber
 
-### 7. Pembahasan hasil dan keterbatasan
-
-Hasil eksperimen produksi dan hedonik menjawab pertanyaan yang berbeda. Model produksi 21 fitur dipilih untuk penggunaan estimasi berdasarkan CV MAE. Model hedonik 40 fitur menyajikan koefisien yang lebih rinci untuk membahas asosiasi kondisional. Karena spesifikasi, tujuan, dan konfigurasi model berbeda, perbedaan MAE di antara kedua kelompok bukan bukti bahwa satu ruang fitur secara umum lebih baik.
-
-Pada ablation, penghapusan blok fasilitas meningkatkan CV MAE dalam kedua kohort, sedangkan penghapusan blok jarak sedikit menurunkannya pada konfigurasi yang diuji. Validasi antar-kecamatan juga memperlihatkan MAE yang berbeda menurut kecamatan dan ukuran kelompok. Temuan ini dapat menjadi bahan pembahasan kinerja model pada data yang tersedia, tetapi tidak membuktikan dampak kausal fitur atau kinerja pada daerah maupun periode baru.
-
-Interpretasi harus mempertimbangkan keterbatasan berikut:
-
-- Kohort primer 523 menggunakan filter IQR harga historis; kohort 544 tanpa filter dilaporkan sebagai sensitivitas terpisah.
-- Seluruh observasi berasal dari satu periode survei. Validasi antar-kecamatan tetap menggunakan observasi dari periode yang sama.
-- Grup properti dibentuk dari proksi nama kos, kecamatan, dan desa/kelurahan; identitas fisik properti yang ambigu belum dapat dipastikan.
-- Jumlah observasi per kecamatan tidak seimbang; beberapa kelompok validasi sangat kecil.
-- Feature importance dan slope adalah ukuran model/asosiasi, bukan bukti sebab-akibat.
-- Residual yang disajikan untuk publik telah diagregasi demi privasi; interpretasi kasus individual tidak didukung oleh gambar dan tabel publik.
-- Perbandingan dengan penelitian terdahulu belum ditulis karena target jurnal dan daftar referensi masih menunggu kesepakatan Issue #90.
-
-### Status kriteria Issue #114
-
-- Tabel empat model produksi, ablation, dan validasi antar-kecamatan sudah disusun dari hasil yang tercatat.
-- Pemisahan 21 fitur produksi dan 40 fitur hedonik dinyatakan eksplisit pada protokol, judul tabel, dan pembahasan.
-- Slope, residual, feature importance, metode, jumlah observasi, serta keterbatasan ditautkan ke sumber run terkait.
-- Tabel dan gambar diberi nomor, judul, satuan/metode, N, dan tautan ke sumber eksperimen atau artefak pendukung.
-- Konfigurasi model leave-one-district-out dan presisi MAE berbobot dari CSV sumber dicantumkan.
-- Perbandingan literatur belum dimasukkan sampai Issue #90 menyepakati target serta referensi yang dapat diverifikasi; tidak ada angka atau hasil penelitian terdahulu yang ditambahkan.
+| Tabel | Sumber | Status verifikasi |
+|---|---|---|
+| 1 | `models/tuning_report.json`, `models/model_card.md`, README #112 | Terverifikasi; angka CV dan holdout cocok |
+| 2 | README #112 | Terverifikasi; angka CV dan seluruh metrik holdout cocok |
+| 3 | README #133 | Terverifikasi; nilai ablation dan konfigurasi cocok |
+| 4 | README #133, `district_validation.csv` (cohort-523 dan cohort-544) | Terverifikasi; jumlah sampel dan MAE per kecamatan cocok dengan README |
+| 5 | `models/model_card.md`, `models/tuning_report.json` | Terverifikasi; feature importance cocok dengan sumber |
+| 6 dan 7 | README #29, `docs/laporan-multiple-linear-regression.md` | Terverifikasi; metrik dan koefisien cocok dengan sumber |
+| 8 | JSON ringkasan residual `reports/figures/issue-18/grouped/` | Terverifikasi; ketiga model cocok dengan JSON agregat |
