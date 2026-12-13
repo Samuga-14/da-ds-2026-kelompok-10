@@ -103,9 +103,9 @@ test('Issue #116: APP_PAYLOAD starts empty and syncWithBackendApi handles loadin
   // 2. API HTTP 503 error state
   await context.syncWithBackendApi();
   assert.equal(elements.get('apiLoadingNotice').classList.contains('hidden'), true);
-  assert.match(elements.get('apiBadge').textContent, /API error/i);
+  assert.match(elements.get('apiBadge').textContent, /Data belum dapat dimuat/i);
   assert.doesNotMatch(elements.get('apiFallbackNotice').className, /\bhidden\b/);
-  assert.match(elements.get('apiFallbackNotice').textContent, /HTTP 503/);
+  assert.match(elements.get('apiFallbackNotice').textContent, /Muat ulang halaman/i);
 
   // 3. Normal 557 accepted aggregate public response
   analyticsImpl = async () => ({

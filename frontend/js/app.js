@@ -16,7 +16,7 @@
     };
     const normalizeLabel = (value) => String(value ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('id');
     const baseDarkLayout = (extra = {}) => Object.assign({
-      paper_bgcolor: 'rgba(0,0,0,0)',
+      paper_bgcolor: 'rgba(0,0,0,0)', separators: ',.',
       plot_bgcolor: '#ffffff',
       font: { color: '#475569', family: 'Inter, system-ui, sans-serif', size: 12 },
       margin: { t: 42, r: 24, b: 64, l: 76 },
@@ -292,7 +292,7 @@
         if (fresh.row_access_restricted) {
           setIssue44DataAvailability(
             false,
-            'Mode agregat publik aktif: baris per unit dibatasi sesuai izin data (#42); ringkasan agregat, prediksi, dan evaluasi holdout Tab 9 tetap tersedia.'
+            'Rincian survei per observasi hanya tersedia bagi pihak berwenang.'
           );
         } else {
           try {
@@ -325,13 +325,13 @@
         if (fresh.row_access_restricted) {
           const totalCount = Number(fresh.total_records || 0);
           setDataSourceStatus(
-            `SQLite API · Agregat Publik (${totalCount} observasi)`,
-            `SQLite Data Warehouse · Mode Agregat Publik (${totalCount} observasi)`,
-            'Mode agregat publik aktif; akses baris per unit dibatasi sesuai izin data.',
+            `Data survei · ${totalCount} observasi`,
+            'Survei kos Kabupaten Toba',
+            'Ringkasan data survei siap digunakan.',
             'online'
           );
         } else {
-          setDataSourceStatus(`SQLite API · ${ALL_RECORDS.length} sampel`, `SQLite Data Warehouse · ${ALL_RECORDS.length} sampel`, 'API berhasil dimuat dari SQLite Data Warehouse.', 'online');
+          setDataSourceStatus(`Data survei · ${ALL_RECORDS.length} observasi`, 'Survei kos Kabupaten Toba', 'Data survei siap digunakan.', 'online');
         }
         setApiFallbackNotice('', '');
         applyGlobalFilter();
@@ -347,25 +347,16 @@
         setIssue44DataAvailability(false, issue44Warning);
         if (CURRENT_DATA_SOURCE === 'api') {
           const label = apiPayloadApplied
-            ? 'API error · data API'
-            : 'API refresh error · data API sebelumnya';
-          const sourceLabel = apiPayloadApplied
-            ? `SQLite API · ${count} sampel · pemrosesan gagal`
-            : `SQLite API · ${count} sampel · data sebelumnya digunakan`;
-          const notice = apiPayloadApplied
-            ? `API mengirim payload baru dan data API (${count} sampel) tetap digunakan, tetapi proses dashboard lanjutan gagal (${detail}). Analisis Issue #44 disembunyikan sampai validitas pemrosesan dapat dipastikan.`
-            : `Pembaruan API gagal (${detail}). Dashboard tetap menggunakan data API sebelumnya (${count} sampel), bukan snapshot HTML lokal. Analisis Issue #44 disembunyikan sampai payload baru terverifikasi.`;
-          setDataSourceStatus(label, sourceLabel, detail, 'error');
-          setApiFallbackNotice('error', notice);
+            ? 'Sebagian tampilan belum siap'
+            : 'Pembaruan data tertunda';
+          setDataSourceStatus(label, 'Data survei', label, 'error');
+          setApiFallbackNotice('error', 'Pembaruan belum berhasil. Ringkasan yang terakhir berhasil dimuat masih tersedia.');
           console.error('Pemrosesan atau pembaruan API gagal; mempertahankan data API yang sudah dimuat.', e);
         } else {
           const status = apiResponded ? 'error' : 'offline';
-          const label = apiResponded ? 'API error · data tidak tersedia' : 'API offline · data tidak tersedia';
-          const notice = apiResponded
-            ? `API merespons tetapi data warehouse aktif gagal dimuat (${detail}). Snapshot HTML lama tidak digunakan karena kohortnya tidak dapat diselaraskan dengan data accepted.`
-            : `API warehouse tidak dapat dihubungi (${detail}). Snapshot HTML lama tidak digunakan karena kohortnya tidak dapat diselaraskan dengan data accepted.`;
-          setDataSourceStatus(label, 'Data warehouse aktif tidak tersedia · snapshot lama tidak digunakan', detail, status);
-          setApiFallbackNotice(status, notice);
+          const label = apiResponded ? 'Data belum dapat dimuat' : 'Koneksi data terputus';
+          setDataSourceStatus(label, 'Data survei belum tersedia', label, status);
+          setApiFallbackNotice(status, 'Data survei belum dapat dimuat. Muat ulang halaman untuk mencoba lagi.');
           console.warn('Data warehouse aktif tidak tersedia; snapshot legacy tidak digunakan.', e);
         }
       } finally {
@@ -378,11 +369,7 @@
       const source = document.getElementById('dataSourceText');
       badge.textContent = label;
       badge.title = detail;
-      badge.className = status === 'online'
-        ? 'mt-3 inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100'
-        : status === 'error'
-          ? 'mt-3 inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-100'
-          : 'mt-3 inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+      badge.className = 'data-status data-status-' + status;
       source.textContent = sourceLabel;
       source.title = detail;
     }
@@ -452,8 +439,6 @@
         const res = await TobaKostApi.capabilities();
         const capabilities = await res.json();
         const isAdmin = capabilities.role === 'admin';
-        const roleBadge = document.getElementById('roleBadge');
-        if (roleBadge) roleBadge.textContent = `Role: ${capabilities.role}`;
         const adminPanel = document.getElementById('adminWritePanel');
         if (adminPanel) adminPanel.classList.toggle('hidden', !isAdmin);
         const clearBtn = document.getElementById('btnClearAdminKey');
@@ -969,10 +954,10 @@
         parents: ['', ...districts.map(() => 'toba')],
         values: [districts.reduce((sum, row) => sum + row.count, 0), ...districts.map(row => row.count)],
         branchvalues: 'total',
-        marker: { colors: ['#dbeafe', ...districts.map(row => row.label === filter?.value ? '#0f766e' : '#2563eb')] },
-        textinfo: 'label+value',
+        marker: { colors: ['#334155', ...districts.map(row => row.label === filter?.value ? '#0f766e' : '#2563eb')] },
+        textinfo: 'label+value', textfont: { color: '#ffffff', size: 12 },
         hovertemplate: '<b>%{label}</b><br>%{value} observasi terpublikasi<extra></extra>'
-      }], baseDarkLayout({ margin: { t: 12, r: 8, b: 12, l: 8 } }), PLOTLY_CONFIG);
+      }], baseDarkLayout({ uniformtext: { minsize: 10, mode: 'hide' }, margin: { t: 12, r: 8, b: 12, l: 8 } }), PLOTLY_CONFIG);
       plot?.then?.(chart => {
         if (chart === publicDistrictPlot || typeof chart.on !== 'function') return;
         publicDistrictPlot = chart;
@@ -1011,7 +996,9 @@
     function drawOverviewDistrictPlot(traces) {
       const plot = Plotly.react('plotKecamatanBar', traces, baseDarkLayout({
         barmode: 'group', hovermode: 'x unified',
-        yaxis: { title: 'Tarif Bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
+        xaxis: { tickangle: -45 },
+        yaxis: { title: 'Tarif bulanan', tickprefix: 'Rp', tickformat: ',.0f', rangemode: 'tozero' },
+        legend: { y: 1.16 }, margin: { t: 62, r: 12, b: 72, l: 64 }
       }), PLOTLY_CONFIG);
       plot?.then?.(bindOverviewDistrictFilter);
     }
@@ -1019,8 +1006,8 @@
     function drawFacilityPrevalencePlot(traces) {
       Plotly.react('plotFacilityPrevalence', traces, baseDarkLayout({
         barmode: 'group',
-        yaxis: { title: 'Proporsi sampel (%)', ticksuffix: '%', rangemode: 'tozero' },
-        legend: { orientation: 'h', y: -0.18, x: 0.5, xanchor: 'center' }
+        yaxis: { title: 'Proporsi sampel (%)', ticksuffix: '%', range: [0, 100] },
+        legend: { orientation: 'h', y: 1.15 }, margin: { t: 60, r: 12, b: 60, l: 58 }
       }), PLOTLY_CONFIG);
     }
 
@@ -1041,15 +1028,14 @@
 
     function renderPublicOverview() {
       const district = publicPriceGroups('district');
-      const total = APP_PAYLOAD.total_records;
       const stats = APP_PAYLOAD.survey_eda?.facility_groups || {};
       const facilities = Object.entries(stats).map(([label, values]) => [label, ...Object.values(values)])
-        .filter(([, yes, no]) => total > 0 && yes?.count >= 10 && no?.count >= 10);
+        .filter(([, yes, no]) => yes?.count >= 10 && no?.count >= 10);
 
       document.getElementById('kpiKecamatanCount').textContent = formatKpiCount(publishedDistricts().length);
       document.getElementById('kpiMeanCtx').textContent = 'Rata-rata seluruh kohort publik.';
       document.getElementById('kpiMedianCtx').textContent = 'Tarif publik dibulatkan.';
-      document.getElementById('periodCakupan').textContent = 'Kohort publik tetap. Filter kecamatan hanya mengubah sorotan.';
+      document.getElementById('periodCakupan').textContent = 'Ringkasan mencakup seluruh Kabupaten Toba. Pilihan kecamatan mengubah sorotan peta dan treemap.';
       for (const [metric, label, suffix] of [['median', 'Median', 'Median'], ['mean', 'Rata-rata', 'Mean']]) {
         renderPublicPriceChart('plotStatus' + suffix, publicPriceGroups('tenant'), metric, label);
         renderPublicPriceChart('plotKategoriKecamatan' + suffix, publicPriceGroups('occupant'), metric, label);
@@ -1069,7 +1055,7 @@
           .map(([index, name, color]) => ({
             type: 'bar', name, marker: { color },
             x: facilities.map(group => group[0]),
-            y: facilities.map(group => 100 * group[index].count / total),
+            y: facilities.map(group => 100 * group[index].count / (group[1].count + group[2].count)),
             customdata: facilities.map(group => group[index].count),
             hovertemplate: '<b>%{x}</b><br>Proporsi: %{y:.1f}%<br>Jumlah observasi: %{customdata}<extra>%{fullData.name}</extra>'
           })));
@@ -1314,7 +1300,7 @@
       const facilityTraces = [
         yesGroups.length ? {
           x: yesGroups.map(group => group.label),
-          y: yesGroups.map(group => group.yes.length / rows.length * 100),
+          y: yesGroups.map(group => group.yes.length / (group.yes.length + group.no.length) * 100),
           customdata: yesGroups.map(group => group.yes.length),
           name: 'Tersedia / Dalam',
           type: 'bar',
@@ -1323,7 +1309,7 @@
         } : null,
         noGroups.length ? {
           x: noGroups.map(group => group.label),
-          y: noGroups.map(group => group.no.length / rows.length * 100),
+          y: noGroups.map(group => group.no.length / (group.yes.length + group.no.length) * 100),
           customdata: noGroups.map(group => group.no.length),
           name: 'Tidak tersedia / Luar',
           type: 'bar',
