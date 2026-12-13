@@ -30,6 +30,9 @@
       legend: Object.assign({ orientation: 'h', y: 1.08, x: 0, font: { size: 11 } }, extra.legend || {})
     });
 
+    const modelDisplayName = (name) => name === 'Linear Regression (Baseline)'
+      ? 'Multiple Linear Regression (MLR)'
+      : name;
     const fmtRp = (n) => 'Rp ' + Math.round(Number(n || 0)).toLocaleString('id-ID');
     const mean = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
     const median = (arr) => {
@@ -312,9 +315,10 @@
         if (bestAlgorithm) {
           const selector = document.getElementById('predAlgo');
           Array.from(selector.options).forEach(option => {
+            const label = modelDisplayName(option.value);
             option.textContent = option.value === bestAlgorithm
-              ? `${option.value} · Terbaik berdasarkan CV MAE`
-              : option.value;
+              ? `${label} · Terbaik berdasarkan CV MAE`
+              : label;
           });
           selector.value = bestAlgorithm;
         }
@@ -3438,7 +3442,7 @@
         if (data.status === 'partial') {
           const selected = data.all_predictions?.[data.selected_algorithm];
           errorEl.textContent = selected && typeof selected === 'object'
-            ? `Model ${data.selected_algorithm} gagal: ${selected.message}`
+            ? `Model ${modelDisplayName(data.selected_algorithm)} gagal: ${selected.message}`
             : 'Sebagian model gagal. Lihat status masing-masing model di bawah.';
           errorEl.classList.remove('hidden');
         }
@@ -3459,15 +3463,16 @@
     }
 
     function updatePredictionUi(data) {
+      const selectedLabel = modelDisplayName(data.selected_algorithm);
       const selectedLabelEl = document.getElementById('outSelectedAlgoLabel');
       if (selectedLabelEl) {
         selectedLabelEl.textContent = data.selected_algorithm
-          ? `Hasil Prediksi Algoritma Pilihan (${data.selected_algorithm})`
+          ? `Hasil Prediksi Algoritma Pilihan (${selectedLabel})`
           : 'Hasil Prediksi Algoritma Pilihan';
       }
       document.getElementById('outPredBulanan').textContent = Number.isFinite(data.predicted_monthly_rp)
         ? `${fmtRp(data.predicted_monthly_rp)} / bln`
-        : `Prediksi ${data.selected_algorithm} tidak tersedia`;
+        : `Prediksi ${selectedLabel} tidak tersedia`;
       document.getElementById('outPredRange').textContent = Number.isFinite(data.range_min_rp) && Number.isFinite(data.range_max_rp)
         ? `Rentang estimasi (±MAE): ${fmtRp(data.range_min_rp)} - ${fmtRp(data.range_max_rp)}`
         : '';
@@ -3481,8 +3486,8 @@
           ? data.reference_monthly_rp
           : (data.all_predictions && Number.isFinite(data.all_predictions[refAlgo]) ? data.all_predictions[refAlgo] : null);
         refEl.textContent = Number.isFinite(refRp)
-          ? `Referensi kewajaran standar (${refAlgo}): ${fmtRp(refRp)} / bln`
-          : `Referensi kewajaran standar (${refAlgo}): tidak tersedia`;
+          ? `Referensi kewajaran standar (${modelDisplayName(refAlgo)}): ${fmtRp(refRp)} / bln`
+          : `Referensi kewajaran standar (${modelDisplayName(refAlgo)}): tidak tersedia`;
       }
       document.getElementById('outSkorFas').textContent = `${data.skor_kelengkapan_fasilitas} / 10`;
       document.getElementById('outIndeksAks').textContent = `${data.indeks_aksesibilitas_lokasi} / 100`;
@@ -3493,7 +3498,7 @@
         row.className = 'flex justify-between gap-3 py-1 border-b border-slate-800';
         const label = document.createElement('span');
         label.className = 'text-slate-400';
-        label.textContent = name;
+        label.textContent = modelDisplayName(name);
         const value = document.createElement('span');
         value.className = 'font-semibold text-white text-right';
         if (typeof result === 'number' && Number.isFinite(result)) {
@@ -3764,7 +3769,7 @@ async function recalcFairnessAndSim() {
 
     const refLabelEl = document.getElementById('evalRefModelLabel');
     if (refLabelEl) {
-      refLabelEl.textContent = `Harga Referensi Wajar Standar (${refModel})`;
+      refLabelEl.textContent = `Harga Referensi Wajar Standar (${modelDisplayName(refModel)})`;
     }
     document.getElementById('evalPredHarga').textContent = fmtRp(refPrice);
 
@@ -3791,7 +3796,7 @@ async function recalcFairnessAndSim() {
     const simAlgoEl = document.getElementById('simAlgoLabel');
     if (simAlgoEl) {
       const simModel = result.simulation_algorithm || result.selected_algorithm || APP_PAYLOAD.best_algorithm || 'Model Aktif';
-      simAlgoEl.textContent = `Estimasi Tarif Baru Setelah Upgrade (${simModel})`;
+      simAlgoEl.textContent = `Estimasi Tarif Baru Setelah Upgrade (${modelDisplayName(simModel)})`;
     }
     document.getElementById('simNewPrice').textContent = fmtRp(newTarif);
 
@@ -3844,7 +3849,7 @@ async function recalcFairnessAndSim() {
       const bestMetricsEl = document.getElementById('modelCardBestMetrics');
       if (bestMetricsEl) {
         bestMetricsEl.textContent = bestMetrics
-          ? `Model terpilih berdasarkan CV MAE 5-fold: ${bestAlgorithm} (CV MAE ${fmtRp(bestMetrics.CV_MAE_5Fold)}, Holdout R² ${fmtDecimal(bestMetrics.R2, 4)}, MAE ${fmtRp(bestMetrics.MAE)}, RMSE ${fmtRp(bestMetrics.RMSE)}, MAPE ${fmtDecimal(bestMetrics.MAPE, 2)}%).`
+          ? `Model terpilih berdasarkan CV MAE 5-fold: ${modelDisplayName(bestAlgorithm)} (CV MAE ${fmtRp(bestMetrics.CV_MAE_5Fold)}, Holdout R² ${fmtDecimal(bestMetrics.R2, 4)}, MAE ${fmtRp(bestMetrics.MAE)}, RMSE ${fmtRp(bestMetrics.RMSE)}, MAPE ${fmtDecimal(bestMetrics.MAPE, 2)}%).`
           : 'Model terpilih berdasarkan CV MAE 5-fold: metrik belum tersedia.';
       }
 
@@ -3869,7 +3874,7 @@ async function recalcFairnessAndSim() {
       if (tbody) {
         tbody.innerHTML = Object.entries(m).map(([name, val]) => `
           <tr>
-            <td class="font-semibold text-white">${esc(name)}${name === bestAlgorithm ? ' · Terbaik berdasarkan CV MAE' : ''}</td>
+            <td class="font-semibold text-white">${esc(modelDisplayName(name))}${name === bestAlgorithm ? ' · Terbaik berdasarkan CV MAE' : ''}</td>
             <td class="text-sky-300 font-semibold">${Number.isFinite(Number(val.CV_MAE_5Fold)) ? fmtRp(val.CV_MAE_5Fold) : '—'}</td>
             <td class="text-emerald-400 font-bold">${fmtDecimal(val.R2, 4)}</td>
             <td>${fmtRp(val.MAE)}</td>
@@ -3897,9 +3902,11 @@ async function recalcFairnessAndSim() {
       const residualTitleEl = document.getElementById('tab9ResidualTitle');
       const errorTbody = document.querySelector('#tableErrorAnalysis tbody');
 
+      const modelName = view ? modelDisplayName(view.name) : null;
       const scatterTraces = view ? [
         {
           ...view.traces[0],
+          name: view.traces[0].name.replace(view.name, modelName),
           marker: { color: '#10b981', size: 10, opacity: 0.88 }
         },
         {
@@ -3911,6 +3918,7 @@ async function recalcFairnessAndSim() {
       const residualTraces = view && Array.isArray(view.residualTraces) ? [
         {
           ...view.residualTraces[0],
+          name: view.residualTraces[0].name.replace(view.name, modelName),
           marker: { color: '#38bdf8', size: 10, opacity: 0.88 }
         },
         {
@@ -3940,20 +3948,20 @@ async function recalcFairnessAndSim() {
           ? `${view.binCount} kelompok agregat, n = ${view.n}`
           : `n = ${view.n}`;
         if (titleEl) {
-          titleEl.textContent = `Harga Aktual vs Prediksi Holdout — ${view.name} (${scopeLabel})`;
+          titleEl.textContent = `Harga Aktual vs Prediksi Holdout — ${modelName} (${scopeLabel})`;
         }
         if (residualTitleEl) {
-          residualTitleEl.textContent = `Residual Plot Holdout — ${view.name} (${scopeLabel})`;
+          residualTitleEl.textContent = `Residual Plot Holdout — ${modelName} (${scopeLabel})`;
         }
       }
 
       Plotly.react('plotActualVsPred', scatterTraces, baseDarkLayout({
         xaxis: { title: 'Harga Aktual Holdout (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' },
-        yaxis: { title: view ? `Prediksi ${view.name} (Rp/Bln)` : 'Harga Prediksi Holdout (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
+        yaxis: { title: view ? `Prediksi ${modelName} (Rp/Bln)` : 'Harga Prediksi Holdout (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
       }), PLOTLY_CONFIG);
 
       Plotly.react('plotResidualHoldout', residualTraces, baseDarkLayout({
-        xaxis: { title: view ? `Prediksi ${view.name} (Rp/Bln)` : 'Harga Prediksi Holdout (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' },
+        xaxis: { title: view ? `Prediksi ${modelName} (Rp/Bln)` : 'Harga Prediksi Holdout (Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' },
         yaxis: { title: 'Residual (Aktual - Prediksi, Rp/Bln)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
       }), PLOTLY_CONFIG);
 

@@ -52,7 +52,8 @@ test('Issue #116: APP_PAYLOAD starts empty and syncWithBackendApi handles loadin
         className: '',
         value: '',
         options: [
-          { value: 'Gradient Boosting (Tuned)', textContent: 'Gradient Boosting (Tuned)' }
+          { value: 'Gradient Boosting (Tuned)', textContent: 'Gradient Boosting (Tuned)' },
+          { value: 'Linear Regression (Baseline)', textContent: 'Multiple Linear Regression (MLR)' }
         ],
         classList: {
           add(c) { classes.add(c); },
@@ -124,5 +125,9 @@ test('Issue #116: APP_PAYLOAD starts empty and syncWithBackendApi handles loadin
   await context.syncWithBackendApi();
   assert.equal(elements.get('apiLoadingNotice').classList.contains('hidden'), true);
   assert.match(elements.get('apiBadge').textContent, /557 observasi/);
+  assert.deepEqual(elements.get('predAlgo').options[1], {
+    value: 'Linear Regression (Baseline)',
+    textContent: 'Multiple Linear Regression (MLR)'
+  });
   assert.match(elements.get('apiFallbackNotice').className, /\bhidden\b/);
 });
