@@ -47,3 +47,7 @@ Esthefany menyiapkan 3–5 calon pengguna dan melakukan uji setelah smoke lulus.
 | Temukan alasan daftar kos individual atau ekspor terbatas | Pengguna menemukan penjelasan privasi dan tetap bisa menggunakan data agregat. |
 
 Minta penilaian kemudahan skala 1–5 dan satu masukan terbuka. Simpan tanggapan internal sesuai izin. Laporkan jumlah peserta aktual, hasil tiap skenario, kendala dan tindak lanjut setelah sesi.
+
+## Penerimaan paket produksi pada kandidat
+
+Paket produksi yang disetujui lulus clean build pada kandidat `069e2df`, termasuk smoke publik/admin dan suite 141 Python serta 57 JavaScript. Deploy dari main setelah review dan approval. Samuel memeriksa izin dan akses sebelum layanan dibuka. URL yang telah lolos smoke diserahkan ke Esthefany untuk UAT #115.

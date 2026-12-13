@@ -3,7 +3,7 @@
 - **Proyek:** TobaKost Analytics & ML
 - **Periode:** 5–11 Desember 2026 (WIB)
 - **Pembaruan audit:** 12 Desember 2026 (WIB)
-- **Status:** Kuning. Prototipe berjalan secara lokal. URL publik, uji pengguna, dan sinkronisasi evaluasi model masih menunggu finalisasi.
+- **Status:** Kuning. Model produksi dan web terintegrasi, serta feature/UI freeze berlaku. Izin publikasi, URL terverifikasi, dan UAT masih terbuka.
 
 ## 1. Target vs capaian
 
@@ -11,7 +11,7 @@
 |---|---|---|
 | Satukan ETL survei dan pencatatan kualitas | Selesai untuk pipeline lokal | Perbaikan kategori lantai dan entrypoint ETL masuk ke `develop`. [PR #110](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/110), [PR #120](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/120) |
 | Lengkapi analisis deskriptif dan diagnostik | Sebagian | Analisis harga, jarak, keamanan, dan korelasi sudah tersedia. Analitik status penyewa dan kecamatan sudah masuk `develop` melalui PR #122. [PR #102](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/102), [#104](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/104), [#107](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/107), [#109](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/109), [#122](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/122) |
-| Finalisasi model dan prototipe untuk rilis | Sebagian | Eksperimen historis empat model dan residual tersedia. PR #138 memperbarui Tab 9 dan model card. Ablation dan validasi antar-kecamatan #133 telah direproduksi setelah PR #141 merged. Training berkelompok final #112, integrasi holdout Tab 9 #111, URL publik, dan UAT masih menunggu. [PR #106](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/106), [#111](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/111), [#113](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/113), [#58](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/58), [#115](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/115) |
+| Finalisasi model dan prototipe untuk rilis | Diterima secara lokal | #112 dan #111 terintegrasi. Bukti pasca-merge mencatat 141 tes Python dan 57 tes JavaScript lulus. #58 menunggu paket produksi tervalidasi dan izin publikasi. #115 menunggu URL yang lolos smoke. [Penerimaan teknis](../../docs/penerimaan-teknis-tobakost.md) |
 | Kompilasi paket pengumpulan | Sebagian | Draf laporan akhir masuk melalui PR #121 dan diperbarui melalui [PR #136](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/136). Paket akhir masih menunggu bukti deployment, UAT, dan review tim. [PR #121](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/121), [#59](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/59), [#119](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/119) |
 
 ## 2. Kontribusi anggota
@@ -30,7 +30,7 @@ Estimasi jam kerja per anggota menunggu rekap logbook.
 
 - **Aktivitas:** 24 commit non-merge terintegrasi ke `develop`; di tingkat repo, 19 PR digabung dan 10 issue ditutup selama periode laporan. [Riwayat commit](https://github.com/Samuga-14/da-ds-2026-kelompok-10/commits/develop/) · [PR digabung](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pulls?q=is%3Apr+is%3Amerged+merged%3A2026-12-04T17%3A00%3A00Z..2026-12-11T16%3A59%3A59Z) · [Issue ditutup](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues?q=is%3Aissue+is%3Aclosed+closed%3A2026-12-04T17%3A00%3A00Z..2026-12-11T16%3A59%3A59Z)
 - **Data:** 594 baris mentah, 569 staging, 557 lolos analisis, dan 523 siap model (418 latih, 105 uji). Validasi warehouse mencatat `integrity_check = ok` dan nol pelanggaran foreign key. [Laporan kualitas](../../docs/laporan-kualitas-data.md) · [PR #120](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/120)
-- **Model produksi:** Random Forest 21 fitur memperoleh MAE uji **Rp69.786/bulan** dan R² **0,6749**. Eksperimen penelitian 40 fitur memperoleh MAE uji Random Forest **Rp63.046/bulan**. [Metrik produksi](../../models/tuning_report.json) · [Laporan eksperimen](../../docs/laporan-multiple-linear-regression.md)
+- **Model produksi pada pembaruan audit:** Gradient Boosting (Tuned) 21 fitur, dipilih berdasarkan MAE CV berkelompok **Rp80.621/bulan**. Pada 105 holdout, MAE **Rp74.756/bulan** dan R² **0,6769**. Eksperimen hedonik 40 fitur dilaporkan terpisah. [Bukti QA dan metrik](../../docs/qa-integrasi-end-to-end-119.md)
 
 ## 4. Audit setelah periode laporan
 
@@ -60,8 +60,10 @@ Tabel evaluasi dan grafik residual tersedia sebagai bahan bagian Hasil dan Pemba
 
 | Anggota | Tindak lanjut sebelum pengumpulan |
 |---|---|
-| Samuel | Catat penerimaan lokal ETL dan koordinasikan izin ekspor. Finalisasi laporan akhir setelah model dan web stabil, lalu jalankan QA kandidat bersama tim. [#118](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/118), [#119](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/119) |
-| Intan | Verifikasi URL publik, health check, dan prediksi Render. URL menjadi syarat memulai UAT. [#58](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/58) |
-| Epelina | Finalisasi draf laporan dan verifikasi jurnal target beserta sumber ilmiah. [PR #121](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/121), [#59](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/59) |
-| Esthefany | Konfirmasi batas verifikasi identitas #132 dan gunakan hasil ablation Samuel sebagai masukan training #112. Sinkronkan hasil final ke Tab 9 serta model card. Rekap UAT setelah URL aktif. [#112](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/112), [#133](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/133), [#115](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/115) |
-| Novsiana dan Samuel | Konfirmasi pembagian tugas dashboard dan rencana QA berdasarkan bukti PR yang sudah masuk. [#116](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/116), [#117](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/117) |
+| Samuel | #42, #58, #118, #119, #62. Siapkan izin dan deployment, susun laporan akhir dengan bantuan Codex, lalu gunakan hasil UAT aktual untuk QA dan pengumpulan. |
+| Esthefany | #114 dan #115. Tulis hasil pemodelan, serahkan paket produksi tervalidasi secara privat kepada Samuel, dan jalankan UAT setelah smoke #58 lulus. |
+| Epelina | #90 dan #59. Siapkan referensi, pendahuluan, metode, jurnal target, dan naskah. |
+
+Persiapan deployment dan jurnal berjalan paralel. Bukti Render dan analisis diagnostik Intan, termasuk [PR #159](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/159), serta kontribusi EDA, kualitas data, dan dashboard Novsiana tetap tercatat. [Peta tugas final](../../docs/issue-task-map.md).
+
+Preflight kandidat lokal `c8bf9c4` lulus 141 tes Python, 57 tes JavaScript, dan smoke HTTP publik/admin dengan rilis pembanding. Laporan akhir memakai bukti evaluasi berkelompok dan hasil QA yang sudah tercatat. Deploy live dan UAT belum memiliki hasil untuk dilaporkan. [Checklist QA kandidat](../../docs/qa-integrasi-end-to-end-119.md#6-persiapan-samuel-setelah-pr-160) · [draf laporan](../../docs/laporan-akhir-proyek.md).

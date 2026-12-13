@@ -14,7 +14,7 @@ Tim menetapkan **aplikasi publik dengan data penelitian privat** pada 12 Desembe
 | Ekspor dataset penelitian | Akses dibatasi. Unduhan agregat harus lulus pemeriksaan yang sama dengan API | Ekspor kolom dan cakupan yang memang diizinkan melalui jalur internal |
 | Penambahan data dan refresh ETL | Akses dibatasi | Operasi admin dengan `X-API-Key` |
 
-Simpan `TOBAKOST_ADMIN_API_KEY` sebagai secret di server. Jangan menyertakannya di source code, frontend, URL, artefak build, atau bukti review. Kebijakan repository adalah **private**, dengan akses anggota tim dan dosen berwenang sesuai izin. Pemilik mengatur visibility dan akses. Pemeriksaan GitHub pada 12 Desember 2026 menunjukkan repository sudah berstatus private. Akses efektif setiap anggota dan dosen masih perlu dikonfirmasi.
+Simpan `TOBAKOST_ADMIN_API_KEY` sebagai secret di server. Jangan menyertakannya di source code, frontend, URL, artefak build, atau bukti review. Kebijakan repository adalah **private**, dengan akses anggota tim dan dosen berwenang sesuai izin. Pemilik mengatur visibility dan akses. Pemeriksaan pada 13 Desember 2026 menunjukkan repository masih public. Samuel akan mengubahnya secara manual sebelum deployment dan mencatat kembali akses efektif anggota serta dosen.
 
 ## Keputusan penerimaan PM
 
@@ -34,8 +34,8 @@ Pada baseline `0cf0a8b0459fdd69e73d34f58398331a2e67d7c7`, pengujian pasca-merge 
 ## Handoff
 
 - **Samuel (#58 dan #42).** Siapkan bukti akses, verifikasi versi artefak, dan jalankan smoke test deployment. Terima manifest, hash dan metrik rilis #112 dari Esthefany melalui jalur privat.
-- **Novsiana.** Kos Finder bergantung pada data per unit. Mode agregat tidak menyediakan daftar unit atau ekspor penelitian. Tampilkan keterangan akses terbatas yang jelas dan pertahankan fungsi agregat yang aman. Uji mode publik, data kosong, dan kegagalan API tanpa menambahkan fallback baris riset.
-- **Esthefany (#45, #111, #112, #113, #115).** Tinjau kelompok kecil dan klaim storytelling, pertahankan proteksi residual individual, samakan label metrik dan Model Card, lalu serahkan identitas artefak ke Samuel. Jalankan UAT setelah Samuel menyerahkan URL yang lolos smoke test. Gunakan [keputusan #22](klasifikasi-harga-wajar.md) untuk membedakan galat holdout dan kewajaran.
+- **Bukti dashboard.** Mode publik Kos Finder membatasi daftar unit dan ekspor penelitian. Bukti yang sudah ada mencatat kontribusi QA dan visualisasi tim.
+- **Esthefany (#115).** Bukti penyerahan paket produksi telah diterima. Jalankan UAT setelah Samuel menyerahkan URL yang lolos smoke test.
 - **Samuel (#42).** Tautkan bukti izin yang benar-benar tersedia, catat pihak serta kolom yang boleh diakses, dan koordinasikan akses repo serta data dengan pemilik sebelum rilis.
 
 ## Pembatasan server yang disiapkan setelah PR #146
@@ -61,3 +61,5 @@ Pada `origin/develop` `bd27f64`, GitHub masih menyimpan CSV sumber di `data/raw/
 - [ ] Tetapkan `TOBAKOST_ALLOW_PUBLIC_ROW_DATA=false` dan simpan key admin di environment server. Uji respons tanpa key, key keliru, dan key valid untuk data internal, residual, serta endpoint tulis/ETL pada lingkungan yang sesuai.
 - [ ] Uji `/api/data`, `/api/issue44/data`, `/api/warehouse`, `/api/summary`, `/api/storytelling`, Tab 9, EDA, filter dan ekspor di URL deployment. Catat bukti bahwa baris dan file riset tidak dapat diunduh dari jalur publik. Uji kelompok kecil, kombinasi filter, pagar histogram, dan selisih antarringkasan.
 - [ ] Verifikasi bersama Novsiana bahwa Kos Finder dan tombol ekspor menjelaskan pembatasan dalam mode publik. Simpan bukti penerimaan yang tidak memuat identitas atau kredensial.
+
+Penerimaan teknis lokal sudah selesai. Bukti izin publikasi dan cakupan ekspor tetap terbuka. Verifikasi akses live dilakukan bersama smoke #58.
