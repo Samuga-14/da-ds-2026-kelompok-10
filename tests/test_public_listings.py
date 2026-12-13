@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from services.public_listings import read_public_listings
+from services.public_listings import read_public_listings, summarize_public_listings
 
 
 class PublicListingCatalogTests(unittest.TestCase):
@@ -51,3 +51,49 @@ class PublicListingCatalogTests(unittest.TestCase):
         self.save([{"id": "LST-DEMO1", "title": "Draft", "approved_for_publication": False}])
         self.assertEqual(read_public_listings(self.path), {"status": "no_approved_listings", "listings": []})
 
+
+    def test_summary_combines_only_public_fields_and_uses_rounded_aggregates(self):
+        entries = [
+            {
+                "id": f"LST-TEST{i:02d}", "title": "Listing fixture", "kecamatan": "Balige" if i < 12 else "Porsea",
+                "monthly_rp": 603_000 if i < 12 else 750_000, "area_m2": 14.5,
+                "facilities": ["wifi"] if i < 12 else [], "approved_for_publication": True,
+                "status_penyewa": "hidden",
+            }
+            for i in range(24)
+        ]
+        self.save(entries + [dict(entries[0], id="LST-DRAFT", approved_for_publication=False)])
+        summary = summarize_public_listings(self.path, {
+            "kecamatan": ["Balige"], "harga_min": ["600000"], "harga_max": ["610000"],
+            "luas_min": ["14.5"], "fasilitas": ["wifi"],
+        })
+        self.assertEqual((summary["count"], summary["total_listings"]), (12, 24))
+        self.assertEqual((summary["mean"], summary["median"]), (605_000, 605_000))
+        self.assertEqual(summary["districts"], [{
+            "label": "Balige", "count": 12, "mean": 605_000, "median": 605_000,
+            "q1": 605_000, "q3": 605_000,
+        }])
+        self.assertEqual(summary["facility_groups"], {})
+        self.assertNotIn("Listing fixture", json.dumps(summary))
+        for query in ({"status_penyewa": ["Mahasiswa"]}, {"harga_max": ["700000", "800000"]},
+                      {"harga_min": ["800000"], "harga_max": ["700000"]}):
+            with self.subTest(query=query), self.assertRaises(ValueError):
+                summarize_public_listings(self.path, query)
+
+    def test_summary_hides_both_a_small_selection_and_a_small_complement(self):
+        self.save([
+            {
+                "id": f"LST-TEST{i:02d}", "title": "Listing fixture",
+                "kecamatan": "Balige" if i < 21 else "Porsea",
+                "monthly_rp": 600_000, "area_m2": 12, "facilities": [],
+                "approved_for_publication": True,
+            }
+            for i in range(24)
+        ])
+        common = summarize_public_listings(self.path, {"kecamatan": ["Balige"]})
+        for district in ("Porsea", "Unknown"):
+            self.assertEqual(summarize_public_listings(self.path, {"kecamatan": [district]}), common)
+        self.assertTrue(common["suppressed"])
+        self.assertIsNone(common["count"])
+        self.assertIsNone(common["median"])
+        self.assertEqual(common["districts"], [])

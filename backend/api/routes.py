@@ -4,6 +4,7 @@ PUBLIC_ROUTES = {
     "health": "GET /api/health",
     "analytics": "GET /api/data",
     "summary": "GET /api/summary",
+    "listing_summary": "GET /api/listings/summary",
     "storytelling": "GET /api/storytelling",
     "warehouse": "GET /api/warehouse?table=<allowed_table>",
     "prediction": "POST /api/predict",

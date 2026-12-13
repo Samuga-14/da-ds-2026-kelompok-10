@@ -108,6 +108,7 @@ def public_dashboard_price_groups(df):
         "occupant": ("kategori_penghuni", ("Putra", "Putri", "Campur")),
         "year": ("tahun_mulai_sewa", ("2023 atau sebelumnya", "2024", "2025", "2026")),
         "period": ("sewa_tahunan_bulanan", ("bulanan", "tahunan")),
+        "lodging_type": ("jenis_kos", ("ekonomi", "eksekutif")),
         "security": ("keamanan_kos", ("Tidak Ada", "CCTV", "Penjaga/Satpam", "Penjaga & CCTV")),
         "water": ("sumber_air_utama", ("Air Gunung", "Air PDAM", "Air Sumur Bor", "Air Sumur Gali")),
         "parking": ("lahan_parkir", ("Tidak Ada", "Motor Saja", "Mobil & Motor")),
