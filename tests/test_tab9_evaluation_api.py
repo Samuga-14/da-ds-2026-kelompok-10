@@ -85,12 +85,24 @@ class Tab9HoldoutEvaluationApiTest(unittest.TestCase):
         for ident in holdout_ids:
             self.assertNotIn(ident, combined_public)
         self.assertNotIn("TEST_001", combined_public)
-        for sample_name in list(raw_names)[:25]:
-            self.assertNotIn(sample_name, combined_public)
+        # Check whole JSON strings to avoid matching a short name inside an aggregate heading.
+        self.assertFalse(
+            any(json.dumps(name) in combined_public for name in raw_names),
+            "A listing name appeared as an individual value outside the public catalogue.",
+        )
 
         # Verify survey_eda exposes only binned/distribution aggregates (zero 557-unit arrays).
         survey_eda = payload["survey_eda"]
         self.assertEqual(survey_eda["privacy_mode"], "aggregate_public")
+        facility_groups = survey_eda["facility_groups"]
+        expected_counts = {
+            "AC": {"Ada AC": 32, "Tidak ada AC": 525},
+            "Wi-Fi": {"Ada Wi-Fi": 389, "Tanpa Wi-Fi": 168},
+            "Kamar mandi": {"KM dalam": 490, "KM luar/lainnya": 67},
+        }
+        for facility, expected in expected_counts.items():
+            counts = {label: group["count"] for label, group in facility_groups[facility].items()}
+            self.assertEqual(counts, expected, facility)
         self.assertNotIn("area_scatter", survey_eda)
         self.assertNotIn("prices", survey_eda["outlier"])
         self.assertEqual(len(survey_eda["area_price_bins"]), 12)

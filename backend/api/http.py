@@ -541,20 +541,20 @@ def _build_survey_eda_payload(*, include_private=False):
             "count": int(len(subset)),
         }
 
-    wifi_labels = analysis["wifi"].fillna("").astype(str).str.lower().str.contains("ada|tersedia")
-    bathroom_labels = analysis["tipe_kamar_mandi"].fillna("").astype(str).str.lower().str.contains("dalam")
+    wifi_flags = pd.to_numeric(analysis["is_wifi"], errors="coerce")
+    bathroom_flags = pd.to_numeric(analysis["km_dalam"], errors="coerce")
     facility_groups = {
         "AC": {
             "Ada AC": _facility_stat(analysis["ac"].eq(1)),
             "Tidak ada AC": _facility_stat(analysis["ac"].eq(0)),
         },
         "Wi-Fi": {
-            "Ada Wi-Fi": _facility_stat(wifi_labels),
-            "Tanpa Wi-Fi": _facility_stat(~wifi_labels),
+            "Ada Wi-Fi": _facility_stat(wifi_flags.eq(1)),
+            "Tanpa Wi-Fi": _facility_stat(wifi_flags.eq(0)),
         },
         "Kamar mandi": {
-            "KM dalam": _facility_stat(bathroom_labels),
-            "KM luar/lainnya": _facility_stat(~bathroom_labels),
+            "KM dalam": _facility_stat(bathroom_flags.eq(1)),
+            "KM luar/lainnya": _facility_stat(bathroom_flags.eq(0)),
         },
     }
 

@@ -1,5 +1,14 @@
 # QA dashboard TobaKost (#117)
 
+## Pemolesan akhir 13 Desember 2026
+
+Preview publik Chrome desktop 1440 px dan mobile 390 px memakai warehouse 557 observasi dan rilis `grouped-523-503226fc5cc8`. Seluruh sepuluh tab dapat dibuka. Grafik Plotly terisi per tab sebanyak 7, 5, 11, 5, 0, 0, 0, 1, 3, dan 0, termasuk simulator setelah dijalankan. Peta BIG merender 16 kecamatan. Pemeriksaan tidak menemukan overflow halaman, error JavaScript, atau pesan keliru bahwa grafik tidak memiliki data. Aset pustaka dan tile latar disediakan lokal pada preview.
+
+- Grafik batang tarif kecamatan berawal dari nol dan sumbu mencakup batang tertinggi. Legenda terpisah dari area grafik. Tooltip muncul dan tombol Unduh PNG menghasilkan file PNG.
+- Rentang sumbu fasilitas 0–100%. AC, Wi-Fi, dan kamar mandi dalam ditampilkan berdasarkan jumlah observasi dengan status diketahui per fasilitas. Kedua kategori per fasilitas berjumlah 100% pada snapshot ini. Guard publik minimal 10 observasi pada kedua kategori tetap berlaku.
+- Popup peta memilih filter kecamatan. Pencarian nama, katalog 557 listing, dan perbandingan tiga entri diuji pada browser. Keempat algoritma mengembalikan prediksi publik, simulator menghasilkan grafik, dan Tab 10 menampilkan ringkasan.
+- JavaScript lulus 58 tes. Tangkapan layar baseline production dan kandidat lokal diarsipkan terpisah. Detail desa/kelurahan tetap menjadi pengembangan lanjutan.
+
 ## Verifikasi regresi publik setelah keputusan #42
 
 QA lokal pada `develop-1` berbasis `a061fbf` menggunakan 594 baris raw, 569 staging, 557 accepted di warehouse, 523 siap model, 418 latih, dan 105 holdout. Rilis produksi `grouped-523-503226fc5cc8` tetap memakai Gradient Boosting (Tuned). Pengujian anonim dilakukan di Chrome pada lebar 1440 dan 390 piksel. Bukti #117 sebelumnya dipertahankan di bagian audit historis.

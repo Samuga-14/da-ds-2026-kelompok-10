@@ -505,7 +505,7 @@ test('API source status stays accurate when processing fails after records are l
 
   const successful = createApiContext();
   await successful.context.syncWithBackendApi();
-  assert.equal(successful.elements.get('apiBadge').textContent, 'SQLite API · 557 sampel');
+  assert.equal(successful.elements.get('apiBadge').textContent, 'Data survei · 557 observasi');
   assert.equal(successful.elements.get('issue44KecamatanChart').classList.contains('hidden'), false);
 
   const failedAfterPayload = createApiContext();
@@ -513,9 +513,9 @@ test('API source status stays accurate when processing fails after records are l
     throw new Error('render gagal setelah payload diterima');
   };
   await failedAfterPayload.context.syncWithBackendApi();
-  assert.equal(failedAfterPayload.elements.get('apiBadge').textContent, 'API error · data API');
-  assert.match(failedAfterPayload.elements.get('dataSourceText').textContent, /SQLite API · 557 sampel/);
-  assert.match(failedAfterPayload.elements.get('apiFallbackNotice').textContent, /data API.*tetap digunakan/i);
+  assert.equal(failedAfterPayload.elements.get('apiBadge').textContent, 'Sebagian tampilan belum siap');
+  assert.match(failedAfterPayload.elements.get('dataSourceText').textContent, /Data survei/);
+  assert.match(failedAfterPayload.elements.get('apiFallbackNotice').textContent, /ringkasan yang terakhir berhasil dimuat/i);
   assert.doesNotMatch(failedAfterPayload.elements.get('apiFallbackNotice').textContent, /snapshot HTML lokal/i);
   assert.equal(failedAfterPayload.elements.get('issue44KecamatanChart').classList.contains('hidden'), true);
   assert.equal(failedAfterPayload.elements.get('issue44FactorPanels').classList.contains('hidden'), true);
@@ -527,10 +527,10 @@ test('API source status stays accurate when processing fails after records are l
     }
   };
   await offline.context.syncWithBackendApi();
-  assert.equal(offline.elements.get('apiBadge').textContent, 'API offline · data tidak tersedia');
-  assert.match(offline.elements.get('apiFallbackNotice').textContent, /snapshot HTML lama tidak digunakan/i);
+  assert.equal(offline.elements.get('apiBadge').textContent, 'Koneksi data terputus');
+  assert.match(offline.elements.get('apiFallbackNotice').textContent, /muat ulang halaman/i);
   assert.equal(vm.runInContext('ALL_RECORDS.length', offline.context), 0);
-  assert.equal(offline.elements.get('dataSourceText').textContent, 'Data warehouse aktif tidak tersedia · snapshot lama tidak digunakan');
+  assert.equal(offline.elements.get('dataSourceText').textContent, 'Data survei belum tersedia');
   assert.match(offline.elements.get('issue44GeographyUnavailable').textContent, /snapshot HTML legacy tidak digunakan/i);
   assert.equal(offline.elements.get('issue44FactorPanels').classList.contains('hidden'), true);
 });
@@ -556,7 +556,7 @@ test('Active accepted endpoint failure does not replace the API source or expose
   dashboard.context.runPredictionCalculator = async () => {};
 
   await dashboard.context.syncWithBackendApi();
-  assert.equal(dashboard.elements.get('apiBadge').textContent, 'SQLite API · 557 sampel');
+  assert.equal(dashboard.elements.get('apiBadge').textContent, 'Data survei · 557 observasi');
   assert.equal(dashboard.elements.get('issue44FactorPanels').classList.contains('hidden'), true);
   assert.match(dashboard.elements.get('issue44FactorsUnavailable').textContent, /kohort accepted aktif tidak dapat diverifikasi/);
 });
