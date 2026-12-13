@@ -126,7 +126,7 @@ test('Overview has four distinct KPI cards and summary status elements', () => {
   assert.match(html, /Rata-rata ekuivalen: <span id="kpiMeanHarga">/);
   assert.match(html, /id="summaryApiError"[^>]*role="alert"/);
   assert.match(html, /id="summaryEmptyState"[^>]*role="status"/);
-  assert.match(html, /<select id="filterStatusPenyewa"[^>]*onchange="applyGlobalFilter\(\)"/);
+  assert.match(html, /<select id="filterStatusPenyewa"[^>]*onchange="applyGlobalFilter\(this\.id\)"/);
 });
 
 test('summary success renders observation, unique-unit, mean and median KPIs', () => {
