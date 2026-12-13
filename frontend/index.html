@@ -44,16 +44,16 @@
       <!-- FILTER GLOBAL -->
       <div class="sidebar-filter mt-5 pt-4 border-t border-slate-800 space-y-3">
         <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Filter Global Analitik</div>
-        <p id="publicFilterScope" class="hidden text-xs text-slate-500" role="status">Pilihan kecamatan menyorot peta dan treemap. Angka pada ringkasan lain tetap mencakup seluruh Kabupaten Toba.</p>
+        <p id="publicFilterScope" class="hidden text-xs text-slate-500" role="status">Kecamatan, tarif, luas, dan fasilitas bisa digabung pada katalog berizin. Kategori penghuni, status penyewa, jenis kos, dan periode sewa memakai ringkasan survei dan dipilih satu per satu.</p>
         <div>
-          <label class="text-xs text-slate-300 block mb-1">Kecamatan Kabupaten Toba</label>
-          <select id="filterKecamatan" class="input-dark" onchange="applyGlobalFilter()">
+          <label for="filterKecamatan" class="text-xs text-slate-300 block mb-1">Kecamatan Kabupaten Toba</label>
+          <select id="filterKecamatan" class="input-dark" onchange="applyGlobalFilter(this.id)">
             <option value="ALL">Semua Kecamatan</option>
           </select>
         </div>
         <div>
-          <label class="text-xs text-slate-300 block mb-1">Kategori Penghuni</label>
-          <select id="filterKategori" class="input-dark" onchange="applyGlobalFilter()">
+          <label for="filterKategori" class="text-xs text-slate-300 block mb-1">Kategori Penghuni</label>
+          <select id="filterKategori" class="input-dark" onchange="applyGlobalFilter(this.id)">
             <option value="ALL">Semua Kategori</option>
             <option value="putri">Putri</option>
             <option value="putra">Putra</option>
@@ -61,29 +61,29 @@
           </select>
         </div>
         <div>
-          <label class="text-xs text-slate-300 block mb-1">Status Penyewa</label>
-          <select id="filterStatusPenyewa" class="input-dark" onchange="applyGlobalFilter()">
+          <label for="filterStatusPenyewa" class="text-xs text-slate-300 block mb-1">Status Penyewa</label>
+          <select id="filterStatusPenyewa" class="input-dark" onchange="applyGlobalFilter(this.id)">
             <option value="ALL">Semua Status Penyewa</option>
           </select>
         </div>
         <div>
-          <label class="text-xs text-slate-300 block mb-1">Jenis Kos</label>
-          <select id="filterJenisKos" class="input-dark" onchange="applyGlobalFilter()">
+          <label for="filterJenisKos" class="text-xs text-slate-300 block mb-1">Jenis Kos</label>
+          <select id="filterJenisKos" class="input-dark" onchange="applyGlobalFilter(this.id)">
             <option value="ALL">Semua Jenis Kos</option>
             <option value="ekonomi">Ekonomi</option>
             <option value="eksekutif">Eksekutif</option>
           </select>
         </div>
         <div>
-          <label class="text-xs text-slate-300 block mb-1">Skema Periode Sewa</label>
-          <select id="filterPeriode" class="input-dark" onchange="applyGlobalFilter()">
+          <label for="filterPeriode" class="text-xs text-slate-300 block mb-1">Skema Periode Sewa</label>
+          <select id="filterPeriode" class="input-dark" onchange="applyGlobalFilter(this.id)">
             <option value="ALL">Semua Periode (Bulanan & Tahunan)</option>
             <option value="bulanan">Bulanan</option>
             <option value="tahunan">Tahunan</option>
           </select>
         </div>
-        <div>
-          <label class="text-xs text-slate-300 block mb-1">Tahun Mulai Sewa</label>
+        <div id="globalYearFilter" class="hidden">
+          <label for="filterTahun" class="text-xs text-slate-300 block mb-1">Tahun Mulai Sewa</label>
           <select id="filterTahun" class="input-dark" onchange="applyGlobalFilter()">
             <option value="ALL">Semua Tahun</option>
             <option value="2023 atau sebelumnya">2023 atau sebelumnya</option>
@@ -92,18 +92,18 @@
             <option value="2026">2026</option>
           </select>
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <div id="globalPriceFilters" class="grid grid-cols-2 gap-2">
           <div>
-            <label class="text-xs text-slate-300 block mb-1">Harga minimum (Rp/bln)</label>
-            <input id="filterHargaMin" type="number" min="0" placeholder="Minimum" class="input-dark" oninput="applyGlobalFilter()" />
+            <label for="filterHargaMin" class="text-xs text-slate-300 block mb-1">Harga minimum (Rp/bln)</label>
+            <input id="filterHargaMin" type="number" min="0" placeholder="Minimum" class="input-dark" oninput="applyGlobalFilter(this.id)" />
           </div>
           <div>
-            <label class="text-xs text-slate-300 block mb-1">Harga maksimum</label>
-            <input id="filterHargaMax" type="number" min="0" placeholder="Maksimum" class="input-dark" oninput="applyGlobalFilter()" />
+            <label for="filterHargaMax" class="text-xs text-slate-300 block mb-1">Harga maksimum</label>
+            <input id="filterHargaMax" type="number" min="0" placeholder="Maksimum" class="input-dark" oninput="applyGlobalFilter(this.id)" />
           </div>
         </div>
-        <div>
-          <label class="text-xs text-slate-300 block mb-1">Fasilitas &amp; Spesifikasi (Google Form)</label>
+        <div id="globalResearchFacility">
+          <label for="filterFasilitas" class="text-xs text-slate-300 block mb-1">Fasilitas &amp; Spesifikasi (Google Form)</label>
           <select id="filterFasilitas" class="input-dark" onchange="applyGlobalFilter()">
             <option value="ALL">Semua fasilitas (Tanpa filter)</option>
             <optgroup label="15. Fasilitas di Dalam Kamar">
@@ -175,9 +175,28 @@
             </optgroup>
           </select>
         </div>
-        <div class="text-xs text-slate-400 pt-1">
-          Cocok dengan filter: <span id="filteredCount" class="font-bold text-blue-400">—</span> / <span id="totalCount">—</span> sampel
+        <div id="globalCatalogueFilters" class="hidden space-y-3">
+          <div>
+            <label for="filterAreaMin" class="text-xs text-slate-300 block mb-1">Luas minimum (m²)</label>
+            <input id="filterAreaMin" type="number" min="0" max="1000" step="any" placeholder="Semua luas" class="input-dark" oninput="applyGlobalFilter(this.id)" />
+          </div>
+          <div>
+            <label for="filterPublicFacility" class="text-xs text-slate-300 block mb-1">Fasilitas listing</label>
+            <select id="filterPublicFacility" class="input-dark" onchange="applyGlobalFilter(this.id)">
+              <option value="ALL">Semua fasilitas</option>
+              <option value="ac">Ada AC</option>
+              <option value="non_ac">Tanpa AC</option>
+              <option value="wifi">Ada Wi-Fi</option>
+              <option value="non_wifi">Tanpa Wi-Fi</option>
+              <option value="km_dalam">Kamar mandi dalam</option>
+              <option value="km_luar">Tanpa kamar mandi dalam</option>
+            </select>
+          </div>
         </div>
+        <div id="globalSampleCount" class="hidden text-xs text-slate-400 pt-1" aria-live="polite">
+          Cocok dengan filter: <span id="filteredCount" class="font-semibold text-blue-400"></span> / <span id="totalCount"></span> <span id="globalSampleUnit">sampel</span>
+        </div>
+        <p id="globalSampleStatus" class="text-xs text-slate-500 pt-1" role="status">Memuat jumlah sampel…</p>
         <div class="text-[11px] leading-relaxed text-slate-500">
           Sumber data: <span id="dataSourceText">Memuat data survei…</span>
         </div>
@@ -210,6 +229,7 @@
     </div>
     <div id="apiFallbackNotice" class="api-notice hidden" role="alert" aria-live="assertive"></div>
     <div id="summaryApiError" class="api-notice api-notice-error hidden" role="alert" aria-live="assertive"></div>
+    <p id="publicAnalyticScopeNote" class="hidden text-xs text-slate-500 mb-3" role="status"></p>
 
     <!-- HALAMAN 1 -->
     <section id="tab1" class="tab-section space-y-6">
@@ -223,12 +243,12 @@
 
       <div id="overviewKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="kpi-card">
-          <div class="kpi-label">Jumlah observasi</div>
+          <div class="kpi-label" id="kpiObservationLabel">Jumlah observasi</div>
           <div class="kpi-value" id="kpiTotalUnit">—</div>
           <div class="kpi-ctx kpi-benchmark" id="kpiSubDesa">Menunggu data pembanding</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Jumlah unit kos unik</div>
+          <div class="kpi-label" id="kpiTotalKosLabel">Jumlah unit kos unik</div>
           <div class="kpi-value" id="kpiTotalKos">—</div>
           <div class="kpi-ctx kpi-benchmark" id="kpiUniqueBaseline">Menunggu data pembanding</div>
         </div>
@@ -251,7 +271,7 @@
       <div class="card-dark">
         <div class="mb-4">
           <h3 class="text-base font-semibold text-white" data-public-text="Harga menurut status penyewa">Harga berdasarkan status penyewa dan kecamatan</h3>
-          <p class="text-xs text-slate-400 mt-1" data-public-text="Ringkasan median dan rata-rata tarif bulanan seluruh Kabupaten Toba menurut status penyewa (n = 557).">Gunakan filter Status Penyewa untuk membandingkan semua status atau Mahasiswa. Hover menampilkan jumlah observasi; penanda abu-abu berarti n &lt; 5.</p>
+          <p class="text-xs text-slate-400 mt-1" data-public-text="Ringkasan median dan rata-rata tarif bulanan menurut status penyewa.">Gunakan filter Status Penyewa untuk membandingkan semua status atau Mahasiswa. Hover menampilkan jumlah observasi; penanda abu-abu berarti n &lt; 5.</p>
         </div>
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
           <div>
@@ -270,7 +290,7 @@
       <div class="card-dark">
         <div class="mb-4">
           <h3 class="text-base font-semibold text-white" data-public-text="Harga menurut kategori penghuni">Harga berdasarkan kategori penghuni dan kecamatan</h3>
-          <p class="text-xs text-slate-400 mt-1" data-public-text="Ringkasan median dan rata-rata tarif bulanan seluruh Kabupaten Toba menurut kategori penghuni (n = 557).">Statistik dihitung dari record API accepted yang sedang terfilter. Hover menampilkan jumlah observasi; penanda abu-abu berarti n &lt; 5.</p>
+          <p class="text-xs text-slate-400 mt-1" data-public-text="Ringkasan median dan rata-rata tarif bulanan menurut kategori penghuni.">Statistik dihitung dari record API accepted yang sedang terfilter. Hover menampilkan jumlah observasi; penanda abu-abu berarti n &lt; 5.</p>
         </div>
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
           <div>
@@ -301,8 +321,8 @@
           <div id="plotPublicDistrictTreeEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>
         <div id="issue44KecamatanChart" class="card-dark hidden">
-          <h3 class="text-base font-semibold text-white mb-2">Rata-rata dan Median Tarif per Kecamatan</h3>
-          <p class="text-xs text-slate-500 mb-2" data-public-text="Klik batang untuk menyorot kecamatan pada peta dan treemap. Grafik mencakup kecamatan dengan data survei yang cukup.">Klik batang untuk menyaring dashboard menurut kecamatan. Klik lagi untuk melepas filter.</p>
+          <h3 id="overviewDistrictPriceTitle" class="text-base font-semibold text-white mb-2">Rata-rata dan Median Tarif per Kecamatan</h3>
+          <p id="overviewDistrictPriceNote" class="text-xs text-slate-500 mb-2" data-public-text="Klik batang untuk menyorot kecamatan pada peta dan treemap. Grafik mencakup kecamatan dengan data survei yang cukup.">Klik batang untuk menyaring dashboard menurut kecamatan. Klik lagi untuk melepas filter.</p>
           <div id="plotKecamatanBar" class="plot-box"></div>
           <div id="plotKecamatanBarEmpty" class="chart-empty-state hidden" role="status"></div>
         </div>

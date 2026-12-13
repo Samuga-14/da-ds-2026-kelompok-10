@@ -499,6 +499,22 @@
 
     let SUMMARY_FILTER_TIMER = null;
     let SUMMARY_REQUEST_ID = 0;
+    const PUBLIC_SURVEY_FILTERS = {
+      filterKategori: ['occupant', 'Kategori penghuni', 'Semua kategori'],
+      filterStatusPenyewa: ['tenant', 'Status penyewa', 'Semua status'],
+      filterJenisKos: ['lodging_type', 'Jenis kos', 'Semua jenis kos'],
+      filterPeriode: ['period', 'Periode sewa', 'Semua periode']
+    };
+    const PUBLIC_LISTING_FILTERS = {
+      filterKecamatan: 'kecamatan',
+      filterHargaMin: 'harga_min',
+      filterHargaMax: 'harga_max',
+      filterAreaMin: 'luas_min',
+      filterPublicFacility: 'fasilitas'
+    };
+    let publicFilter = {};
+    let listingSummary = null;
+    const restrictedCatalogueMessage = 'Ringkasan kombinasi ini tidak dapat ditampilkan. Longgarkan filter atau reset semua filter.';
 
     function publicDashboard() {
       return CURRENT_DATA_SOURCE === 'api' && APP_PAYLOAD?.row_access_restricted === true;
@@ -550,16 +566,85 @@
         .sort((a, b) => a.localeCompare(b, 'id'));
 
       populateFilterSelect('filterKecamatan', districts, `Semua Kecamatan (${districts.length} Kecamatan)`);
-      populateFilterSelect('filterTahun', years, 'Semua Tahun');
-      populateFilterSelect('filterStatusPenyewa', tenantStatuses, 'Semua Status Penyewa');
-      const scopeNote = document.getElementById('publicFilterScope');
-      if (scopeNote) scopeNote.classList.toggle('hidden', !isPublic);
-      ['filterKategori', 'filterStatusPenyewa', 'filterJenisKos', 'filterPeriode',
-        'filterTahun', 'filterHargaMin', 'filterHargaMax', 'filterFasilitas'
-      ].forEach(id => {
-        const input = document.getElementById(id);
-        if (input) input.disabled = isPublic;
-      });
+      const yearControl = document.getElementById('filterTahun');
+      populateFilterSelect('filterTahun', years.length > 1 ? years : [], 'Semua Tahun');
+      document.getElementById('globalYearFilter').classList.toggle('hidden', isPublic || years.length < 2);
+      if (years.length < 2) yearControl.value = 'ALL';
+      document.getElementById('publicFilterScope').classList.toggle('hidden', !isPublic);
+      document.getElementById('globalResearchFacility').classList.toggle('hidden', isPublic);
+      updateCatalogueFilterVisibility();
+
+      const adminOptions = {
+        filterKategori: ['putri', 'putra', 'campur'],
+        filterStatusPenyewa: tenantStatuses,
+        filterJenisKos: ['ekonomi', 'eksekutif'],
+        filterPeriode: ['bulanan', 'tahunan']
+      };
+      for (const [id, [key, , allLabel]] of Object.entries(PUBLIC_SURVEY_FILTERS)) {
+        const choices = isPublic
+          ? (APP_PAYLOAD.public_price_groups?.[key] || []).map(row => row.label)
+          : adminOptions[id];
+        populateFilterSelect(id, choices, allLabel);
+        const control = document.getElementById(id);
+        control.closest?.('div')?.classList.toggle('hidden', isPublic && choices.length === 0);
+        if (id !== 'filterStatusPenyewa') {
+          for (const option of Array.from(control.options).slice(1)) {
+            option.textContent = option.value.replace(/^./, first => first.toUpperCase());
+          }
+        }
+      }
+    }
+
+    function updateCatalogueFilterVisibility() {
+      const isPublic = publicDashboard();
+      const hasListings = Boolean(publicCatalog?.listings.length);
+      document.getElementById('globalCatalogueFilters').classList.toggle('hidden', !isPublic || !hasListings);
+      document.getElementById('globalPriceFilters').classList.toggle('hidden', isPublic && !hasListings);
+      if (isPublic) {
+        document.getElementById('publicFilterScope').textContent = hasListings
+          ? 'Kecamatan, tarif, luas, dan fasilitas bisa digabung pada katalog berizin. Filter survei dipilih satu per satu.'
+          : 'Filter survei dipilih satu per satu. Gabungan tarif, luas, dan fasilitas tersedia saat katalog berizin dapat dimuat.';
+      }
+    }
+
+    function pickPublicFilter(changedId) {
+      const value = id => document.getElementById(id).value;
+      const active = id => value(id) !== '' && value(id) !== 'ALL';
+      if (changedId && active(changedId)) {
+        const reset = Object.hasOwn(PUBLIC_SURVEY_FILTERS, changedId)
+          ? [...Object.keys(PUBLIC_SURVEY_FILTERS), ...Object.keys(PUBLIC_LISTING_FILTERS)]
+          : Object.keys(PUBLIC_SURVEY_FILTERS);
+        reset.filter(id => id !== changedId).forEach(id => {
+          const control = document.getElementById(id);
+          control.value = control.type === 'number' ? '' : 'ALL';
+        });
+      }
+
+      for (const [id, [key, name]] of Object.entries(PUBLIC_SURVEY_FILTERS)) {
+        if (!active(id)) continue;
+        const group = (APP_PAYLOAD.public_price_groups?.[key] || []).find(row => row.label === value(id));
+        if (group) return { survey: { key, name, group } };
+      }
+
+      if (!publicCatalog?.listings.length) {
+        const group = publishedDistricts().find(row => row.label === value('filterKecamatan'));
+        return group ? { survey: { key: 'district', name: 'Kecamatan', group } } : {};
+      }
+
+      const filters = Object.fromEntries(Object.entries(PUBLIC_LISTING_FILTERS)
+        .filter(([id]) => active(id)).map(([id, key]) => [key, value(id)]));
+      return Object.keys(filters).length ? { catalogue: filters } : {};
+    }
+
+    function setSampleCount(count, total, unit = 'sampel', message = '') {
+      const available = Number.isSafeInteger(count) && Number.isSafeInteger(total);
+      document.getElementById('globalSampleCount').classList.toggle('hidden', !available);
+      const status = document.getElementById('globalSampleStatus');
+      status.classList.toggle('hidden', available);
+      status.textContent = available ? '' : message;
+      document.getElementById('filteredCount').textContent = available ? formatKpiCount(count) : '';
+      document.getElementById('totalCount').textContent = available ? formatKpiCount(total) : '';
+      document.getElementById('globalSampleUnit').textContent = unit;
     }
 
     function getSummaryFilters() {
@@ -695,10 +780,12 @@
       clearTimeout(SUMMARY_FILTER_TIMER);
       setSummaryApiError('');
       setSummaryEmptyState('');
-      if (CURRENT_DATA_SOURCE !== 'api') return;
+      if (CURRENT_DATA_SOURCE !== 'api' || publicFilter.survey) return;
       SUMMARY_FILTER_TIMER = setTimeout(async () => {
         try {
-          const response = await TobaKostApi.summary(getSummaryFilters());
+          const response = publicFilter.catalogue
+            ? await TobaKostApi.listingSummary(publicFilter.catalogue)
+            : await TobaKostApi.summary(getSummaryFilters());
           if (!response.ok) {
             let detail = '';
             try {
@@ -712,6 +799,18 @@
 
           const summary = await response.json();
           if (requestId !== SUMMARY_REQUEST_ID) return;
+          if (publicFilter.catalogue) {
+            if (!summary || typeof summary.suppressed !== 'boolean' ||
+                (!summary.suppressed && (!Number.isSafeInteger(summary.count) ||
+                  summary.count < 10 || !Number.isFinite(summary.mean) || !Number.isFinite(summary.median)))) {
+              throw new Error('Ringkasan katalog tidak valid.');
+            }
+            listingSummary = summary;
+            renderPublicOverview();
+            renderPublicDistributions();
+            setupPlotDownloads();
+            return;
+          }
           if (!summary || summary.status !== 'ok') {
             throw new Error(summary && summary.message ? summary.message : 'Respons API ringkasan tidak valid.');
           }
@@ -719,6 +818,13 @@
           setSummaryApiError('');
         } catch (error) {
           if (requestId === SUMMARY_REQUEST_ID) {
+            if (publicFilter.catalogue) {
+              listingSummary = { suppressed: true, status: 'error' };
+              renderPublicOverview();
+              renderPublicDistributions();
+              setSummaryApiError('Ringkasan katalog gagal dimuat. Periksa batas filter atau coba lagi.');
+              return;
+            }
             setSummaryApiError(
               'Ringkasan API gagal dimuat untuk filter aktif. KPI tetap menampilkan perhitungan lokal dari data terfilter.'
             );
@@ -793,7 +899,7 @@
       }
     }
 
-    function applyGlobalFilter() {
+    function applyGlobalFilter(changedId) {
       const kec = document.getElementById('filterKecamatan').value;
       const kat = document.getElementById('filterKategori').value;
       const statusPenyewa = document.getElementById('filterStatusPenyewa').value;
@@ -817,13 +923,24 @@
         minPriceActive: document.getElementById('filterHargaMin').value !== '',
         maxPriceActive: document.getElementById('filterHargaMax').value !== ''
       };
-      FILTERED_RECORDS = ALL_RECORDS.filter(r => matchesGlobalFilters(r, filters));
+      const isPublic = publicDashboard();
+      FILTERED_RECORDS = isPublic ? [] : ALL_RECORDS.filter(r => matchesGlobalFilters(r, filters));
+      publicFilter = isPublic ? pickPublicFilter(changedId) : {};
+      listingSummary = null;
+      const scopeNote = document.getElementById('publicAnalyticScopeNote');
+      const scopeLabel = publicFilter.survey
+        ? `${publicFilter.survey.name}: ${publicFilter.survey.group.label}`
+        : publicFilter.catalogue ? 'Katalog listing berizin' : '';
+      scopeNote.classList.toggle('hidden', !scopeLabel);
+      scopeNote.textContent = scopeLabel
+        ? `Filter aktif · ${scopeLabel}. KPI dan grafik terkait mengikuti filter. Grafik survei lainnya tetap mencakup Kabupaten Toba.`
+        : '';
 
-      const countLabel = CURRENT_DATA_SOURCE === 'api' && !publicDashboard() ? String(FILTERED_RECORDS.length) : '—';
-      document.getElementById('filteredCount').textContent = countLabel;
-      document.getElementById('totalCount').textContent = CURRENT_DATA_SOURCE === 'api' && !publicDashboard()
-        ? String(ALL_RECORDS.length)
-        : '—';
+      if (!isPublic) {
+        const available = CURRENT_DATA_SOURCE === 'api';
+        setSampleCount(available ? FILTERED_RECORDS.length : null, ALL_RECORDS.length,
+          'sampel', 'Jumlah sampel menunggu data survei.');
+      }
 
       renderTab1();
       renderTab2();
@@ -863,6 +980,8 @@
       document.getElementById('filterTahun').value = 'ALL';
       document.getElementById('filterHargaMin').value = '';
       document.getElementById('filterHargaMax').value = '';
+      document.getElementById('filterAreaMin').value = '';
+      document.getElementById('filterPublicFacility').value = 'ALL';
       document.getElementById('filterFasilitas').value = 'ALL';
       KOST_TYPE_FILTER = 'ALL';
       applyGlobalFilter();
@@ -930,7 +1049,7 @@
         const filter = document.getElementById('filterKecamatan');
         if (!filter || !Array.from(filter.options).some(option => option.value === district)) return;
         filter.value = filter.value === district ? 'ALL' : district;
-        applyGlobalFilter();
+        applyGlobalFilter('filterKecamatan');
       });
     }
 
@@ -967,7 +1086,7 @@
           if (!filter || !id) return;
           if (id === 'toba' || Array.from(filter.options).some(option => option.value === id)) {
             filter.value = filter.value === id || id === 'toba' ? 'ALL' : id;
-            applyGlobalFilter();
+            applyGlobalFilter('filterKecamatan');
           }
           return false;
         });
@@ -976,7 +1095,12 @@
 
     const PUBLIC_GROUP_NOTICE = 'Agregat tidak ditampilkan jika kelompok atau komplemennya terlalu kecil.';
     const ADMIN_DETAIL_NOTICE = 'Rincian ini tersedia untuk admin berizin. Mode publik hanya menampilkan ringkasan agregat.';
-    const publicPriceGroups = (key) => APP_PAYLOAD.public_price_groups?.[key] || [];
+    const publicPriceGroups = (key) => {
+      const selected = publicFilter.survey;
+      if (selected?.key === key) return [selected.group];
+      if (key === 'district' && publicFilter.catalogue) return listingSummary?.districts || [];
+      return APP_PAYLOAD.public_price_groups?.[key] || [];
+    };
 
     function renderPublicPriceChart(plotId, groups, metric, label, type = 'bar', mode = 'lines+markers') {
       if (!setPlotEmptyState(plotId, `${plotId}Empty`, groups.length ? '' : PUBLIC_GROUP_NOTICE)) return;
@@ -1027,21 +1151,61 @@
     }
 
     function renderPublicOverview() {
-      const district = publicPriceGroups('district');
-      const stats = APP_PAYLOAD.survey_eda?.facility_groups || {};
+      const selected = publicFilter.survey;
+      const catalogue = Boolean(publicFilter.catalogue);
+      const result = catalogue ? listingSummary : selected?.group;
+      const scoped = catalogue || Boolean(selected);
+      const district = selected ? [selected.group] : publicPriceGroups('district');
+      const stats = catalogue ? listingSummary?.facility_groups || {} : APP_PAYLOAD.survey_eda?.facility_groups || {};
+      const total = APP_PAYLOAD.total_records;
+      const unavailable = catalogue && (!listingSummary || listingSummary.suppressed);
+      const noResult = listingSummary?.status === 'error' ? 'Ringkasan katalog gagal dimuat.'
+        : listingSummary ? restrictedCatalogueMessage : 'Memuat ringkasan katalog…';
+      const scopeLabel = selected ? `${selected.name}: ${selected.group.label}` : 'Katalog listing berizin';
+      const setText = (id, text) => { document.getElementById(id).textContent = text; };
+      setText('overviewDistrictPriceTitle', selected
+        ? 'Rata-rata dan Median Tarif Kelompok Terpilih'
+        : 'Rata-rata dan Median Tarif per Kecamatan');
+      setText('overviewDistrictPriceNote', selected ? scopeLabel : catalogue
+        ? 'Ringkasan tarif dari listing yang cocok dengan filter.'
+        : 'Klik batang untuk menyorot kecamatan pada peta dan treemap.');
+      setText('kpiObservationLabel', catalogue ? 'Listing yang cocok' : 'Jumlah observasi');
+      setText('kpiTotalKosLabel', catalogue ? 'Total listing berizin' : 'Jumlah unit kos unik');
       const facilities = Object.entries(stats).map(([label, values]) => [label, ...Object.values(values)])
         .filter(([, yes, no]) => yes?.count >= 10 && no?.count >= 10);
 
       document.getElementById('kpiKecamatanCount').textContent = formatKpiCount(publishedDistricts().length);
       document.getElementById('kpiMeanCtx').textContent = 'Rata-rata seluruh kohort publik.';
       document.getElementById('kpiMedianCtx').textContent = 'Tarif publik dibulatkan.';
-      document.getElementById('periodCakupan').textContent = 'Ringkasan mencakup seluruh Kabupaten Toba. Pilihan kecamatan mengubah sorotan peta dan treemap.';
+      setText('periodCakupan', 'Ringkasan mencakup seluruh Kabupaten Toba.');
+      document.getElementById('periodCakupan').classList.toggle('hidden', scoped);
+      if (scoped) {
+        const count = unavailable ? null : result.count;
+        setSampleCount(count, catalogue ? listingSummary?.total_listings : total,
+          catalogue ? 'listing' : 'sampel', unavailable ? noResult : '');
+        setText('kpiTotalUnit', count === null ? '—' : formatKpiCount(count));
+        setText('kpiTotalKos', catalogue && Number.isSafeInteger(result?.total_listings)
+          ? formatKpiCount(result.total_listings) : '—');
+        setText('kpiKecamatanCount', catalogue && count !== null
+          ? formatKpiCount(result.districts.length)
+          : selected?.key === 'district' ? '1' : '—');
+        setText('kpiMeanHarga', unavailable ? '—' : fmtRp(result.mean));
+        setText('kpiMedianHarga', unavailable ? '—' : fmtRp(result.median));
+        setText('kpiSubDesa', catalogue ? 'Listing dalam cakupan filter' : 'Observasi dalam kelompok terpilih');
+        setText('kpiUniqueBaseline', catalogue ? 'Seluruh entri katalog publik' : 'Unit unik tidak dirinci per kelompok');
+        setText('kpiDistrictBaseline', catalogue ? 'Kecamatan dengan agregat yang ditampilkan'
+          : selected?.key === 'district' ? selected.group.label : 'Kecamatan tidak dirinci per kelompok');
+        setText('kpiMedianBaseline', scopeLabel);
+        setText('kpiMeanCtx', scopeLabel);
+      } else {
+        setSampleCount(total, total, 'sampel', 'Jumlah sampel menunggu data survei.');
+      }
       for (const [metric, label, suffix] of [['median', 'Median', 'Median'], ['mean', 'Rata-rata', 'Mean']]) {
         renderPublicPriceChart('plotStatus' + suffix, publicPriceGroups('tenant'), metric, label);
         renderPublicPriceChart('plotKategoriKecamatan' + suffix, publicPriceGroups('occupant'), metric, label);
       }
 
-      if (setPlotEmptyState('plotKecamatanBar', 'plotKecamatanBarEmpty', district.length ? '' : PUBLIC_GROUP_NOTICE)) {
+      if (setPlotEmptyState('plotKecamatanBar', 'plotKecamatanBarEmpty', district.length ? '' : catalogue ? noResult : PUBLIC_GROUP_NOTICE)) {
         drawOverviewDistrictPlot( [['mean', 'Rata-rata', '#2563eb'], ['median', 'Median', '#10b981']]
           .map(([metric, name, color]) => ({
             type: 'bar', name,
@@ -1223,6 +1387,9 @@
         renderPublicOverview();
         return;
       }
+      document.getElementById('periodCakupan').classList.toggle('hidden', false);
+      document.getElementById('kpiObservationLabel').textContent = 'Jumlah observasi';
+      document.getElementById('kpiTotalKosLabel').textContent = 'Jumlah unit kos unik';
       const rows = FILTERED_RECORDS;
       const validPriceRows = rows.filter(r => positiveFiniteNumber(r.harga_bulanan_norm) !== null);
       const prices = validPriceRows.map(r => positiveFiniteNumber(r.harga_bulanan_norm));
@@ -2505,7 +2672,7 @@
                 const option = Array.from(filter.options).find(item => normalizeLabel(item.value) === key);
                 if (!option) return;
                 filter.value = option.value;
-                applyGlobalFilter();
+                applyGlobalFilter('filterKecamatan');
               });
               detail.append(document.createElement('br'), focusButton);
             }
@@ -3125,7 +3292,12 @@
             }
           })
           .catch(() => { publicCatalog = { status: 'unavailable', listings: [] }; })
-          .finally(() => { if (publicDashboard()) runKostFinder(); });
+          .finally(() => {
+            if (!publicDashboard()) return;
+            updateCatalogueFilterVisibility();
+            if (document.getElementById('filterKecamatan').value !== 'ALL') applyGlobalFilter();
+            else runKostFinder();
+          });
         return;
       }
       const listings = publicCatalog.listings;

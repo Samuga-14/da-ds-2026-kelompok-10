@@ -1,5 +1,19 @@
 # QA dashboard TobaKost (#117)
 
+## Retest filter global publik · 14 Desember 2026 (#119)
+
+Pada baseline production `9e6415f`, kontrol survei di sidebar dinonaktifkan pada mode publik. Koreksi ini menampilkan kontrol yang mempunyai keluaran agregat yang sah dan memperjelas cakupan statistik.
+
+| Kontrol | Sumber dan aturan | Dampak |
+| --- | --- | --- |
+| Kategori penghuni, status penyewa, jenis kos, periode sewa | Kelompok tetap dari `public_price_groups`, satu pilihan survei per tampilan. Kelompok kecil dan komplemennya disaring di server. | Jumlah sampel, rata-rata, median, grafik tarif kelompok terpilih, dan grafik survei yang bersangkutan. |
+| Kecamatan, tarif minimum/maksimum, luas kamar minimum, AC, Wi-Fi, kamar mandi dalam | Kombinasi pada kolom katalog listing yang disetujui. Endpoint `/api/listings/summary` membaca katalog dan menolak parameter survei. | Hitungan listing, KPI tarif, grafik tarif kecamatan dan fasilitas yang memenuhi syarat, serta distribusi tarif kecamatan. |
+| Tahun mulai sewa | Konstanta 2026 pada 557 observasi accepted. | Kontrol disembunyikan karena tidak memberi pilihan analitis. |
+
+Agregat katalog menghilangkan hasil dengan n < 10 atau komplemen nonnol di bawah 10. Kelompok kecamatan dan kategori fasilitas juga diuji terhadap ambang tersebut. Tarif agregat dibulatkan ke Rp5.000. Filter gabungan survei tetap ditolak di `/api/summary`. Pemilihan kriteria pada sumber lain melepas pilihan sebelumnya. Grafik survei di luar cakupan filter, analisis holdout, model produksi, dan ETL tetap menggunakan sumber masing-masing.
+
+Retest teknis Chrome pada 1440 dan 390 piksel memeriksa skenario UAT #115 yang terdampak. Kategori Campur menghasilkan 258 sampel, status Mahasiswa 156, jenis Eksekutif 135, dan periode tahunan 84. Kombinasi Balige, Rp500.000–Rp850.000, luas minimum 10 m² dan Wi-Fi menghasilkan 86 listing pada kedua ukuran layar. KPI dan grafik berubah, irisan survei ditolak, hasil yang ditekan tidak menampilkan angka, dan reset mengembalikan 557 observasi. Pencarian dan perbandingan tiga listing, empat prediktor, simulator, 32 grafik dan 16 poligon BIG tetap berfungsi pada preview. Retest ini adalah verifikasi teknis setelah UAT awal.
+
 ## Pemolesan akhir 13 Desember 2026
 
 Preview publik Chrome desktop 1440 px dan mobile 390 px memakai warehouse 557 observasi dan rilis `grouped-523-503226fc5cc8`. Seluruh sepuluh tab dapat dibuka. Grafik Plotly terisi per tab sebanyak 7, 5, 11, 5, 0, 0, 0, 1, 3, dan 0, termasuk simulator setelah dijalankan. Peta BIG merender 16 kecamatan. Pemeriksaan tidak menemukan overflow halaman, error JavaScript, atau pesan keliru bahwa grafik tidak memiliki data. Aset pustaka dan tile latar disediakan lokal pada preview.

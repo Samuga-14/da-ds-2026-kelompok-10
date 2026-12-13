@@ -46,6 +46,11 @@
       return request('/api/listings');
     },
 
+    listingSummary(filters) {
+      const params = new URLSearchParams(filters);
+      return request(`/api/listings/summary?${params}`);
+    },
+
     issue44() {
       return request('/api/issue44/data');
     },

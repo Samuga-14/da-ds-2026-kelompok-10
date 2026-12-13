@@ -42,7 +42,7 @@ from services.analytics_service import (
     simulate_facility_upgrades,
 )
 from services.database import connect, connection, ensure_readable_object, validate
-from services.public_listings import read_public_listings
+from services.public_listings import read_public_listings, summarize_public_listings
 from services.public_disclosure import (
     MIN_PUBLIC_GROUP,
     merge_histogram_bins,
@@ -1652,6 +1652,14 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
 
         if path == "/api/listings":
             self._send_json(read_public_listings(PUBLIC_LISTINGS_PATH))
+            return
+
+        if path == "/api/listings/summary":
+            try:
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                self._send_json(summarize_public_listings(PUBLIC_LISTINGS_PATH, query))
+            except ValueError as exc:
+                self._send_json({"status": "error", "message": str(exc)}, HTTPStatus.BAD_REQUEST)
             return
 
         if path == "/api/issue44/data":
