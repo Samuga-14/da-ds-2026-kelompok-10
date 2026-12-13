@@ -1,0 +1,3 @@
+# The approved production manifest hashes these snapshots with CRLF checkout bytes.
+/data/raw/SurveyKosTobaNew.csv text eol=crlf
+/data/split_ids_ablation.csv text eol=crlf
