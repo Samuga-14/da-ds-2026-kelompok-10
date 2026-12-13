@@ -16,6 +16,8 @@ services:
         value: "0.0.0.0"
       - key: TOBAKOST_ALLOW_PUBLIC_ROW_DATA
         value: "false"
+      - key: TOBAKOST_PUBLIC_LISTINGS_PATH
+        value: catalog/tobakost-public-listings.json
       - key: TOBAKOST_RELEASE_ID
         value: "grouped-523-503226fc5cc8"
       - key: TOBAKOST_RELEASE_MODEL_SHA256
