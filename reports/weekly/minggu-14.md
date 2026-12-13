@@ -2,8 +2,8 @@
 
 - **Proyek:** TobaKost Analytics & ML
 - **Periode:** 5–11 Desember 2026 (WIB)
-- **Pembaruan audit:** 12 Desember 2026 (WIB)
-- **Status:** Kuning. Model produksi dan web terintegrasi, serta feature/UI freeze berlaku. Izin publikasi, URL terverifikasi, dan UAT masih terbuka.
+- **Pembaruan audit:** 14 Desember 2026 (WIB)
+- **Status:** Hijau (teknis) / Kuning (administratif). Production Render terverifikasi pada `main` `84febd3`, smoke publik/admin lulus 14 Desember 2026 pukul 00.30 WIB, UAT dan jurnal selesai; tersisa kelengkapan administratif (logbook tim & peer assessment) sebelum tag `v1.0-final`.
 
 ## 1. Target vs capaian
 
@@ -73,3 +73,10 @@ Preflight kandidat lokal `c8bf9c4` lulus 141 tes Python, 57 tes JavaScript, dan 
 - Production Render merespons health dan menampilkan 557 listing berizin pada pemeriksaan anonim. Warehouse berisi 557 accepted, 523 siap model, serta empat algoritma. Gradient Boosting (Tuned) tetap referensi produksi.
 - Hotfix LF/CRLF dan katalog sudah terintegrasi lewat #169 dan #171. SHA main baseline saat pemeriksaan adalah `19a9b0a`. [Deployment](https://tobakost-analytics.onrender.com/) · [PR hotfix](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/169) · [PR katalog](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/171)
 - Hasil smoke admin pada production dan rekap sesi UAT 3–5 pengguna belum tercatat pada pemeriksaan ini. Kandidat UI menunggu QA dan review. Tag final menunggu penerimaan. [#42](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/42) · [#115](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/115) · [#119](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/119)
+
+## 8. Penerimaan dan pengumpulan · 14 Desember 2026 (WIB)
+
+- Samuel mencocokkan Source Render `9e6415f` dengan main dan menyelesaikan smoke publik/admin. Akses penelitian tetap dibatasi dan #42 ditutup. Esthefany melaksanakan UAT tiga pengguna. Hasilnya 11 lulus penuh, satu selesai dengan hambatan, dan nol gagal dari 12 evaluasi tugas. #58 dan #115 ditutup dengan bukti aktual. [Deployment](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/58) · [Rekap UAT](../../docs/hasil-uji-pengguna-uat.md)
+- Esthefany menerima hotfix filter global [PR #177](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/177). Retest teknis lulus pada 1440 dan 390 piksel (86 listing pada kombinasi uji, perbandingan tiga kos, prediksi, dan simulator lulus); 154 tes Python dan 58 tes JavaScript lulus, serta launcher lokal sudah diperbaiki. Promosi [PR #178](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/178) menghasilkan `84febd3` dan Source Render sudah cocok. Retest production mengonfirmasi filter publik dan pembatasan kelompok kecil. Smoke publik/admin gabungan lulus pada 14 Desember 2026 pukul 00.30 WIB untuk SHA yang sama. [Catatan QA](../../docs/qa-dashboard-117.md)
+- Epelina menyerahkan laporan teknis pendukung, referensi dan naskah jurnal. #90 dan #59 sudah ditutup. Kontribusi anggota tetap dirujuk pada PR dan laporan mingguan masing-masing. [Dokumen akademik](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/176) · [#90](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/90) · [#59](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/59)
+- GitHub mengonfirmasi repository privat, proteksi main, dan akses efektif akun dosen yang dikonfirmasi Samuel. Presentasi ditunda sesuai keputusan Samuel. Logbook tim dan peer assessment belum tersedia. Rubrik mencantumkan keduanya dan slide. Video demo tidak tercantum sebagai berkas tersendiri. [Checklist pengumpulan](../../docs/checklist-pengumpulan-62.md)
