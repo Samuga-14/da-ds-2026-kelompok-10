@@ -42,9 +42,15 @@ from services.analytics_service import (
     simulate_facility_upgrades,
 )
 from services.database import connect, connection, ensure_readable_object, validate
+from services.public_listings import read_public_listings
 from services.public_disclosure import (
     MIN_PUBLIC_GROUP,
     merge_histogram_bins,
+    public_area_finder_profiles,
+    public_dashboard_crosstabs,
+    public_dashboard_distance_correlations,
+    public_dashboard_price_groups,
+    public_descriptive_stats,
     public_distance_report,
     public_storytelling,
     rounded_price,
@@ -57,6 +63,7 @@ from server_config import (
     FRONTEND_HTML_PATH,
     HOST,
     ADMIN_API_KEY,
+    PUBLIC_LISTINGS_PATH,
     ALLOW_PUBLIC_ROW_DATA,
     MODEL_PKL_PATH,
     PORT,
@@ -575,8 +582,19 @@ def _build_survey_eda_payload(*, include_private=False):
         errors="ignore",
     )
 
+    try:
+        quality_manifest = json.loads(
+            (base_dir / "data" / "quality" / "survey_quality_v1.json").read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        quality_manifest = {}
+    raw_count = quality_manifest.get("raw_rows") if isinstance(quality_manifest, dict) else None
+    if (type(raw_count) is not int or raw_count < len(df)
+            or quality_manifest.get("staging_rows") != len(df)):
+        raw_count = None
     quality = {
-        "raw_rows": int(len(df)),
+        "raw_rows": raw_count,
+        "staging_rows": int(len(df)),
         "accepted_rows": int(len(analysis)),
         "exact_duplicates": int(df["exact_duplicate"].sum()) if "exact_duplicate" in df else 0,
         "logical_duplicates": int(df["duplicate_logis"].sum()) if "duplicate_logis" in df else 0,
@@ -957,6 +975,11 @@ def get_full_analytics_payload(*, include_private=False, allow_public_rows=None)
         "evaluation_protocol": evaluation_protocol,
         "star_schema": tables_info,
         "survey_eda": survey_eda,
+        "public_price_groups": public_dashboard_price_groups(df) if row_access_restricted else {},
+        "public_crosstabs": public_dashboard_crosstabs(df) if row_access_restricted else {},
+        "public_distance_correlations": public_dashboard_distance_correlations(df) if row_access_restricted else [],
+        "public_area_finder": public_area_finder_profiles(df) if row_access_restricted else [],
+        "public_descriptive_stats": public_descriptive_stats(df) if row_access_restricted else [],
         "storytelling": storytelling,
         "records": records,
     })
@@ -1625,6 +1648,10 @@ class PaketARequestHandler(BaseHTTPRequestHandler):
                 )
             except Exception as exc:
                 self._send_api_exception(exc)
+            return
+
+        if path == "/api/listings":
+            self._send_json(read_public_listings(PUBLIC_LISTINGS_PATH))
             return
 
         if path == "/api/issue44/data":

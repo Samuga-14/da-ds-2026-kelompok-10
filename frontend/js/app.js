@@ -217,11 +217,17 @@
     function setIssue44DataAvailability(isAvailable, message, metadata = null) {
       ['issue44KecamatanChart', 'issue44KecamatanTable', 'issue44VillageTable']
         .forEach(id => document.getElementById(id).classList.toggle('hidden', !isAvailable));
-      document.getElementById('issue44FactorPanels').classList.toggle('hidden', !isAvailable);
+      const showPublic = publicDashboard();
+      document.getElementById('issue44FactorPanels').classList.toggle('hidden', !isAvailable && !showPublic);
+      if (showPublic) document.getElementById('issue44KecamatanChart').classList.toggle('hidden', false);
+      document.querySelectorAll('[data-public-text]').forEach(element => {
+        element.dataset.adminText ??= element.textContent;
+        element.textContent = showPublic ? element.dataset.publicText : element.dataset.adminText;
+      });
       ['issue44GeographyUnavailable', 'issue44FactorsUnavailable'].forEach(id => {
         const notice = document.getElementById(id);
         notice.textContent = message;
-        notice.classList.toggle('hidden', isAvailable);
+        notice.classList.toggle('hidden', isAvailable || showPublic);
       });
       ['issue44GeographyProvenance', 'issue44FactorsProvenance'].forEach(id => {
         const provenance = document.getElementById(id);
@@ -403,6 +409,7 @@
       closeMobileSidebar();
 
       setTimeout(() => {
+        if (tabId === 'tab3' && publicDashboard()) renderPublicEdaDetails();
         resizeVisiblePlots(target);
         if (tabId === 'tab4') initOrUpdateMap();
       }, 60);
@@ -440,13 +447,58 @@
       try {
         const res = await TobaKostApi.capabilities();
         const capabilities = await res.json();
+        const isAdmin = capabilities.role === 'admin';
         const roleBadge = document.getElementById('roleBadge');
         if (roleBadge) roleBadge.textContent = `Role: ${capabilities.role}`;
         const adminPanel = document.getElementById('adminWritePanel');
-        if (adminPanel) adminPanel.classList.toggle('hidden', capabilities.role !== 'admin');
+        if (adminPanel) adminPanel.classList.toggle('hidden', !isAdmin);
+        const clearBtn = document.getElementById('btnClearAdminKey');
+        if (clearBtn) clearBtn.classList.toggle('hidden', !isAdmin);
+        const authStatus = document.getElementById('adminAuthStatus');
+        if (authStatus) {
+          authStatus.textContent = isAdmin
+            ? 'Status: Mode Admin aktif — inspeksi baris SQLite, ekspor CSV, dan tambah data terbuka untuk sesi tab ini.'
+            : 'Status: Mode publik aktif (tanpa login).';
+          authStatus.className = isAdmin ? 'text-xs text-emerald-600 font-semibold' : 'text-xs text-slate-500';
+        }
+        return capabilities;
       } catch (error) {
         console.warn('Capability API tidak tersedia; menggunakan role user.', error);
+        return { role: 'user' };
       }
+    }
+
+    async function activateAdminSessionKey() {
+      const input = document.getElementById('adminApiKeyInput');
+      const statusEl = document.getElementById('adminAuthStatus');
+      const key = (input?.value || '').trim();
+      if (!key) {
+        if (statusEl) {
+          statusEl.textContent = 'Masukkan TOBAKOST_ADMIN_API_KEY terlebih dahulu.';
+          statusEl.className = 'text-xs text-amber-600 font-medium';
+        }
+        return;
+      }
+      if (typeof TobaKostApi?.setAdminKey === 'function') TobaKostApi.setAdminKey(key);
+      const capabilities = await loadCapabilities();
+      if (capabilities.role !== 'admin') {
+        if (typeof TobaKostApi?.setAdminKey === 'function') TobaKostApi.setAdminKey('');
+        if (statusEl) {
+          statusEl.textContent = 'Kunci API tidak valid atau TOBAKOST_ADMIN_API_KEY belum diaktifkan di server. Tetap di mode publik.';
+          statusEl.className = 'text-xs text-rose-600 font-medium';
+        }
+        return;
+      }
+      if (input) input.value = '';
+      await syncWithBackendApi();
+      renderTab10();
+    }
+
+    async function clearAdminSessionKey() {
+      if (typeof TobaKostApi?.setAdminKey === 'function') TobaKostApi.setAdminKey('');
+      await loadCapabilities();
+      await syncWithBackendApi();
+      renderTab10();
     }
 
     const ALL_16_KECAMATAN_TOBA = [
@@ -933,8 +985,254 @@
       });
     }
 
+    const PUBLIC_GROUP_NOTICE = 'Agregat tidak ditampilkan jika kelompok atau komplemennya terlalu kecil.';
+    const ADMIN_DETAIL_NOTICE = 'Rincian ini tersedia untuk admin berizin. Mode publik hanya menampilkan ringkasan agregat.';
+    const publicPriceGroups = (key) => APP_PAYLOAD.public_price_groups?.[key] || [];
+
+    function renderPublicPriceChart(plotId, groups, metric, label, type = 'bar', mode = 'lines+markers') {
+      if (!setPlotEmptyState(plotId, `${plotId}Empty`, groups.length ? '' : PUBLIC_GROUP_NOTICE)) return;
+      Plotly.react(plotId, [{
+        type, mode: type === 'scatter' ? mode : undefined,
+        x: groups.map(group => group.label),
+        y: groups.map(group => group[metric]),
+        customdata: groups.map(group => group.count),
+        marker: { color: '#2563eb' },
+        hovertemplate: '<b>%{x}</b><br>Rp %{y:,.0f}/bulan<br>Jumlah observasi: %{customdata}<extra></extra>'
+      }], baseDarkLayout({
+        xaxis: { type: 'category', automargin: true },
+        yaxis: { title: `${label} (Rp/bulan)`, tickprefix: 'Rp ', tickformat: ',.0f' }
+      }), PLOTLY_CONFIG);
+    }
+
+    function drawOverviewDistrictPlot(traces) {
+      const plot = Plotly.react('plotKecamatanBar', traces, baseDarkLayout({
+        barmode: 'group', hovermode: 'x unified',
+        yaxis: { title: 'Tarif Bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }
+      }), PLOTLY_CONFIG);
+      plot?.then?.(bindOverviewDistrictFilter);
+    }
+
+    function drawFacilityPrevalencePlot(traces) {
+      Plotly.react('plotFacilityPrevalence', traces, baseDarkLayout({
+        barmode: 'group',
+        yaxis: { title: 'Proporsi sampel (%)', ticksuffix: '%', rangemode: 'tozero' },
+        legend: { orientation: 'h', y: -0.18, x: 0.5, xanchor: 'center' }
+      }), PLOTLY_CONFIG);
+    }
+
+    function drawDistrictDistributionPlot(traces) {
+      Plotly.react('plotBoxKecamatan', traces, baseDarkLayout({
+        boxmode: 'group', hovermode: 'closest',
+        yaxis: { title: 'Tarif Bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' }
+      }), PLOTLY_CONFIG);
+    }
+
+    function drawAreaHistogramPlot(traces) {
+      Plotly.react('plotDistribusiLuasKamar', traces, baseDarkLayout({
+        xaxis: { title: 'Luas kamar (m²)' },
+        yaxis: { title: 'Jumlah observasi kamar', rangemode: 'tozero' },
+        hovermode: 'closest'
+      }), PLOTLY_CONFIG);
+    }
+
+    function renderPublicOverview() {
+      const district = publicPriceGroups('district');
+      const total = APP_PAYLOAD.total_records;
+      const stats = APP_PAYLOAD.survey_eda?.facility_groups || {};
+      const facilities = Object.entries(stats).map(([label, values]) => [label, ...Object.values(values)])
+        .filter(([, yes, no]) => total > 0 && yes?.count >= 10 && no?.count >= 10);
+
+      document.getElementById('kpiKecamatanCount').textContent = formatKpiCount(publishedDistricts().length);
+      document.getElementById('kpiMeanCtx').textContent = 'Rata-rata seluruh kohort publik.';
+      document.getElementById('kpiMedianCtx').textContent = 'Tarif publik dibulatkan.';
+      document.getElementById('periodCakupan').textContent = 'Kohort publik tetap. Filter kecamatan hanya mengubah sorotan.';
+      for (const [metric, label, suffix] of [['median', 'Median', 'Median'], ['mean', 'Rata-rata', 'Mean']]) {
+        renderPublicPriceChart('plotStatus' + suffix, publicPriceGroups('tenant'), metric, label);
+        renderPublicPriceChart('plotKategoriKecamatan' + suffix, publicPriceGroups('occupant'), metric, label);
+      }
+
+      if (setPlotEmptyState('plotKecamatanBar', 'plotKecamatanBarEmpty', district.length ? '' : PUBLIC_GROUP_NOTICE)) {
+        drawOverviewDistrictPlot( [['mean', 'Rata-rata', '#2563eb'], ['median', 'Median', '#10b981']]
+          .map(([metric, name, color]) => ({
+            type: 'bar', name,
+            x: district.map(group => group.label), y: district.map(group => group[metric]),
+            customdata: district.map(group => group.count), marker: { color },
+            hovertemplate: '<b>%{x}</b><br>Rp %{y:,.0f}/bulan<br>Jumlah observasi: %{customdata}<extra>%{fullData.name}</extra>'
+          })));
+      }
+      if (setPlotEmptyState('plotFacilityPrevalence', 'plotFacilityPrevalenceEmpty', facilities.length ? '' : PUBLIC_GROUP_NOTICE)) {
+        drawFacilityPrevalencePlot([[1, 'Tersedia / Dalam', '#10b981'], [2, 'Tidak tersedia / Luar', '#94a3b8']]
+          .map(([index, name, color]) => ({
+            type: 'bar', name, marker: { color },
+            x: facilities.map(group => group[0]),
+            y: facilities.map(group => 100 * group[index].count / total),
+            customdata: facilities.map(group => group[index].count),
+            hovertemplate: '<b>%{x}</b><br>Proporsi: %{y:.1f}%<br>Jumlah observasi: %{customdata}<extra>%{fullData.name}</extra>'
+          })));
+      }
+    }
+
+    function renderPublicDistributionChart(plotId, groups, options = {}) {
+      if (!setPlotEmptyState(plotId, `${plotId}Empty`, groups.length ? '' : PUBLIC_GROUP_NOTICE)) return;
+      const labels = groups.map(group => `${group.label} (n=${group.count})`);
+      const hasQuartiles = groups.every(group => Number.isFinite(group.q1) && Number.isFinite(group.q3));
+      const traces = hasQuartiles
+        ? [
+            {
+              type: 'box',
+              name: 'Sebaran Q1–Q3 & Median',
+              boxpoints: false,
+              x: labels,
+              q1: groups.map(group => group.q1),
+              median: groups.map(group => group.median),
+              q3: groups.map(group => group.q3),
+              lowerfence: groups.map(group => group.q1),
+              upperfence: groups.map(group => group.q3),
+              marker: { color: options.boxColor || '#2563eb' },
+              line: { color: options.boxColor || '#2563eb' },
+              hoverinfo: 'y+name'
+            },
+            {
+              type: 'scatter',
+              mode: 'lines+markers',
+              name: 'Rata-rata (Mean)',
+              x: labels,
+              y: groups.map(group => group.mean),
+              customdata: groups.map(group => [group.count, group.q1, group.median, group.q3]),
+              line: { color: '#f59e0b', width: 2.2, dash: 'dot' },
+              marker: { color: '#d97706', size: 8 },
+              hovertemplate: '<b>%{x}</b><br>Rata-rata: Rp %{y:,.0f}<br>Median: Rp %{customdata[2]:,.0f}<br>Q1–Q3: Rp %{customdata[1]:,.0f} – Rp %{customdata[3]:,.0f}<extra></extra>'
+            }
+          ]
+        : [
+            {
+              type: 'bar',
+              name: 'Median',
+              x: labels,
+              y: groups.map(group => group.median),
+              customdata: groups.map(group => group.count),
+              marker: { color: options.boxColor || '#2563eb' },
+              hovertemplate: '<b>%{x}</b><br>Median: Rp %{y:,.0f}/bulan<br>n = %{customdata}<extra></extra>'
+            }
+          ];
+      Plotly.react(plotId, traces, baseDarkLayout({
+        xaxis: { type: 'category', title: options.xaxisTitle || '', automargin: true },
+        yaxis: { title: 'Tarif Bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f', rangemode: 'tozero' },
+        legend: { orientation: 'h', y: -0.22, x: 0.5, xanchor: 'center' },
+        margin: { t: 24, r: 20, b: 68, l: 74 }
+      }), PLOTLY_CONFIG);
+    }
+
+    function renderPublicDistributions() {
+      const districts = publicPriceGroups('district');
+      if (setPlotEmptyState('plotBoxKecamatan', 'plotBoxKecamatanEmpty', districts.length ? '' : PUBLIC_GROUP_NOTICE)) {
+        drawDistrictDistributionPlot([{
+          type: 'box', name: 'Rentang Q1–Q3', boxpoints: false,
+          x: districts.map(row => row.label), q1: districts.map(row => row.q1),
+          median: districts.map(row => row.median), q3: districts.map(row => row.q3),
+          lowerfence: districts.map(row => row.q1), upperfence: districts.map(row => row.q3),
+          marker: { color: '#2563eb' }
+        }]);
+      }
+      const { edges = [], counts = [] } = APP_PAYLOAD.survey_eda?.area_histogram || {};
+      if (setPlotEmptyState('plotDistribusiLuasKamar', 'plotDistribusiLuasKamarEmpty', counts.length ? '' : PUBLIC_GROUP_NOTICE)) {
+        drawAreaHistogramPlot([{
+          type: 'bar', marker: { color: '#0f766e' },
+          x: counts.map((_, i) => `${Math.round(edges[i] * 10) / 10}–${Math.round(edges[i + 1] * 10) / 10} m²`),
+          y: counts
+        }]);
+      }
+      const capacityGroups = publicPriceGroups('capacity');
+      if (capacityGroups.length) {
+        renderPublicDistributionChart('plotTahunSewa', capacityGroups, {
+          xaxisTitle: 'Kapasitas Penghuni Kamar',
+          boxColor: '#0284c7'
+        });
+      } else {
+        renderPublicPriceChart('plotTahunSewa', publicPriceGroups('year'), 'mean', 'Rata-rata', 'scatter');
+      }
+      const periods = publicPriceGroups('period').map(group => ({
+        ...group, label: group.label === 'bulanan' ? 'Per bulan' : 'Per tahun'
+      }));
+      renderPublicPriceChart('plotPeriodeSewa', periods, 'median', 'Median');
+      document.getElementById('plotTipeTarifNote').textContent = 'Lantai 2 ke atas digabungkan pada mode publik.';
+      renderPublicPriceChart('plotTipeTarif', publicPriceGroups('floor'), 'median', 'Median');
+    }
+
+    function renderPublicEdaDetails() {
+      renderPublicPriceChart('plotFurniturKategori', publicPriceGroups('furniture'), 'median', 'Median');
+      renderPublicPriceChart('plotKeamananTarif', publicPriceGroups('security'), 'median', 'Median');
+      renderPublicPriceChart('plotListrikParkirTarif', publicPriceGroups('parking'), 'median', 'Median');
+      const facilityGroups = publicPriceGroups('facility_count').length
+        ? publicPriceGroups('facility_count')
+        : publicPriceGroups('score');
+      renderPublicDistributionChart('plotFasilitasTarif', facilityGroups, {
+        xaxisTitle: publicPriceGroups('facility_count').length ? 'Jumlah Fasilitas Kamar' : 'Skor Kelengkapan Fasilitas',
+        boxColor: '#10b981'
+      });
+
+      const waterId = 'plotSumberAirTarif';
+      const waterMatrix = APP_PAYLOAD.public_crosstabs?.water_utilities;
+      if (waterMatrix && Array.isArray(waterMatrix.y) && waterMatrix.y.length >= 2) {
+        if (!setPlotEmptyState(waterId, `${waterId}Empty`, '')) return;
+        const isNarrow = typeof window !== 'undefined' && window.innerWidth < 640;
+        const shortX = {
+          'Non-Wi-Fi': 'Non-WiFi',
+          'Wi-Fi': 'Wi-Fi',
+          'Listrik Termasuk': 'Listrik Incl.',
+          'Token Sendiri': 'Token'
+        };
+        const shortY = {
+          'Air Gunung': 'Gunung',
+          'Air PDAM': 'PDAM',
+          'Air Sumur Bor': 'Sumur Bor',
+          'Air Sumur Gali': 'Sumur Gali'
+        };
+        const xLabels = isNarrow ? waterMatrix.x.map(label => shortX[label] || label) : waterMatrix.x;
+        const yLabels = isNarrow ? waterMatrix.y.map(label => shortY[label] || label) : waterMatrix.y;
+        const textMatrix = waterMatrix.z.map((row, ri) =>
+          row.map((val, ci) => {
+            const nVal = waterMatrix.counts?.[ri]?.[ci];
+            if (val === null || val === undefined) return 'n<10';
+            if (isNarrow) return `${Math.round(val / 1000)}rb<br>n=${nVal}`;
+            return `${fmtRp(val)}<br>(n=${nVal})`;
+          })
+        );
+        const hoverCustom = waterMatrix.z.map((row, ri) =>
+          row.map((_, ci) => [waterMatrix.y[ri], waterMatrix.x[ci], waterMatrix.counts?.[ri]?.[ci] ?? 0])
+        );
+        Plotly.react(waterId, [{
+          type: 'heatmap',
+          x: xLabels,
+          y: yLabels,
+          z: waterMatrix.z,
+          customdata: hoverCustom,
+          text: textMatrix,
+          texttemplate: '%{text}',
+          textfont: { size: isNarrow ? 9 : 11 },
+          colorscale: 'Blues',
+          hoverongaps: false,
+          showscale: !isNarrow,
+          colorbar: { title: 'Median', tickprefix: 'Rp ' },
+          hovertemplate: '<b>%{customdata[0]} × %{customdata[1]}</b><br>Median: Rp %{z:,.0f}/bln<br>Observasi: %{customdata[2]}<extra></extra>'
+        }], baseDarkLayout({
+          margin: isNarrow ? { l: 72, t: 18, r: 10, b: 56 } : { l: 118, t: 24, r: 24, b: 68 },
+          xaxis: { type: 'category', tickangle: isNarrow ? -20 : -15, automargin: true },
+          yaxis: { type: 'category', automargin: true }
+        }), PLOTLY_CONFIG);
+        return;
+      }
+
+      const water = publicPriceGroups('water');
+      renderPublicPriceChart(waterId, water, 'median', 'Median', 'bar');
+    }
+
     function renderTab1() {
       renderPublicDistrictTreemap();
+      if (publicDashboard()) {
+        renderPublicOverview();
+        return;
+      }
       const rows = FILTERED_RECORDS;
       const validPriceRows = rows.filter(r => positiveFiniteNumber(r.harga_bulanan_norm) !== null);
       const prices = validPriceRows.map(r => positiveFiniteNumber(r.harga_bulanan_norm));
@@ -954,7 +1252,7 @@
       const setHtml = (id, html) => { document.getElementById(id).innerHTML = html; };
       const dataAvailable = CURRENT_DATA_SOURCE === 'api';
       const unitCount = countUniqueUnits(rows);
-      const districtCount = publicDashboard() ? publishedDistricts().length : countDistricts(rows);
+      const districtCount = countDistricts(rows);
       document.getElementById('kpiTotalUnit').textContent = dataAvailable ? formatKpiCount(rows.length) + ' Unit' : '\u2014';
       document.getElementById('kpiTotalKos').textContent = dataAvailable ? formatKpiCount(unitCount) + ' unit' : '\u2014';
       document.getElementById('kpiKecamatanCount').textContent = dataAvailable ? formatKpiCount(districtCount) : '\u2014';
@@ -986,11 +1284,6 @@
         : years.length
           ? `Periode mulai sewa dalam data: ${Math.min(...years)}–${Math.max(...years)} · ${rows.length} sampel setelah filter`
           : `Tidak ada data periode untuk filter ini · ${rows.length} sampel`;
-      if (publicDashboard()) {
-        setHtml('kpiMeanCtx', 'Statistik kabupaten dari ringkasan publik tetap.');
-        setHtml('kpiMedianCtx', 'Tarif publik dibulatkan.');
-        document.getElementById('periodCakupan').textContent = 'Mode agregat publik. Cakupan rinci hanya tersedia untuk pengguna berizin.';
-      }
       const kecList = ALL_16_KECAMATAN_TOBA;
       const activeKecs = kecList.filter(k => validPriceRows.some(r => r.kecamatan === k));
       const meanByKec = activeKecs.map(k => Math.round(mean(validPriceRows.filter(r => r.kecamatan === k).map(r => positiveFiniteNumber(r.harga_bulanan_norm)))));
@@ -1001,11 +1294,10 @@
         'plotKecamatanBarEmpty',
         activeKecs.length ? '' : 'Tidak ada data harga valid untuk ditampilkan pada kecamatan yang sesuai filter.'
       )) {
-        const districtPlot = Plotly.react('plotKecamatanBar', [
+        drawOverviewDistrictPlot([
           { x: activeKecs, y: meanByKec, name: 'Rata-rata (Mean)', type: 'bar', marker: { color: '#3b82f6' } },
           { x: activeKecs, y: medByKec, name: 'Nilai Tengah (Median)', type: 'bar', marker: { color: '#10b981' } }
-        ], baseDarkLayout({ barmode: 'group', yaxis: { title: 'Tarif Bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f', gridcolor: '#e2e8f0' }, hovermode: 'x unified' }), PLOTLY_CONFIG);
-        districtPlot?.then?.(bindOverviewDistrictFilter);
+        ]);
       }
 
       const facilityGroups = [
@@ -1040,11 +1332,7 @@
         'plotFacilityPrevalenceEmpty',
         facilityTraces.length ? '' : 'Tidak ada data fasilitas untuk filter ini.'
       )) {
-        Plotly.react('plotFacilityPrevalence', facilityTraces, baseDarkLayout({
-          barmode: 'group',
-          yaxis: { title: 'Proporsi sampel (%)', ticksuffix: '%', rangemode: 'tozero' },
-          legend: { orientation: 'h', y: -0.18, x: 0.5, xanchor: 'center' }
-        }), PLOTLY_CONFIG);
+        drawFacilityPrevalencePlot(facilityTraces);
       }
 
       const statusColors = {
@@ -1142,6 +1430,10 @@
     }
 
     function renderTab2() {
+      if (publicDashboard()) {
+        renderPublicDistributions();
+        return;
+      }
       const rows = FILTERED_RECORDS;
       const validPriceRows = rows.filter(r => positiveFiniteNumber(r.harga_bulanan_norm) !== null);
       const kmDalamRows = validPriceRows.filter(r => r.tipe_kamar_mandi === 'dalam');
@@ -1171,7 +1463,7 @@
             ? 'Data harga valid tersedia, tetapi tidak ada kelompok kamar mandi yang dapat ditampilkan untuk filter ini.'
             : 'Tidak ada data harga valid yang memenuhi kriteria filter untuk box plot.'
       )) {
-        Plotly.react('plotBoxKecamatan', boxTraces, baseDarkLayout({ boxmode: 'group', yaxis: { title: 'Tarif Bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' }, hovermode: 'closest' }), PLOTLY_CONFIG);
+        drawDistrictDistributionPlot(boxTraces);
       }
 
       const validAreaRows = rows
@@ -1189,18 +1481,14 @@
         'plotDistribusiLuasKamarEmpty',
         sizeBins.length ? '' : 'Tidak ada luas kamar valid (angka positif) yang memenuhi kriteria filter.'
       )) {
-        Plotly.react('plotDistribusiLuasKamar', [{
+        drawAreaHistogramPlot([{
           x: sizeBins.map(([lowerBound]) => `${lowerBound}–<${lowerBound + 5} m²`),
           y: sizeBins.map(([, count]) => count),
           type: 'bar',
           name: 'Jumlah kamar',
           marker: { color: '#0f766e' },
           hovertemplate: '<b>%{x}</b><br>Jumlah observasi: %{y} kamar<extra></extra>'
-        }], baseDarkLayout({
-          xaxis: { title: 'Luas kamar (m²)' },
-          yaxis: { title: 'Jumlah observasi kamar', rangemode: 'tozero' },
-          hovermode: 'closest'
-        }), PLOTLY_CONFIG);
+        }]);
       }
 
       const years = ['2023 atau sebelumnya', '2024', '2025', '2026'];
@@ -1765,13 +2053,16 @@
     }
 
     function renderTab3() {
-      renderLegacyEdaCharts();
+      const isPublic = publicDashboard();
+      if (isPublic) renderPublicEdaDetails();
+      else renderLegacyEdaCharts();
       const rows = FILTERED_RECORDS;
       const surveyPayload = APP_PAYLOAD.survey_eda || {};
 
       const quality = surveyPayload.quality;
       const qualityMetrics = quality ? [
-        { label: 'Raw Survei', value: Number(quality.raw_rows), color: '#64748b' },
+        { label: 'Raw Survei', value: quality.raw_rows, color: '#64748b' },
+        { label: 'Staging', value: quality.staging_rows, color: '#94a3b8' },
         { label: 'Accepted', value: Number(quality.accepted_rows), color: '#10b981' },
         { label: 'Model Ready', value: Number(quality.model_ready), color: '#2563eb' },
         { label: 'Outlier IQR', value: Number(quality.outliers), color: '#f59e0b' },
@@ -1796,10 +2087,7 @@
         }), PLOTLY_CONFIG);
       }
 
-      const usePublicAggregateEda = !rows.length &&
-        Boolean(APP_PAYLOAD && APP_PAYLOAD.row_access_restricted) &&
-        Array.isArray(surveyPayload.area_price_bins) &&
-        surveyPayload.area_price_bins.length > 0;
+      const usePublicAggregateEda = isPublic;
 
       if (!rows.length && !usePublicAggregateEda) {
         const message = 'Tidak ada data yang memenuhi filter global saat ini.';
@@ -1862,7 +2150,7 @@
           }]
         }), PLOTLY_CONFIG);
       } else {
-        renderEdaEmptyChart('plotPriceDistribution', 'Tidak ada tarif valid pada filter saat ini.');
+        renderEdaEmptyChart('plotPriceDistribution', isPublic ? PUBLIC_GROUP_NOTICE : 'Tidak ada tarif valid pada filter saat ini.');
       }
 
       const validPricesForBox = rows
@@ -1875,7 +2163,7 @@
       if (setPlotEmptyState(
         'plotPriceOutlierBox',
         'plotPriceOutlierBoxEmpty',
-        (validPricesForBox.length || aggOutlier) ? '' : 'Tidak ada tarif valid untuk menampilkan boxplot outlier.'
+        (validPricesForBox.length || aggOutlier) ? '' : isPublic ? PUBLIC_GROUP_NOTICE : 'Tidak ada tarif valid untuk menampilkan boxplot outlier.'
       )) {
         const boxTrace = aggOutlier ? {
           q1: [Number(aggOutlier.q1_rp)],
@@ -1922,7 +2210,7 @@
           showlegend: false
         }), PLOTLY_CONFIG);
       } else {
-        renderEdaEmptyChart('plotCategoryPrice', 'Tidak ada kategori penghuni dengan tarif valid pada filter ini.');
+        renderEdaEmptyChart('plotCategoryPrice', isPublic ? PUBLIC_GROUP_NOTICE : 'Tidak ada kategori penghuni dengan tarif valid pada filter ini.');
       }
 
       const areaScatter = survey.area_scatter;
@@ -1947,7 +2235,8 @@
           ? '<b>%{text}</b><br>Rata-rata luas: %{x:.1f} m²<br>Rata-rata tarif: Rp %{y:,.0f}/bulan<extra></extra>'
           : 'Luas: %{x:.1f} m²<br>Tarif: Rp %{y:,.0f}/bulan<extra></extra>'
       });
-      Plotly.react('plotFurnitur', areaPriceTraces, baseDarkLayout({
+      if (isPublic && !areaScatter.length) renderEdaEmptyChart('plotFurnitur', PUBLIC_GROUP_NOTICE);
+      else Plotly.react('plotFurnitur', areaPriceTraces, baseDarkLayout({
         xaxis: { title: 'Luas kamar (m²)' },
         yaxis: { title: 'Tarif bulanan (Rp)', tickprefix: 'Rp ', tickformat: ',.0f' },
         hovermode: 'closest'
@@ -1964,7 +2253,7 @@
       if (setPlotEmptyState(
         'plotFacilityPriceComparison',
         'plotFacilityPriceComparisonEmpty',
-        hasFacilityComparison ? '' : 'Tidak ada perbandingan tarif fasilitas yang valid pada filter ini.'
+        hasFacilityComparison ? '' : isPublic ? PUBLIC_GROUP_NOTICE : 'Tidak ada perbandingan tarif fasilitas yang valid pada filter ini.'
       )) {
         Plotly.react('plotFacilityPriceComparison', [
           {
@@ -1996,6 +2285,7 @@
         }), PLOTLY_CONFIG);
       }
 
+      if (isPublic) return;
       const scoreRows = rows
         .map(r => ({
           score: finiteNumber(r.skor_kelengkapan_fasilitas),
@@ -2128,13 +2418,13 @@
         const labels = cuts.length
           ? [
             '< ' + metric.format(cuts[0]),
-            ...cuts.slice(1).map((cut, index) => metric.format(cuts[index]) + ' ? < ' + metric.format(cut)),
-            '? ' + metric.format(cuts[cuts.length - 1])
+            ...cuts.slice(1).map((cut, index) => metric.format(cuts[index]) + ' – < ' + metric.format(cut)),
+            '≥ ' + metric.format(cuts[cuts.length - 1])
           ]
           : ['Nilai teramati'];
         labels.forEach((label, index) => appendMapLegendItem(legend, MAP_COLORS[index], label));
       }
-      appendMapLegendItem(legend, MAP_NO_DATA_COLOR, 'Tidak ada data');
+      appendMapLegendItem(legend, MAP_NO_DATA_COLOR, publicDashboard() ? 'Agregat tidak dipublikasikan' : 'Tidak ada data');
     }
 
     function appendMapLegendItem(legend, color, label) {
@@ -2208,7 +2498,9 @@
             const detail = document.createElement('div');
             const title = document.createElement('strong');
             title.textContent = name;
-            const valueText = summary.value === null ? 'Agregat tidak tersedia' : metric.format(summary.value);
+            const valueText = summary.value === null
+              ? (isPublic ? 'Agregat tidak dipublikasikan' : 'Agregat tidak tersedia')
+              : metric.format(summary.value);
             detail.append(title, document.createElement('br'), metric.label + ': ' + valueText);
             if (!isPublic || summary.value !== null) {
               detail.append(document.createElement('br'), summary.count + ' observasi survei');
@@ -2415,18 +2707,40 @@
       });
       if (!setPlotEmptyState('plotHeatmapKorelasi', 'plotHeatmapKorelasiEmpty',
         counts.some(row => row.some(count => count !== null)) ? '' : 'Cakupan kelas jarak belum tersedia.')) return;
+      const xLabels = ISSUE30_DISTANCE_TIERS.map(tier => tier.label);
+      const yLabels = ISSUE30_DISTANCE_SPECS.map(spec => spec.label);
+      const textMatrix = counts.map(row => row.map(count => (count === null ? '' : `n=${count}`)));
+      const annotations = [];
+      counts.forEach((row, ri) => {
+        row.forEach((count, ci) => {
+          if (count === null) {
+            annotations.push({
+              x: xLabels[ci],
+              y: yLabels[ri],
+              text: 'jarang (<10)',
+              showarrow: false,
+              font: { size: 10, color: '#64748b' }
+            });
+          }
+        });
+      });
       renderDistanceHeatmap({
         type: 'heatmap',
-        x: ISSUE30_DISTANCE_TIERS.map(tier => tier.label),
-        y: ISSUE30_DISTANCE_SPECS.map(spec => spec.label),
+        x: xLabels,
+        y: yLabels,
         z: counts,
+        text: textMatrix,
+        texttemplate: '%{text}',
+        textfont: { size: 11 },
         colorscale: 'Blues',
         hoverongaps: false,
         colorbar: { title: 'n' },
-        hovertemplate: '%{y}<br>%{x}<br>%{z} observasi<extra></extra>'
+        hovertemplate: '<b>%{y}</b><br>Kelas: %{x}<br>Observasi: %{z}<extra></extra>'
       }, {
-        margin: { t: 15, l: 125, r: 18, b: 95 },
-        xaxis: { tickangle: -35, automargin: true },
+        plot_bgcolor: '#f1f5f9',
+        annotations,
+        margin: { t: 15, l: 135, r: 18, b: 82 },
+        xaxis: { tickangle: -25, automargin: true },
         yaxis: { automargin: true }
       });
     }
@@ -2510,11 +2824,63 @@
     }
 
     function renderTab4() {
+      if (publicDashboard()) {
+        document.getElementById('mapHeatmapTitle').textContent = 'Heatmap cakupan observasi menurut kelas jarak';
+        renderPublicDistributionChart('plotScatterJarak', publicPriceGroups('campus'), {
+          xaxisTitle: 'Kelas Jarak ke Kampus / Kantor Terdekat',
+          boxColor: '#4f46e5'
+        });
+        const id = 'plotJarakTarif';
+        const correlations = APP_PAYLOAD.public_distance_correlations || [];
+        if (setPlotEmptyState(id, `${id}Empty`, correlations.length ? '' : PUBLIC_GROUP_NOTICE)) {
+          const hasSpearman = correlations.some(row => Number.isFinite(row.spearman_rho));
+          const traces = hasSpearman
+            ? [
+                {
+                  type: 'bar',
+                  orientation: 'h',
+                  name: 'Spearman (ρ)',
+                  y: correlations.map(row => row.label),
+                  x: correlations.map(row => row.spearman_rho),
+                  customdata: correlations.map(row => [row.count, row.median_distance_m ?? 0]),
+                  marker: { color: correlations.map(row => row.spearman_rho < 0 ? '#2563eb' : '#d97706') },
+                  hovertemplate: '<b>%{y}</b><br>Spearman ρ: %{x:+.3f}<br>Jarak median: ~%{customdata[1]:,.0f} m<br>n = %{customdata[0]}<extra></extra>'
+                },
+                {
+                  type: 'bar',
+                  orientation: 'h',
+                  name: 'Pearson (r)',
+                  y: correlations.map(row => row.label),
+                  x: correlations.map(row => row.correlation),
+                  customdata: correlations.map(row => [row.count, row.median_distance_m ?? 0]),
+                  marker: { color: '#94a3b8' },
+                  hovertemplate: '<b>%{y}</b><br>Pearson r: %{x:+.3f}<br>Jarak median: ~%{customdata[1]:,.0f} m<br>n = %{customdata[0]}<extra></extra>'
+                }
+              ]
+            : [
+                {
+                  type: 'bar', orientation: 'h', marker: { color: '#6366f1' },
+                  y: correlations.map(row => row.label),
+                  x: correlations.map(row => row.correlation),
+                  customdata: correlations.map(row => row.count),
+                  hovertemplate: '%{y}<br>Pearson: %{x:.2f}<br>n = %{customdata}<extra></extra>'
+                }
+              ];
+          Plotly.react(id, traces, baseDarkLayout({
+            barmode: 'group',
+            showlegend: hasSpearman,
+            margin: { t: hasSpearman ? 42 : 20, r: 24, b: 50, l: 148 },
+            xaxis: { title: 'Koefisien Korelasi terhadap Tarif', range: [-0.5, 0.5], zeroline: true },
+            yaxis: { automargin: true },
+            legend: { orientation: 'h', y: 1.14, x: 0.5, xanchor: 'center' }
+          }), PLOTLY_CONFIG);
+        }
+        loadIssue30DistanceReport();
+        return;
+      }
       const rows = FILTERED_RECORDS;
       const heatmapTitle = document.getElementById('mapHeatmapTitle');
-      if (heatmapTitle) heatmapTitle.textContent = publicDashboard()
-        ? 'Heatmap cakupan observasi menurut kelas jarak'
-        : 'Heatmap Matriks Korelasi Pearson (r) Antar Variabel Numerik';
+      if (heatmapTitle) heatmapTitle.textContent = 'Heatmap Matriks Korelasi Pearson (r) Antar Variabel Numerik';
       const vars = [
         { key: 'harga_bulanan_norm', label: 'Harga Bulanan' },
         { key: 'skor_kelengkapan_fasilitas', label: 'Skor Fasilitas' },
@@ -2530,7 +2896,7 @@
       );
       const hasCorrelations = zMatrix.some(row => row.some(value => value !== null));
 
-      if (!publicDashboard() && setPlotEmptyState(
+      if (setPlotEmptyState(
         'plotHeatmapKorelasi',
         'plotHeatmapKorelasiEmpty',
         hasCorrelations ? '' : 'Tidak tersedia cukup pasangan data numerik valid untuk menghitung korelasi.'
@@ -2622,15 +2988,244 @@
       loadIssue30DistanceReport();
     }
 
+    let publicCatalog = null;
+    let publicCatalogRequest = null;
+    const comparedListings = new Set();
+    const listingFacilities = { ac: 'AC', wifi: 'Wi-Fi', km_dalam: 'KM dalam' };
+
+    function openCalculatorWithFinderPrefs() {
+      const kmEl = document.getElementById('predKm');
+      const wifiEl = document.getElementById('predWifi');
+      const acEl = document.getElementById('predAc');
+      if (kmEl && document.getElementById('chkKmDalam')?.checked) kmEl.value = '1';
+      if (wifiEl && document.getElementById('chkWifi')?.checked) wifiEl.value = '1';
+      if (acEl && document.getElementById('chkAc')?.checked) acEl.value = '1';
+      const tab7Btn = document.querySelector('#navMenu button[onclick*="tab7"]');
+      switchTab('tab7', tab7Btn || null);
+      if (typeof runPredictionCalculator === 'function') runPredictionCalculator();
+    }
+
+    let areaFinderSliderSynced = false;
+
+    function renderPublicAreaFinder(budget) {
+      const section = document.getElementById('publicAreaFinderSection');
+      const listingsWrap = document.getElementById('publicListingsWrap');
+      const table = document.getElementById('tablePublicAreaFinder');
+      if (!section || !table) return;
+      const areas = Array.isArray(APP_PAYLOAD.public_area_finder) ? APP_PAYLOAD.public_area_finder : [];
+      if (listingsWrap) listingsWrap.classList.add('hidden');
+      section.classList.toggle('hidden', !areas.length);
+      if (!areas.length) return;
+
+      if (!areaFinderSliderSynced) {
+        const slider = document.getElementById('sliderBudget');
+        const maxQ3 = areas.reduce((max, item) => Math.max(max, Number(item.q3_rp || item.median_rp || 700000)), 900000);
+        const minQ1 = areas.reduce((min, item) => Math.min(min, Number(item.q1_rp || 300000)), 300000);
+        const ceilMax = Math.ceil(maxQ3 / 25000) * 25000;
+        const floorMin = Math.max(200000, Math.floor(minQ1 / 25000) * 25000);
+        slider.min = String(floorMin);
+        slider.max = String(Math.max(1000000, ceilMax));
+        slider.value = String(Math.min(Number(slider.max), Math.max(850000, budget)));
+        areaFinderSliderSynced = true;
+        budget = Number(slider.value);
+        document.getElementById('labelBudgetVal').textContent = fmtRp(budget);
+      }
+
+      populateFilterSelect('finderKecamatan', areas.map(item => item.kecamatan).sort((a, b) => a.localeCompare(b, 'id')), 'Semua Kecamatan');
+      const query = normalizeLabel(document.getElementById('finderListingSearch')?.value || '');
+      const minArea = Number(document.getElementById('finderMinArea')?.value) || 0;
+      const selectedDistrict = document.getElementById('finderKecamatan')?.value || 'ALL';
+      const wKm = Boolean(document.getElementById('chkKmDalam')?.checked);
+      const wWifi = Boolean(document.getElementById('chkWifi')?.checked);
+      const wAc = Boolean(document.getElementById('chkAc')?.checked);
+
+      const matches = areas.filter(item => {
+        if (query && !normalizeLabel(item.kecamatan).includes(query)) return false;
+        if (selectedDistrict !== 'ALL' && item.kecamatan !== selectedDistrict) return false;
+        if (minArea > 0 && (item.median_area_m2 === null || item.median_area_m2 < minArea)) return false;
+        if (item.q1_rp > budget) return false;
+        if (wKm && item.facilities?.km_dalam?.pct === 0) return false;
+        if (wWifi && item.facilities?.wifi?.pct === 0) return false;
+        if (wAc && item.facilities?.ac?.pct === 0) return false;
+        return true;
+      }).sort((a, b) => a.median_rp - b.median_rp || b.count - a.count);
+
+      const tbody = table.querySelector('tbody');
+      tbody.replaceChildren();
+      const status = document.getElementById('finderResultCount');
+      const summary = document.getElementById('kostTypeSummary');
+      status.textContent = matches.length
+        ? `${matches.length} wilayah kecamatan cocok dengan anggaran (agregat n ≥ 10)`
+        : 'Tidak ada wilayah kecamatan dengan rentang Q1 di bawah anggaran saat ini. Naikkan batas anggaran atau longgarkan filter.';
+      summary.textContent = 'Belum ada listing individual yang disetujui untuk ditayangkan. Menampilkan pencarian wilayah agregat (n ≥ 10, tarif dibulatkan Rp5.000).';
+
+      matches.forEach(item => {
+        const row = document.createElement('tr');
+        const fitLabel = item.median_rp <= budget
+          ? 'Sesuai Median'
+          : 'Opsi Hemat (Q1)';
+        const facText = `KM Dalam: ${item.facilities?.km_dalam?.label || '—'} · Wi-Fi: ${item.facilities?.wifi?.label || '—'} · AC: ${item.facilities?.ac?.label || '—'}`;
+        const nameTd = document.createElement('td');
+        const nameEl = document.createElement('div');
+        nameEl.className = 'font-semibold';
+        nameEl.textContent = item.kecamatan;
+        const countEl = document.createElement('div');
+        countEl.className = 'text-xs text-slate-400';
+        countEl.textContent = `n = ${item.count} obs.`;
+        nameTd.append(nameEl, countEl);
+        row.append(nameTd);
+
+        const cells = [
+          `${fmtRp(item.q1_rp)} – ${fmtRp(item.q3_rp)}`,
+          fmtRp(item.median_rp),
+          item.median_area_m2 ? `${item.median_area_m2} m²` : '—',
+          facText,
+          fitLabel
+        ];
+        cells.forEach((text, idx) => {
+          const td = document.createElement('td');
+          td.textContent = text;
+          if (idx === 1) td.className = 'font-semibold whitespace-nowrap';
+          if (idx === 0 || idx === 2) td.className = 'whitespace-nowrap';
+          if (idx === 4) td.className = item.median_rp <= budget ? 'text-emerald-600 font-semibold whitespace-nowrap' : 'text-amber-600 font-semibold whitespace-nowrap';
+          row.append(td);
+        });
+        const actionTd = document.createElement('td');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white whitespace-nowrap';
+        btn.textContent = 'Estimasi ML';
+        btn.addEventListener('click', openCalculatorWithFinderPrefs);
+        actionTd.append(btn);
+        row.append(actionTd);
+        tbody.append(row);
+      });
+    }
+
+    function showPublicListings(budget) {
+      document.getElementById('publicFinderFilters').classList.remove('hidden');
+      document.getElementById('researchFinderTable').classList.add('hidden');
+      document.getElementById('publicFinderResults').classList.remove('hidden');
+      document.getElementById('kostTypeFilter').classList.add('hidden');
+      const status = document.getElementById('finderResultCount');
+      const summary = document.getElementById('kostTypeSummary');
+      const table = document.getElementById('tablePublicFinder');
+      const tbody = table.querySelector('tbody');
+      const comparison = document.getElementById('listingComparison');
+      const areaSection = document.getElementById('publicAreaFinderSection');
+      const listingsWrap = document.getElementById('publicListingsWrap');
+      tbody.replaceChildren();
+      comparison.replaceChildren();
+      summary.textContent = 'Daftar publik berasal dari listing yang disetujui untuk tayang.';
+      if (!publicCatalog) {
+        status.textContent = 'Memuat listing publik.';
+        publicCatalogRequest ??= TobaKostApi.listings()
+          .then(response => {
+            if (!response.ok) throw new Error('Listing API unavailable');
+            return response.json();
+          })
+          .then(payload => {
+            publicCatalog = { status: payload.status, listings: Array.isArray(payload.listings) ? payload.listings : [] };
+            if (publicCatalog.listings.length) {
+              const slider = document.getElementById('sliderBudget');
+              const maxPrice = publicCatalog.listings.reduce((max, item) => Math.max(max, item.monthly_rp), 700000);
+              slider.min = '0';
+              slider.max = String(Math.ceil(maxPrice / 25000) * 25000);
+              slider.value = slider.max;
+            }
+          })
+          .catch(() => { publicCatalog = { status: 'unavailable', listings: [] }; })
+          .finally(() => { if (publicDashboard()) runKostFinder(); });
+        return;
+      }
+      const listings = publicCatalog.listings;
+      if (!listings.length) {
+        const areas = Array.isArray(APP_PAYLOAD.public_area_finder) ? APP_PAYLOAD.public_area_finder : [];
+        if (areas.length && publicCatalog.status !== 'unavailable') {
+          renderPublicAreaFinder(budget);
+          return;
+        }
+        if (areaSection) areaSection.classList.add('hidden');
+        if (listingsWrap) listingsWrap.classList.remove('hidden');
+        populateFilterSelect('finderKecamatan', [], 'Semua Kecamatan');
+        status.textContent = publicCatalog.status === 'unavailable'
+          ? 'Katalog listing publik sedang tidak dapat dimuat.'
+          : 'Belum ada listing yang disetujui untuk ditayangkan.';
+        summary.textContent += ' Gunakan ringkasan wilayah dan kalkulator untuk membandingkan tarif.';
+        return;
+      }
+      if (areaSection) areaSection.classList.add('hidden');
+      if (listingsWrap) listingsWrap.classList.remove('hidden');
+      populateFilterSelect('finderKecamatan', [...new Set(listings.map(item => item.kecamatan))].sort(), 'Semua Kecamatan');
+
+      const query = normalizeLabel(document.getElementById('finderListingSearch').value);
+      const minArea = Number(document.getElementById('finderMinArea').value) || 0;
+      const district = document.getElementById('finderKecamatan').value;
+      const required = [['chkKmDalam', 'km_dalam'], ['chkWifi', 'wifi'], ['chkAc', 'ac']]
+        .filter(([id]) => document.getElementById(id).checked).map(([, facility]) => facility);
+      const matches = listings.filter(item =>
+        (!query || normalizeLabel(`${item.title} ${item.kecamatan}`).includes(query))
+        && (district === 'ALL' || item.kecamatan === district)
+        && item.monthly_rp <= budget && item.area_m2 >= minArea
+        && required.every(facility => item.facilities.includes(facility))
+      ).sort((a, b) => a.monthly_rp - b.monthly_rp || a.title.localeCompare(b.title, 'id'));
+      status.textContent = matches.length ? `${matches.length} listing cocok` : 'Tidak ada listing yang cocok dengan filter aktif.';
+
+      const appendCell = (row, value) => {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+        return cell;
+      };
+      const facts = item => [item.title, item.kecamatan, fmtRp(item.monthly_rp),
+        `${item.area_m2} m²`, item.facilities.map(facility => listingFacilities[facility]).filter(Boolean).join(', ') || '—'];
+      matches.forEach(item => {
+        const row = document.createElement('tr');
+        facts(item).forEach(value => appendCell(row, value));
+        const toggle = document.createElement('input');
+        toggle.type = 'checkbox';
+        toggle.checked = comparedListings.has(item.id);
+        toggle.disabled = !toggle.checked && comparedListings.size >= 3;
+        toggle.setAttribute('aria-label', `Bandingkan ${item.title}`);
+        toggle.addEventListener('change', () => {
+          if (toggle.checked) comparedListings.add(item.id);
+          else comparedListings.delete(item.id);
+          runKostFinder();
+        });
+        appendCell(row, '').append(toggle);
+        tbody.append(row);
+      });
+      for (const item of listings.filter(row => comparedListings.has(row.id))) {
+        const card = document.createElement('div');
+        card.className = 'kpi-card';
+        const heading = document.createElement('strong');
+        heading.textContent = item.title;
+        const details = document.createElement('p');
+        details.textContent = facts(item).slice(1).join(' · ');
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'text-blue-700 underline';
+        remove.textContent = 'Hapus dari perbandingan';
+        remove.addEventListener('click', () => {
+          comparedListings.delete(item.id);
+          runKostFinder();
+        });
+        card.append(heading, details, remove);
+        comparison.append(card);
+      }
+    }
+
     function runKostFinder() {
       const budget = Number(document.getElementById('sliderBudget').value);
       document.getElementById('labelBudgetVal').textContent = fmtRp(budget);
       if (publicDashboard()) {
-        document.getElementById('kostTypeSummary').textContent = 'Kos Finder memerlukan akses data per unit.';
-        document.getElementById('finderResultCount').textContent = 'Daftar unit tidak tersedia pada mode publik.';
-        document.querySelector('#tableFinder tbody').replaceChildren();
+        showPublicListings(budget);
         return;
       }
+      document.getElementById('publicFinderFilters').classList.toggle('hidden', true);
+      document.getElementById('researchFinderTable').classList.toggle('hidden', false);
+      document.getElementById('publicFinderResults').classList.toggle('hidden', true);
+      document.getElementById('kostTypeFilter').classList.toggle('hidden', false);
       const finderDistricts = [...new Set(ALL_RECORDS
         .map(row => String(row.kecamatan || '').trim())
         .filter(Boolean))]
@@ -2765,8 +3360,35 @@
         { label: 'Jarak Masuk Jalan Raya Utama (m)', key: 'jarak_ke_jalan_raya_m' }
       ];
       const tbody = document.querySelector('#tableStatDeskriptif tbody');
+      if (publicDashboard()) {
+        const publicStats = Array.isArray(APP_PAYLOAD.public_descriptive_stats)
+          ? APP_PAYLOAD.public_descriptive_stats
+          : [];
+        if (publicStats.length) {
+          const formatVal = (item, val) => {
+            if (val === null || val === undefined || !Number.isFinite(Number(val))) return '—';
+            if (item.unit === 'rp') return fmtRp(val);
+            if (item.unit === 'meter') return `${Number(val).toLocaleString('id-ID')} m`;
+            return Number(val).toFixed(item.label.includes('Skor') || item.label.includes('(km)') ? 2 : 1);
+          };
+          tbody.innerHTML = publicStats.map(item => `<tr>
+            <th scope="row" class="font-medium">${item.label} <span class="text-xs text-slate-400">(n=${item.count})</span></th>
+            <td>${formatVal(item, item.mean)}</td>
+            <td>${formatVal(item, item.std)}</td>
+            <td>${formatVal(item, item.q1)}</td>
+            <td class="font-semibold">${formatVal(item, item.median)}</td>
+            <td>${formatVal(item, item.q3)}</td>
+          </tr>`).join('');
+          refreshTableControls();
+          return;
+        }
+        const { mean_monthly_rp: average, median_monthly_rp: middle } = APP_PAYLOAD.storytelling?.overview_statistics || {};
+        const price = value => positiveFiniteNumber(value) === null ? '—' : fmtRp(value);
+        tbody.innerHTML = `<tr><th scope="row">Tarif Bulanan (agregat publik)</th><td>${price(average)}</td><td>—</td><td>—</td><td>${price(middle)}</td><td>—</td></tr><tr><td colspan="6">${ADMIN_DETAIL_NOTICE}</td></tr>`;
+        return;
+      }
       if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="6">Statistik per unit tidak tersedia pada tampilan publik; lihat ringkasan diagnostik agregat di atas.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6">Tidak ada observasi yang cocok dengan filter aktif.</td></tr>';
         return;
       }
       tbody.innerHTML = cols.map(c => {
@@ -2885,24 +3507,160 @@
       }));
     }
 
+    const PUBLIC_EVAL_PRESETS = [
+      {
+        id_kost: 'PRESET_EKONOMI_DASAR',
+        label: 'Profil Ekonomi Dasar — KM Luar, Non-Wi-Fi, Non-AC, Non-Meja (9 m², 0,8 km kampus)',
+        harga_bulanan_norm: 475000,
+        luas_kamar_m2: 9,
+        jumlah_lantai: 1,
+        km_dalam: 0,
+        is_ac: 0,
+        is_wifi: 0,
+        ada_tv: 0,
+        ada_meja_belajar: 0,
+        parkir_mobil: 0,
+        dapur_pribadi: 0,
+        dapur_bersama: 1,
+        keamanan_penjaga: 0,
+        keamanan_cctv: 0,
+        bebas_24jam: 1,
+        listrik_termasuk: 0,
+        is_tahunan: 0,
+        jarak_ke_kampus_kantor_sekolah_terdekat_km: 0.8,
+        jarak_ke_pasar_km: 0.9,
+        jarak_krusial_km: 1.2,
+        jarak_ke_jalan_raya_m: 120
+      },
+      {
+        id_kost: 'PRESET_MAHASISWA_STANDAR',
+        label: 'Profil Mahasiswa Standar — KM Luar, Non-Wi-Fi, Ada Meja (10 m², 0,5 km kampus)',
+        harga_bulanan_norm: 550000,
+        luas_kamar_m2: 10,
+        jumlah_lantai: 1,
+        km_dalam: 0,
+        is_ac: 0,
+        is_wifi: 0,
+        ada_tv: 0,
+        ada_meja_belajar: 1,
+        parkir_mobil: 0,
+        dapur_pribadi: 0,
+        dapur_bersama: 1,
+        keamanan_penjaga: 0,
+        keamanan_cctv: 1,
+        bebas_24jam: 1,
+        listrik_termasuk: 0,
+        is_tahunan: 0,
+        jarak_ke_kampus_kantor_sekolah_terdekat_km: 0.5,
+        jarak_ke_pasar_km: 0.7,
+        jarak_krusial_km: 1.0,
+        jarak_ke_jalan_raya_m: 80
+      },
+      {
+        id_kost: 'PRESET_KM_DALAM',
+        label: 'Profil Menengah KM Dalam — KM Dalam, Non-Wi-Fi, Non-AC (12 m², 0,5 km kampus)',
+        harga_bulanan_norm: 650000,
+        luas_kamar_m2: 12,
+        jumlah_lantai: 1,
+        km_dalam: 1,
+        is_ac: 0,
+        is_wifi: 0,
+        ada_tv: 0,
+        ada_meja_belajar: 1,
+        parkir_mobil: 0,
+        dapur_pribadi: 0,
+        dapur_bersama: 1,
+        keamanan_penjaga: 0,
+        keamanan_cctv: 1,
+        bebas_24jam: 1,
+        listrik_termasuk: 0,
+        is_tahunan: 0,
+        jarak_ke_kampus_kantor_sekolah_terdekat_km: 0.5,
+        jarak_ke_pasar_km: 0.6,
+        jarak_krusial_km: 0.9,
+        jarak_ke_jalan_raya_m: 60
+      },
+      {
+        id_kost: 'PRESET_MENENGAH_WIFI',
+        label: 'Profil Menengah Wi-Fi — KM Dalam, Wi-Fi, Non-AC (12 m², 0,5 km kampus)',
+        harga_bulanan_norm: 700000,
+        luas_kamar_m2: 12,
+        jumlah_lantai: 1,
+        km_dalam: 1,
+        is_ac: 0,
+        is_wifi: 1,
+        ada_tv: 0,
+        ada_meja_belajar: 1,
+        parkir_mobil: 0,
+        dapur_pribadi: 0,
+        dapur_bersama: 1,
+        keamanan_penjaga: 0,
+        keamanan_cctv: 1,
+        bebas_24jam: 1,
+        listrik_termasuk: 0,
+        is_tahunan: 0,
+        jarak_ke_kampus_kantor_sekolah_terdekat_km: 0.5,
+        jarak_ke_pasar_km: 0.6,
+        jarak_krusial_km: 0.9,
+        jarak_ke_jalan_raya_m: 50
+      },
+      {
+        id_kost: 'PRESET_EKSEKUTIF',
+        label: 'Profil Eksekutif — KM Dalam, Wi-Fi, AC, TV, Parkir Mobil (15 m², 0,4 km kampus)',
+        harga_bulanan_norm: 950000,
+        luas_kamar_m2: 15,
+        jumlah_lantai: 2,
+        km_dalam: 1,
+        is_ac: 1,
+        is_wifi: 1,
+        ada_tv: 1,
+        ada_meja_belajar: 1,
+        parkir_mobil: 1,
+        dapur_pribadi: 1,
+        dapur_bersama: 0,
+        keamanan_penjaga: 1,
+        keamanan_cctv: 1,
+        bebas_24jam: 1,
+        listrik_termasuk: 0,
+        is_tahunan: 0,
+        jarak_ke_kampus_kantor_sekolah_terdekat_km: 0.4,
+        jarak_ke_pasar_km: 0.5,
+        jarak_krusial_km: 0.8,
+        jarak_ke_jalan_raya_m: 40
+      }
+    ];
+
+    function getSelectedEvalProfile(id) {
+      if (ALL_RECORDS.length) {
+        return ALL_RECORDS.find(r => r.id_kost === id) || ALL_RECORDS[0];
+      }
+      return PUBLIC_EVAL_PRESETS.find(p => p.id_kost === id) || PUBLIC_EVAL_PRESETS[0];
+    }
+
     function populateEvalDropdown() {
       const sel = document.getElementById('evalSelectKos');
       if (!sel) return;
-      sel.innerHTML = FILTERED_RECORDS.slice(0, 150).map(r =>
-        `<option value="${r.id_kost}">${r.id_kost} - ${r.nama_kost} (${r.kecamatan})</option>`
-      ).join('');
+      if (ALL_RECORDS.length) {
+        sel.innerHTML = FILTERED_RECORDS.slice(0, 150).map(r =>
+          `<option value="${r.id_kost}">${r.id_kost} - ${r.nama_kost} (${r.kecamatan})</option>`
+        ).join('');
+      } else {
+        sel.innerHTML = PUBLIC_EVAL_PRESETS.map(p =>
+          `<option value="${p.id_kost}">${p.label}</option>`
+        ).join('');
+      }
       updateEvalKosSelection();
     }
 
     function updateEvalKosSelection() {
       const sel = document.getElementById('evalSelectKos');
       const id = sel ? sel.value : '';
-      const item = ALL_RECORDS.find(r => r.id_kost === id) || ALL_RECORDS[0];
+      const item = getSelectedEvalProfile(id);
       const hargaInput = document.getElementById('evalHargaPemilik');
       if (item && hargaInput) {
         hargaInput.value = item.harga_bulanan_norm;
       } else if (hargaInput && !hargaInput.value) {
-        hargaInput.value = 675000;
+        hargaInput.value = 475000;
       }
       recalcFairnessAndSim();
     }
@@ -2915,31 +3673,10 @@ async function recalcFairnessAndSim() {
     errorEl.classList.add('hidden');
     errorEl.textContent = '';
 
-    // 1. Ambil data kos yang dipilih atau gunakan profil default saat mode agregat publik
+    // 1. Ambil data kos yang dipilih atau gunakan profil referensi publik
     const selElKos = document.getElementById('evalSelectKos');
     const id = selElKos ? selElKos.value : '';
-    const item = ALL_RECORDS.find(r => r.id_kost === id) || ALL_RECORDS[0] || {
-      harga_bulanan_norm: 675000,
-      luas_kamar_m2: 12,
-      jumlah_lantai: 1,
-      km_dalam: 1,
-      is_ac: 0,
-      is_wifi: 1,
-      ada_tv: 0,
-      ada_meja_belajar: 1,
-      parkir_mobil: 0,
-      dapur_pribadi: 0,
-      dapur_bersama: 1,
-      keamanan_penjaga: 0,
-      keamanan_cctv: 1,
-      bebas_24jam: 1,
-      listrik_termasuk: 0,
-      is_tahunan: 0,
-      jarak_ke_kampus_kantor_sekolah_terdekat_km: 0.5,
-      jarak_ke_pasar_km: 0.6,
-      jarak_krusial_km: 0.9,
-      jarak_ke_jalan_raya_m: 50
-    };
+    const item = getSelectedEvalProfile(id);
 
     const offered = Number(
       document.getElementById('evalHargaPemilik').value ||
@@ -3259,6 +3996,18 @@ async function recalcFairnessAndSim() {
           <div class="text-[11px] text-slate-400 mt-1">${info.columns.length} Kolom Atribut</div>
         </div>
       `).join('');
+      const quality = APP_PAYLOAD.survey_eda?.quality;
+      const flow = document.getElementById('warehouseEtlCounts');
+      flow.replaceChildren();
+      for (const [label, value] of [
+        ['Survei mentah', quality?.raw_rows], ['Staging', quality?.staging_rows],
+        ['Accepted / warehouse', quality?.accepted_rows], ['Model-ready', quality?.model_ready]
+      ]) {
+        const row = document.createElement('li');
+        row.textContent = `${label} · ${Number.isSafeInteger(value) ? formatKpiCount(value) : '—'} observasi`;
+        flow.append(row);
+      }
+      document.getElementById('warehouseExport').classList.toggle('hidden', publicDashboard());
       loadDwTablePreview();
     }
 
@@ -3280,8 +4029,34 @@ async function recalcFairnessAndSim() {
         rows = APP_PAYLOAD.star_schema[tbl].rows;
       }
 
+      if (publicDashboard() && cols.length) {
+        const describeColumn = (colName) => {
+          if (colName.startsWith('id_') || colName === 'kode_unit_kos') return { role: 'Kunci / Identitas', desc: 'Kunci primer/asing penghubung tabel fakta & dimensi', access: 'Metadata skema (nilai unit privat)' };
+          if (colName.includes('nama') || colName.includes('alamat') || colName.includes('desa')) return { role: 'Identitas Lokasi/Unit', desc: 'Atribut identitas responden survei', access: 'Privat (tidak ditayangkan per unit)' };
+          if (colName.includes('harga') || colName.includes('tarif')) return { role: 'Ukuran Tarif (Fact)', desc: 'Tarif sewa bulanan ternormalisasi (target ML)', access: 'Agregat publik (bulat Rp5.000, n ≥ 10)' };
+          if (colName.includes('jarak') || colName.includes('aksesibilitas')) return { role: 'Aksesibilitas', desc: 'Jarak ke fasilitas umum atau indeks aksesibilitas', access: 'Agregat korelasi & kelas jarak publik' };
+          if (colName.includes('accepted') || colName.includes('model_ready') || colName.includes('anomaly')) return { role: 'Quality Gate ETL', desc: 'Penanda validasi kualitas data & seleksi 523 model-ready', access: 'Ringkasan audit kualitas publik' };
+          return { role: 'Atribut Dimensi / Fitur', desc: 'Variabel spesifikasi kamar, fasilitas, kontrak, atau aturan kos', access: 'Agregat & input model ML publik' };
+        };
+        document.querySelector('#tableDwPreview thead').innerHTML =
+          '<tr><th>Nama Kolom SQLite</th><th>Peran Star Schema</th><th>Deskripsi</th><th>Kebijakan Akses Publik</th></tr>';
+        const previewBody = document.querySelector('#tableDwPreview tbody');
+        previewBody.innerHTML = cols.map(c => {
+          const meta = describeColumn(c);
+          return `<tr>
+            <td class="font-mono text-xs font-semibold">${c}</td>
+            <td class="text-xs">${meta.role}</td>
+            <td class="text-xs">${meta.desc}</td>
+            <td class="text-xs text-emerald-700">${meta.access}</td>
+          </tr>`;
+        }).join('');
+        refreshTableControls();
+        return;
+      }
+
       document.querySelector('#tableDwPreview thead').innerHTML = `<tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr>`;
-      document.querySelector('#tableDwPreview tbody').innerHTML = rows.map(r =>
+      const previewBody = document.querySelector('#tableDwPreview tbody');
+      previewBody.innerHTML = rows.map(r =>
         `<tr>${cols.map(c => `<td>${r[c] !== null && r[c] !== undefined ? r[c] : ''}</td>`).join('')}</tr>`
       ).join('');
       refreshTableControls();
@@ -3328,7 +4103,7 @@ async function recalcFairnessAndSim() {
 
     function setupTableControls() {
       document.querySelectorAll('table').forEach(table => {
-        if (TABLE_STATES.has(table) || !table.tBodies.length) return;
+        if (table.id === 'tablePublicFinder' || table.id === 'tablePublicAreaFinder' || TABLE_STATES.has(table) || !table.tBodies.length) return;
         const state = { query: '', page: 1, pageSize: 10, sortColumn: -1, sortDirection: 1 };
         TABLE_STATES.set(table, state);
 

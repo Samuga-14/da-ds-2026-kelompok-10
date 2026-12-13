@@ -50,7 +50,9 @@ test('renderTab6 populates verified storytelling findings and recommendations sa
   vm.createContext(context);
   vm.runInContext(appSource, context);
   context.testPayload = {
+    row_access_restricted: true,
     storytelling: {
+      overview_statistics: { mean_monthly_rp: 690000, median_monthly_rp: 675000 },
       headline: 'Ringkasan tarif bulanan survei Kabupaten Toba (557 observasi accepted)',
       key_findings: [
         { title: '1. Fasilitas', evidence: 'Spearman rho = 0,6361 (n = 557).' },
@@ -63,7 +65,7 @@ test('renderTab6 populates verified storytelling findings and recommendations sa
       limitations: 'Eksploratif, bukan kausal; kelompok kecil disembunyikan (#42).'
     }
   };
-  vm.runInContext('APP_PAYLOAD = testPayload; FILTERED_RECORDS = [];', context);
+  vm.runInContext("APP_PAYLOAD = testPayload; FILTERED_RECORDS = []; CURRENT_DATA_SOURCE = 'api';", context);
   context.renderTab6();
 
   assert.match(elements.get('storytellingHeadline').textContent, /557 observasi accepted/);
@@ -71,5 +73,8 @@ test('renderTab6 populates verified storytelling findings and recommendations sa
   assert.equal(elements.get('storytellingPenyewaList').children.length, 1);
   assert.equal(elements.get('storytellingPemilikList').children.length, 1);
   assert.match(elements.get('storytellingLimitations').textContent, /bukan kausal/);
-  assert.match(elements.get('#tableStatDeskriptif tbody').innerHTML, /Statistik per unit tidak tersedia/);
+  const statistics = elements.get('#tableStatDeskriptif tbody').innerHTML;
+  assert.match(statistics, /Rp 690\.000/);
+  assert.match(statistics, /Rp 675\.000/);
+  assert.match(statistics, /tersedia untuk admin berizin/);
 });

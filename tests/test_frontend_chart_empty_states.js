@@ -67,6 +67,9 @@ function createContext() {
       if (!elements.has(selector)) elements.set(selector, createElement());
       return elements.get(selector);
     },
+    querySelectorAll() {
+      return [];
+    },
     createElement() {
       return createElement();
     }
