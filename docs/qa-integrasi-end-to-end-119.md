@@ -120,3 +120,16 @@ Seluruh PR `#149`–`#156` telah **merged** ke `develop` (`a140ba05062a900176df0
 ## Status kandidat main
 
 Keputusan PM untuk kandidat deployment. Approval dan integrasi ke main mendahului UAT. Kandidat 069e2df sudah lulus clean build dengan paket produksi, smoke publik/admin, 141 tes Python, dan 57 tes JavaScript. Pemeriksaan akses live #42 dilakukan bersama #58. Finalisasi laporan dan tag menunggu bukti aktual.
+
+## Hotfix kandidat final · 14 Desember 2026 (WIB)
+
+| Pemeriksaan | Bukti |
+| --- | --- |
+| Integrasi | Esthefany menyetujui hotfix [PR #177](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/177); develop `58ce5ab` dipromosikan melalui [PR #178](https://github.com/Samuga-14/da-ds-2026-kelompok-10/pull/178) ke main `84febd3`. Isi aplikasi kandidat sama dengan commit `001760f` yang diuji. |
+| Build dan regresi | ZIP yang sama dipasang pada salinan bersih dengan verifikasi hash. 154 tes Python dan 58 JavaScript lulus. Snapshot, katalog, paket, dan konfigurasi Render tidak berubah. |
+| Retest antarmuka | Chrome 1440 dan 390 piksel memeriksa 10 tab, 32 visualisasi Plotly, 16 poligon BIG, 86 listing pada kombinasi filter, reset 557, perbandingan tiga kos, empat prediktor, simulator, tooltip, peta, dan ekspor PNG; launcher lokal juga sudah diperbaiki. [Retest #119](qa-dashboard-117.md) |
+| Rilis model | `grouped-523-503226fc5cc8` memakai Gradient Boosting (Tuned), kohort produksi 523, split grouped 418/105, lima fold CV, dan imputasi train-only. Detail manifest dan evaluasi tetap pada [model card](../models/model_card.md). |
+| Penerimaan awal | Smoke publik/admin lulus 13 Desember untuk `9e6415f`. UAT tiga pengguna dilakukan pada commit tersebut. Retest hotfix adalah bukti teknis terpisah. [Smoke awal](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/58) · [UAT](hasil-uji-pengguna-uat.md) |
+| Tata kelola | Repository terverifikasi privat dan main terlindungi. Akun dosen `Oppir07` terverifikasi mempunyai akses efektif. [Kebijakan akses](kebijakan-akses-data.md) · [Bukti penerimaan](https://github.com/Samuga-14/da-ds-2026-kelompok-10/issues/42) |
+| Pemeriksaan live | Source Render sesuai main `84febd3`. HTML, JavaScript, dan CSS cocok dengan blob Git. Chrome desktop 1440 piksel dan mobile 390 piksel menampilkan 86 listing untuk kombinasi yang sama. Kelompok kecil disembunyikan dan irisan survei tetap ditolak. Smoke publik/admin gabungan lulus pada 14 Desember 2026 pukul 00.30 WIB untuk SHA yang sama. |
+| Gerbang akhir | Tangguhkan tag final sampai paket pengumpulan diterima. [Checklist #62](checklist-pengumpulan-62.md) |
