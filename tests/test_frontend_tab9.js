@@ -448,7 +448,7 @@ test('renderTab3 renders public aggregate distributions and area-price groups wh
     }
   };
 
-  vm.runInContext('APP_PAYLOAD = testPayload; ALL_RECORDS = []; FILTERED_RECORDS = [];', context);
+  vm.runInContext("APP_PAYLOAD = testPayload; ALL_RECORDS = []; FILTERED_RECORDS = []; CURRENT_DATA_SOURCE = 'api';", context);
   context.renderTab3();
 
   const furniturCall = plotCalls.find(c => c.id === 'plotFurnitur');

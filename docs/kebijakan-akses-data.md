@@ -2,10 +2,19 @@
 
 Tim menetapkan **aplikasi publik dengan data penelitian privat** pada 12 Desember 2026. Gunakan `TOBAKOST_ALLOW_PUBLIC_ROW_DATA=false` pada deployment publik. Agregat harus aman dari pencocokan dengan unit tertentu. Data detail dan ekspor penelitian dibatasi kepada pihak yang memperoleh otorisasi dan memiliki izin penggunaan yang sesuai.
 
+## Akses fitur publik dan publikasi listing
+
+Seluruh sepuluh tab, dashboard, prediksi empat model, evaluasi agregat, dan simulator dapat dipakai tanpa login atau API key. Tab 10 menampilkan metadata, jumlah observasi, kualitas, serta alur ETL. Operasi tulis, refresh, dan pratinjau baris penelitian memerlukan akses admin. Akses fitur publik tidak berarti izin untuk menerbitkan data survei.
+
+Kos Finder menggunakan katalog listing terpisah. Samuel hanya mengisi `TOBAKOST_PUBLIC_LISTINGS_PATH` pada server setelah setiap listing dan kolomnya disetujui untuk tayang. Simpan berkas di penyimpanan privat di luar Git. Formatnya objek JSON dengan `schema: "tobakost-public-listings-v1"` dan array `listings`. Setiap entri harus memiliki `approved_for_publication: true`, ID publik `LST-…`, judul tampilan yang disetujui, kecamatan, tarif bulanan `monthly_rp`, luas `area_m2`, dan array `facilities`. Nilai fasilitas yang didukung adalah `ac`, `wifi`, dan `km_dalam`. API menyalin hanya kolom tampilan dan tidak mengaitkan ID listing dengan ID survei. Jangan memasukkan identitas responden, alamat penelitian, kontak privat, atau informasi yang belum disetujui ke judul atau kolom publik.
+
+Jika katalog belum dikonfigurasi, Kos Finder menampilkan status persetujuan listing. Jika katalog aktif, pengguna dapat mencari, menyaring, dan membandingkan hingga tiga listing. Katalog rusak atau tidak terjangkau ditampilkan sebagai kegagalan pemuatan. Ketiga kondisi ini tidak memakai fallback ke baris survei. Ketentuan agregat survei dan verifikasi live #42 tetap berlaku.
+
 ## Matriks akses
 
 | Data atau fungsi | Aplikasi publik | Pihak berwenang melalui kanal internal |
 | --- | --- | --- |
+| Listing Kos Finder | Hanya listing dan kolom yang secara eksplisit disetujui untuk publikasi | Katalog dikelola dan ditinjau terpisah dari survei |
 | KPI, EDA, filter, ringkasan, storytelling | Agregat yang lolos pemeriksaan kelompok kecil dan identifikasi ulang | Rincian yang tercakup oleh izin penggunaan |
 | Prediksi dan simulator | Estimasi dari input pengguna, dengan batasan model | Sama, ditambah pengujian internal |
 | Metadata skema warehouse | Nama tabel, metadata kolom yang diizinkan dan ringkasan jumlah | Pratinjau tabel dan baris sesuai izin |
@@ -34,7 +43,7 @@ Pada baseline `0cf0a8b0459fdd69e73d34f58398331a2e67d7c7`, pengujian pasca-merge 
 ## Handoff
 
 - **Samuel (#58 dan #42).** Siapkan bukti akses, verifikasi versi artefak, dan jalankan smoke test deployment. Terima manifest, hash dan metrik rilis #112 dari Esthefany melalui jalur privat.
-- **Bukti dashboard.** Mode publik Kos Finder membatasi daftar unit dan ekspor penelitian. Bukti yang sudah ada mencatat kontribusi QA dan visualisasi tim.
+- **Bukti dashboard.** Mode publik Kos Finder menampilkan katalog listing yang disetujui. Daftar unit survei dan ekspor penelitian tetap dibatasi. Bukti yang sudah ada mencatat kontribusi QA dan visualisasi tim.
 - **Esthefany (#115).** Bukti penyerahan paket produksi telah diterima. Jalankan UAT setelah Samuel menyerahkan URL yang lolos smoke test.
 - **Samuel (#42).** Tautkan bukti izin yang benar-benar tersedia, catat pihak serta kolom yang boleh diakses, dan koordinasikan akses repo serta data dengan pemilik sebelum rilis.
 

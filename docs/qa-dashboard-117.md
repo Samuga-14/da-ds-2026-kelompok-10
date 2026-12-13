@@ -1,5 +1,27 @@
 # QA dashboard TobaKost (#117)
 
+## Verifikasi regresi publik setelah keputusan #42
+
+QA lokal pada `develop-1` berbasis `a061fbf` menggunakan 594 baris raw, 569 staging, 557 accepted di warehouse, 523 siap model, 418 latih, dan 105 holdout. Rilis produksi `grouped-523-503226fc5cc8` tetap memakai Gradient Boosting (Tuned). Pengujian anonim dilakukan di Chrome pada lebar 1440 dan 390 piksel. Bukti #117 sebelumnya dipertahankan di bagian audit historis.
+
+| Tab | Grafik Plotly | Bukti mode publik |
+| --- | ---: | --- |
+| 1 · Ringkasan | 7 | Empat KPI pembanding, grafik agregat dan treemap. Klik treemap dan peta menyelaraskan sorotan kecamatan dari partisi publik tetap. |
+| 2 · Distribusi | 5 | Distribusi periode, tipe dan tahun tarif, luas, serta box plot kecamatan terisi dari agregat. |
+| 3 · EDA | 11 | Histogram, kategori, hubungan tarif dan atribut, skor fasilitas, heatmap sumber air, serta perbandingan parkir tampil. Tooltip grafik batang diverifikasi di Chrome. |
+| 4 · Aksesibilitas | 5 | Heatmap, scatter kelompok, korelasi Pearson dan Spearman yang dilabeli terpisah, dan small multiples. Peta Leaflet BIG dirender terpisah dengan 16 poligon. Klik Balige membuka ringkasan agregat kecamatan. |
+| 5 · Kos Finder | 0 | Katalog yang disetujui belum dikonfigurasi. Pencarian, filter dan perbandingan terverifikasi pada katalog sintetis terisolasi. |
+| 6 · Rekomendasi | 0 | Panduan dan statistik publik memakai ringkasan yang diizinkan. |
+| 7 · Prediksi | 0 | Keempat algoritma mengembalikan prediksi melalui formulir publik. |
+| 8 · Simulator | 1 | Waterfall muncul setelah menjalankan simulasi dari input publik. |
+| 9 · Evaluasi | 3 | Grafik aktual versus prediksi, residual agregat, kepentingan fitur dan tabel metrik tampil. |
+| 10 · Warehouse dan ETL | 0 | Ringkasan kohort, alur ETL, kualitas dan skema tampil. Baris, ekspor riset, dan operasi tulis tetap dibatasi. |
+| **Jumlah** | **32** | **Peta BIG dihitung terpisah.** |
+
+Seluruh grafik terisi pada kedua ukuran layar setelah menjalankan simulator. Tidak ditemukan overflow halaman, error JavaScript, empty state grafik yang keliru, atau request yang membawa API key. QA browser memakai aset pustaka lokal dan tile transparan. Batas, interaksi dan data peta BIG berasal dari aplikasi. Suite regresi lulus 147 tes Python dan 57 tes JavaScript. Bukti ini berasal dari preview lokal.
+
+## Audit historis #117
+
 Baseline develop c5857cf memuat PR #147 dan #148. Audit lokal memakai snapshot Git, warehouse dan manifest yang sudah tervalidasi. Model produksi dan split #132 dipakai kembali untuk Tab 9. Rubrik ada pada Deskripsi Proyek DA DS, §4.2 halaman 4 dan matriks A4. Tracking Progress Proyek DA DS halaman 6 memisahkan tahap QA, deployment, dan freeze.
 
 Chrome headless menjalankan dashboard aktual melalui server HTTP lokal. Aset Plotly, Tailwind, dan Leaflet yang sama dengan halaman aplikasi disajikan dari salinan lokal untuk menghindari ketergantungan jaringan saat audit. Tile peta luar diganti dengan tile transparan pada browser pengujian. Batas BIG, warna dan popup berasal dari aplikasi. Mode admin memakai otorisasi sintetis khusus server lokal, dan pengambilan screenshot dibatasi ke mode publik.
